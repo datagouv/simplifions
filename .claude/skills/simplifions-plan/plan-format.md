@@ -42,7 +42,3 @@ Flag: ...             ← only if you believe simple is insufficient (one senten
 ## Design check
 
 After the steps are written, list on the `Entry points:` line every route, job or command that reaches the objects the plan changes (grep the callers, the routes file, the controllers). Behaviour that belongs to one of them cannot live in an object they share. Then walk [`../simplifions-review/design-grid.md`](../simplifions-review/design-grid.md) against the planned changes. A finding changes the steps: it moves code to its owner, removes a second path, or adds the preparatory refactor the kind calls for (`one-rule.md`). Record the result on the `Design:` line.
-
-## Fresh-eyes check
-
-Before the plan is ready (no Questions, no Flag), spawn a subagent on `sonnet` with only the issue + draft plan: "Propose a design with half the moving parts, or the same behaviour owned by a different object." A smaller version of the same shape keeps a wrong owner; asking for another owner is what catches it. If it finds a simpler shape or a better owner, that becomes the plan. If its shape contradicts a rule (`one-rule.md`, the project `CLAUDE.md`), never reject it on the rule alone: keep the shape the rules call for and put the other one under « For the reviewer », both shapes in one line each, so Thomas decides at review. Exploration and fresh-eyes run on the smaller model on purpose; judgment stays on the main one.
