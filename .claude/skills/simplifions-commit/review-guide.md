@@ -1,6 +1,6 @@
 # Review guide for a large PR
 
-Read at `/simplifions-ship`'s prove-and-push phase and before opening a PR that cannot be read commit by commit in one sitting: more than about ten commits, or generated files outweighing the hand-written change. Model: Loïc's guide for Apistration #395 (545 files, 46 000 lines, 2026-09), https://assets.delmai.re/apistration-pr-395/.
+Read at `/simplifions-ship`'s push-pr phase and before opening a PR that cannot be read commit by commit in one sitting: more than about ten commits, or generated files outweighing the hand-written change. Model: Loïc's guide for Apistration #395 (545 files, 46 000 lines, 2026-09), https://assets.delmai.re/apistration-pr-395/.
 
 Write `.notes/<branch>/review-guide.md` in French, these sections in this order:
 
