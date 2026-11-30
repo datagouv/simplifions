@@ -1,6 +1,6 @@
 # Pages de l'admin sur toute la largeur
 
-After login, every `/admin` page, its header and its footer take the whole window from 1248 px up (78em, where the public site stops growing), with a 1.5rem margin on each side; below 1248 px they look as before. The previewed page (`Prévisualiser`) keeps the public width, so it shows as a visitor will see it. The public site and the login page keep the public width.
+After login, every `/admin` page, its header and its footer take the whole window from 1248 px up (78em, where the public site stops growing), with a 1.5rem margin on each side; below 1248 px they look as before. The previewed page (`Prévisualiser le brouillon`) keeps the public width, so it shows as a visitor will see it. The public site and the login page keep the public width.
 
 ## Sub-features
 
@@ -12,7 +12,7 @@ After login, every `/admin` page, its header and its footer take the whole windo
 
 ## How to get to it (user POV)
 
-- Log in, then any page of the admin menu (`À reprendre`, `Démarches`, `Solutions`, `Référentiels`), a fiche from a list, `Prévisualiser` from a fiche.
+- Log in, then any page of the admin menu (`À reprendre`, `Démarches`, `Solutions`, `Référentiels`), a fiche from a list, `Prévisualiser le brouillon` from a fiche holding a draft.
 - The public home `/` for comparison.
 
 ## Driving it with Capybara

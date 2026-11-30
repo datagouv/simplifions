@@ -11,7 +11,7 @@ A recommandation added to a démarche, hidden or published, waits for the démar
 
 ## How to get to it (user POV)
 
-`/admin/demarches/<id>/edit`, block `Solutions recommandées (<n>)`, `Ajouter une solution recommandée`, then the state bar above the fiche. Admin only.
+`/admin/demarches/<id>/edit`, block `Solutions recommandées (<n>)`, `Ajouter une solution recommandée`, then the `État et actions` column beside the fiche. Admin only.
 
 ## Driving it with Capybara
 

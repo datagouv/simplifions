@@ -11,7 +11,7 @@ Démarches and solutions are not tables: the list stays on the left in a `Liste 
 
 ## How to get to it (user POV)
 
-- Dashboard `/admin` → any table link under `Catalogue` ([admin-accueil.md](admin-accueil.md)), or the header rubriques. Admin only.
+- Dashboard `/admin` → any table link under `Catalogue` ([admin-accueil.md](admin-accueil.md)), or the header rubriques; recommandations and intégrations are in neither, reached by URL (`/admin/recommandations`, `/admin/integrations`). Admin only.
 
 ## Driving it with Capybara
 
