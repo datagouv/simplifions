@@ -11,7 +11,7 @@ The site puts its guides (articles) where a visitor looks for help. The home pag
 ## How to get to it (user POV)
 
 - `/`, section `Nos guides pour simplifier vos démarches`, below the home blocks.
-- `/demarches` or `/solutions` → the tag `Communes et groupements (N)` under `Démarches gérées par :`; or the footer link `Communes et groupements` ([pied-de-page.md](pied-de-page.md)).
+- `/demarches` → the tag `Communes et groupements (N)` under `Démarches gérées par :`, or `/solutions` → the same tag under `Solutions à destination des :`; or the footer link `Communes et groupements` ([pied-de-page.md](pied-de-page.md)).
 - Any `/articles/<slug>`: the shared-link image and the search-engine data sit in `<head>`.
 - Anyone, no login.
 
