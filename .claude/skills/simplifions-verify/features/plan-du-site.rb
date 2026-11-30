@@ -44,7 +44,7 @@ end
 
 def demarche_a_description_coupee
   Demarche.visibles.find do |candidate|
-    ERB::Util.html_escape(candidate.chapo).size > 155 && candidate.chapo.truncate(155, separator: ' ').include?("'")
+    candidate.chapo.to_s.size > 155 && candidate.chapo.truncate(155, separator: ' ').include?("'")
   end
 end
 

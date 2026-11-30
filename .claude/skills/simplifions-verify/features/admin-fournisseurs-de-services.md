@@ -7,11 +7,11 @@ The admin table `types_acteurs` is named « Fournisseurs de services » (Grist's
 - `fournisseurs-lire` the table « Fournisseurs de services »; a row opens on its read page (`Regroupements`…), button `Modifier`.
 - `fournisseurs-formulaire` `Regroupements` checkboxes; `Ce que cela inclut` and `Codes juridiques` hinted `Mémo interne, non affiché sur le site`.
 - `fournisseurs-enregistrer` create or untick, back on the read page; the list's `Regroupements` column follows.
-- `fournisseurs-supprimer` `Supprimer` from the edit page.
+- `fournisseurs-supprimer` `Supprimer ce type d’acteur` from the edit page.
 
 ## How to get to it (user POV)
 
-- Dashboard `/admin` → link `Fournisseurs de services`; URL `/admin/types_acteurs` (unchanged).
+- Dashboard `/admin` → link `Fournisseurs de services`, or the header `Référentiels` → `Fournisseurs de services`; URL `/admin/types_acteurs` (unchanged).
 - List columns `Id`, `Nom` (links to `/admin/types_acteurs/<id>`, the read page), `Regroupements` (filter labels).
 - Read page: `dt`/`dd` Regroupements, Ce que cela inclut, Codes juridiques, Démarches, Solutions, Identifiant Grist; button `Modifier`.
 - Form: fieldset `Regroupements` of checkboxes; `Ce que cela inclut` and `Codes juridiques` hinted `Mémo interne, non affiché sur le site`. Saving returns to the read page.

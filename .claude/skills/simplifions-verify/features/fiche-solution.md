@@ -25,3 +25,7 @@ Preconditions: a visible solution with integratrices in two categories or more (
 - **Card arrow.** In the open tab, a card's `.solution-integratrice-card__arrow` is `position: absolute` and its icon blue (`rgb(0, 0, 145)`): the stylesheet is shared with the cas d'usage cards.
 - **Example image.** On the first visible solution with an image (by slug), the `.example-image` frame keeps its `4px` black border and its shadow, and its `img` has square corners (`border-radius: 0px`).
 - **Proof.** Screenshots after the switch, of the card arrow and of the example image; read-back of the slug, tab texts, model counts and the image's corner, frame and shadow.
+
+## Gotchas
+
+- The operator badge shows only when the solution has an organisation: a solution picked for its tabs but with no organisation fails `Open` on a missing badge, not on its wording.

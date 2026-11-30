@@ -11,7 +11,7 @@ A list of 10 linked rows or fewer in an admin form shows every box on load, chec
 
 ## How to get to it (user POV)
 
-- `/admin/demarches/<id>/edit` (the `Modifier les fournisseurs de services` window, and `Ajouter une intégration` on a solution recommandée's card), solutions (Organisations, Fournisseurs de services), intégrations (Démarches), organisations (Solutions), fournisseurs de services and vocabulaires (Démarches, Solutions). Admin only.
+- `/admin/demarches/<id>/edit` (the `Démarche gérée par :` list in the fiche, and the `Ajouter une intégration` window on a solution recommandée's card), solutions (Organisations, Fournisseurs de services), intégrations (Démarches), organisations (Solutions), fournisseurs de services and vocabulaires (Démarches, Solutions). Admin only.
 
 ## Driving it with Capybara
 

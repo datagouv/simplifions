@@ -25,7 +25,7 @@ Preconditions:
   docker compose run --rm -e DATABASE_URL=postgres:///simplifions_verify_import -e SKIP_TEST_DATABASE=1 web bash -c 'test "$DATABASE_URL" = postgres:///simplifions_verify_import && bin/rails db:create db:schema:load'
   ```
 
-- **Import.** `bin/rails grist:import > tmp/verify/import-grist/import.txt 2>&1`, exit 0. Last lines: `Import Grist terminé — N démarches, …` then `Import data.gouv terminé — …`.
+- **Import.** `mkdir -p tmp/verify/import-grist && bin/rails grist:import > tmp/verify/import-grist/import.txt 2>&1`, exit 0 (without the `mkdir`, the shell fails on the redirect before Rails starts). Last lines: `Import Grist terminé — N démarches, …` then `Import data.gouv terminé — …`.
 - **Read back** (`bin/rails runner`, same `DATABASE_URL`): `Solution.joins(:image_attachment).count` equals the Grist Solutions rows that have an `Image`, every `image.filename.to_s.valid_encoding?`.
 - **Proof.** `import.txt` and the read-back in `tmp/verify/import-grist/`.
 - **Cleanup.** `docker compose run --rm -e DATABASE_URL=postgres:///simplifions_verify_import -e SKIP_TEST_DATABASE=1 web bash -c 'test "$DATABASE_URL" = postgres:///simplifions_verify_import && bin/rails db:drop'`.
