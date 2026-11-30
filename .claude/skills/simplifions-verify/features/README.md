@@ -11,7 +11,7 @@ Index for `simplifions-verify`. One file per user-facing feature; each holds the
 
 ## Driving conventions
 
-- Capybara through `harness.rb`: `Verify.drive` opens the session, one `Verify.check` per labelled bullet; a change is proven in Firefox, in Chrome too for JavaScript or CSS; `/verify maintain` runs the whole map in Chrome, then Firefox (SKILL.md § Drive).
+- Capybara through `harness.rb`: `Verify.drive` opens the session, one `Verify.check` per labelled bullet; a change is proven in Firefox, in Chrome too for JavaScript or CSS; `/simplifions-verify`'s maintain procedure runs the whole map in Chrome, then Firefox (SKILL.md § Drive).
 - Accessible names and route paths only; `[role=status]` for the result count, `aria-expanded` for accordions.
 - Catalogue filters are tag buttons, applied on click (text `Libellé (N)`); the tri select waits for `Trier`; wait on the URL (`assert_current_path(/q=…/, url: false)`) before reading a count.
 
