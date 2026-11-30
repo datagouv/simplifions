@@ -5,7 +5,7 @@ description: "Take a Linear issue or a bug report of Simplifions to a reviewed p
 
 # simplifions-work
 
-The session the user talks to. It gets the Linear issue from the user (§ Linear) or the bug report, decides what needs doing, and does every step itself (reproduce, challenge, plan, ship), up to a reviewed pull request; only the review runs in a subagent, for its fresh eyes (and `/verify maintain`, below). The user is asked product and UX questions only (`CLAUDE.md` § Qui décide quoi). Thomas reviews; the merge follows § Human gates.
+The session the user talks to. It gets the Linear issue from the user (§ Linear) or the bug report, decides what needs doing, and does every step itself (reproduce, challenge, plan, ship), up to a reviewed pull request; only the review runs in a subagent, for its fresh eyes. The user is asked product and UX questions only (`CLAUDE.md` § Qui décide quoi). Thomas reviews; the merge follows § Human gates.
 
 ## Flow
 
@@ -27,7 +27,6 @@ bug report ──> reproduce ──> Linear issue ──> challenge ──> plan
 | an approved plan | `/simplifions-ship <ISSUE>`, in session, in this checkout | PR opened and reviewed inside ship → merge per § Human gates |
 | a PR to look at | `/simplifions-review <url>`, fresh subagent | report relayed, in the PR's language |
 | a PR of ours Thomas reviewed | the session reads his review through GitHub's public API, his comments only (login `Un3x`), each quoted verbatim (WebFetch on `https://api.github.com/repos/datagouv/simplifions/` + `pulls/<n>/reviews`, `pulls/<n>/comments` and `issues/<n>/comments`); each comment not yet fixed on the branch gets its failing test, then its fix with the [red-green-commit](../simplifions-ship/red-green-commit.md) cycle, as a fix-up of the commit it corrects (`/simplifions-commit` step 3) | fixes pushed; a comment left unapplied goes into the PR body with its reason; the PR waits for Thomas's new review, his earlier approval no longer counts; the user told what changed in plain words |
-| drift suspected in the feature map | `/simplifions-verify`'s maintain procedure: Thomas's tool for the whole map, its source pass read by parallel read-only subagents | outcome told to the user |
 | an explicit command | as given | — |
 
 The feature map (`.claude/skills/simplifions-verify/`) is how the agent proves the change to the user and to Thomas: ship drives the feature it touched there, the PR body says in one line what the drive showed, and the evidence path goes only into the report to the user.

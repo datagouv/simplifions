@@ -70,7 +70,7 @@ Login path: footer link `Espace administrateur` → `/admin/connexion`, fields `
   docker compose run --rm -e VERIFY_BROWSER=firefox web bin/rails runner .claude/skills/simplifions-verify/features/admin-vocabulaires.rb
   ```
 
-- The whole map, one feature after another in one container (`/verify maintain`), Chrome then Firefox, never both at once: drives in the two browsers pick the same catalogue rows and break each other's counts.
+- The whole map, one feature after another in one container (`/simplifions-verify`'s maintain procedure), Chrome then Firefox, never both at once: drives in the two browsers pick the same catalogue rows and break each other's counts.
 
   ```sh
   docker compose run --rm -e VERIFY_BROWSER=chrome web sh -c 'for f in .claude/skills/simplifions-verify/features/*.rb; do bin/rails runner "$f"; done'
