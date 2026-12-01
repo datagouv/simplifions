@@ -1129,7 +1129,8 @@ RSpec.describe 'Administration' do
 
     it 'garde sur une ligne refusée l’avertissement de la ligne enregistrée' do
       bouquet.update!(slug: 'bouquet', visible: true)
-      integration.update!(brouillon: { 'ajoutee' => '1', 'porteuse_id' => bouquet.id })
+      api_qf.update!(visible: true)
+      integration.update!(brouillon: { 'ajoutee' => '1', 'porteuse_id' => api_qf.id })
       patch "/admin/integrations/#{integration.id}", params: { ligne: 1, liste: 'integratrices', integration: { integratrice_id: '' } }
 
       expect(response).to have_http_status(:unprocessable_content)

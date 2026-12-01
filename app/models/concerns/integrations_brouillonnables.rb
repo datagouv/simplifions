@@ -3,6 +3,7 @@ module IntegrationsBrouillonnables
 
   included do
     scope :en_brouillon, -> { where.not(brouillon: nil).or(where(id: Integration.ids_des_porteuses)) }
+    before_destroy { Integration.dont_le_brouillon_touche(self).each(&:abandonner_avec_la_porteuse!) }
   end
 
   def enregistrer(attributs, contexte: nil)

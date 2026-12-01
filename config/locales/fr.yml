@@ -183,6 +183,7 @@ fr:
       categorie_de_solution: "« %{nom} » est une catégorie de solution : il se renomme mais ne se supprime pas."
       categorie_de_solution_fixe: "reste « Catégorie de solution » : ce mot est la catégorie de solutions"
       integration_refusee: "L’intégration « %{libelle} » ne peut pas être publiée : %{erreurs}"
+      en_attente_ailleurs: "L’intégration attend dans le brouillon de « %{nom} » : elle se modifie depuis cette fiche"
   views:
     pagination:
       first: "Première page"

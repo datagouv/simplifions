@@ -1,6 +1,7 @@
 class Admin::IntegrationsController < Admin::BaseController
   before_action :set_integration, only: %i[edit update destroy position]
   before_action :lire_la_liste, only: %i[create update]
+  helper_method :solution_de_la_fiche
 
   def index
     @integrations = paginer(Integration.rechercher(params[:q], :integratrice_nom_sans_accent_cont, :integree_nom_sans_accent_cont).includes(:integratrice, :integree).order(:id))
@@ -53,11 +54,11 @@ class Admin::IntegrationsController < Admin::BaseController
   def liste_de(valeur) = valeur.presence_in(%w[fournies integrees integratrices])&.to_sym
   def lire_la_liste = (@liste = liste_de(params.expect(:liste)) || :integrees if params[:ligne])
 
-  def solution_de_la_fiche = (@integration.solution_fixe(@liste) if @liste)
+  def solution_de_la_fiche = (@solution_de_la_fiche ||= @integration.fiche_de(@liste, params[:fiche]) if @liste)
 
   def enregistrer_puis_repondre(page, enregistree)
     if params[:ligne]
-      @integration.telle_que_sur_la_fiche_de(solution_de_la_fiche) if enregistree
+      @affichee = (@liste ? Integration.de_la_fiche(solution_de_la_fiche, @liste).find { it.id == @integration.id } : @integration) if enregistree
       render :ligne, formats: :turbo_stream, status: enregistree ? :ok : :unprocessable_content
     elsif enregistree
       redirige_vers_la_fiche(@integration)
