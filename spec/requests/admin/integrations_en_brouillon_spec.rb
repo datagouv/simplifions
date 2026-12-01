@@ -378,6 +378,58 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
     end
   end
 
+  describe 'masquage de la solution qui porte le changement' do
+    let(:en_recette) { '📦 en recette' }
+
+    def changer_le_statut = patch("/admin/integrations/#{integration.id}", params: { ligne: 1, liste: 'integrees', integration: { statut: en_recette } })
+    def masquer(solution) = patch("/admin/solutions/#{solution.id}", params: { solution: { visible: '0' } })
+
+    it 'confie le changement au brouillon de l’autre solution publiée, qui le publie ou l’abandonne' do
+      changer_le_statut
+      masquer(acheteza)
+      expect(acheteza.reload.visible).to be(false)
+      expect(integration.reload.slice(:statut, :brouillon)).to include('statut' => Integration::STATUT_EN_PRODUCTION)
+      expect(integration.brouillon).to include('statut' => en_recette, 'porteuse_id' => api_qf.id)
+      expect(fiche(api_qf).at_css(ETAT_DE_LA_FICHE).css('button').map { it.text.squish }).to include('Publier le brouillon', 'Abandonner le brouillon')
+
+      publier(api_qf)
+      expect(integration.reload.slice(:statut, :brouillon)).to eq('statut' => en_recette, 'brouillon' => nil)
+    end
+
+    it 'confie le retrait en attente à l’autre solution publiée, dont l’abandon remet l’intégration' do
+      retirer
+      masquer(acheteza)
+      expect(integration.reload.brouillon).to include('retiree' => '1', 'porteuse_id' => api_qf.id)
+
+      abandonner(api_qf)
+      expect(integration.reload.brouillon).to be_nil
+    end
+
+    it 'écrit tout de suite le changement quand l’autre solution est masquée aussi' do
+      api_qf.update!(visible: false)
+      changer_le_statut
+      masquer(acheteza)
+      expect(integration.reload.slice(:statut, :brouillon)).to eq('statut' => en_recette, 'brouillon' => nil)
+    end
+
+    it 'supprime tout de suite l’intégration retirée quand l’autre solution est masquée aussi' do
+      api_qf.update!(visible: false)
+      retirer
+      masquer(acheteza)
+      expect(Integration.exists?(integration.id)).to be(false)
+    end
+
+    it 'laisse la solution publiée quand le changement à écrire n’est plus valide' do
+      api_qf.update!(visible: false)
+      integration.update!(brouillon: { 'statut' => 'inconnu', 'porteuse_id' => acheteza.id })
+      masquer(acheteza)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include('ne peut pas être publiée : Statut de l’intégration doit être choisi dans la liste')
+      expect(acheteza.reload.visible).to be(true)
+      expect(integration.reload.brouillon).to include('statut' => 'inconnu', 'porteuse_id' => acheteza.id)
+    end
+  end
+
   describe 'brouillon de la solution qui porte un changement d’intégration' do
     include ActiveSupport::Testing::TimeHelpers
 

@@ -81,18 +81,19 @@ class Integration < ApplicationRecord
     end || false
   end
 
-  def self.publier_celles_de(solution)
-    refusee = portees_par(solution).find { !it.publier_avec_la_porteuse }
+  def self.publier_ou_confier_celles_de(solution)
+    refusee = portees_par(solution).find { !it.publier_ou_confier(solution) }
     return true unless refusee
 
     solution.errors.add(:base, :integration_refusee, libelle: refusee.libelle, erreurs: refusee.errors.full_messages.to_sentence)
     false
   end
 
-  def publier_avec_la_porteuse
-    return destroy! if appliquer_brouillon.retiree?
+  def publier_ou_confier(porteuse)
+    autre = porteuse == integratrice ? integree : integratrice
+    return update(brouillon: brouillon.merge('porteuse_id' => autre.id)) if !porteuse.visible? && autre.visible?
 
-    changed? ? avec_evenement('publication') { update(brouillon: nil) } : ecrire_le_brouillon(nil, 'publication')
+    publier_avec_la_porteuse
   end
 
   def abandonner_avec_la_porteuse! = ajoutee_au_brouillon? ? destroy! : abandonner_brouillon!
@@ -106,6 +107,12 @@ class Integration < ApplicationRecord
   def ranger_a(rang) = (update!(ordre: rang) unless ordre == rang)
 
   private
+
+  def publier_avec_la_porteuse
+    return destroy! if appliquer_brouillon.retiree?
+
+    changed? ? avec_evenement('publication') { update(brouillon: nil) } : ecrire_le_brouillon(nil, 'publication')
+  end
 
   def enregistrer_dans_le_brouillon(attributs, fiche)
     enregistrer_brouillon(attributs.merge('porteuse_id' => porteuse_depuis(fiche).id, 'modifie_le' => Time.current))

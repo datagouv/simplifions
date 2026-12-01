@@ -6,9 +6,9 @@ module IntegrationsBrouillonnables
   end
 
   def enregistrer(attributs, contexte: nil)
-    return super unless publication_demandee?(attributs)
+    return super unless publication_demandee?(attributs) || (visible? && attributs.to_h.stringify_keys['visible'] == '0')
 
-    transaction { (super && Integration.publier_celles_de(self)) || raise(ActiveRecord::Rollback) } || false
+    transaction { (super && Integration.publier_ou_confier_celles_de(self)) || raise(ActiveRecord::Rollback) } || false
   end
 
   def abandonner_brouillon! = transaction { super.tap { Integration.portees_par(self).each(&:abandonner_avec_la_porteuse!) } }
