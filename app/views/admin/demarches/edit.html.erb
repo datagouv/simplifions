@@ -1,6 +1,6 @@
 <%= render "entete_page", titre: "Modifier — Démarche" %>
 
-<%= render layout: "liste_et_fiche", locals: { lignes: @demarches } do %>
+<%= render layout: "liste_et_fiche", locals: { lignes: @demarches, usagers: Vocabulaire.categorie_usager.order(:nom) } do %>
   <% affichee = @demarche.errors.any? ? Demarche.find(@demarche.id).appliquer_brouillon : @demarche %>
   <% fiche = en_base.recommandations.sur_la_fiche %>
   <h1><%= titre_demarche(affichee) %></h1>

@@ -1,6 +1,6 @@
 <%= render "entete_page", titre: "Démarches" %>
 
-<%= render layout: "liste_et_fiche", locals: { lignes: @demarches } do %>
+<%= render layout: "liste_et_fiche", locals: { lignes: @demarches, usagers: Vocabulaire.categorie_usager.order(:nom) } do %>
   <h1 class="fr-sr-only">Démarches</h1>
   <div class="fr-p-4w liste-et-fiche__invite">
     <p class="fr-h4">Choisissez une démarche dans la liste</p>

@@ -349,3 +349,21 @@ body:has(#recommandation_niveau option[value="niveau_1"]:checked) button[form="f
 :root:not([data-fiche-modifiee]) [data-cache-sans-modification] {
   display: none;
 }
+
+.filtre-usagers {
+  container-type: inline-size;
+}
+
+.filtre-usagers__abrege {
+  display: none;
+}
+
+@container (max-width: 24rem) {
+  .filtre-usagers__abrege {
+    display: inline;
+  }
+
+  .filtre-usagers__complet {
+    display: none;
+  }
+}
