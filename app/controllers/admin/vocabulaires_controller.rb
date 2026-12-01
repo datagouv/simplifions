@@ -31,7 +31,8 @@ class Admin::VocabulairesController < Admin::BaseController
   end
 
   def destroy
-    @vocabulaire.destroy!
+    return render :edit, status: :unprocessable_content unless @vocabulaire.destroy
+
     redirect_to admin_vocabulaires_path, notice: t('admin.supprime', nom: nom_de(@vocabulaire)), status: :see_other
   end
 

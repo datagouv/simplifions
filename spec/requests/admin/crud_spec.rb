@@ -2437,6 +2437,16 @@ RSpec.describe 'Administration' do
       expect(page.at_css('a.fr-btn:contains("Modifier")')['href']).to eq("/admin/vocabulaires/#{usager.id}/edit")
     end
 
+    it 'refusent de supprimer une catégorie de solution, et le disent sur sa fiche' do
+      api = vocabulaires(:api)
+      delete "/admin/vocabulaires/#{api.id}"
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body.at_css('.fr-alert--error').text.squish).to include('« API » est une catégorie de solution : il se renomme mais ne se supprime pas.')
+      expect(response.parsed_body.at_css('h1').text).to eq('API')
+      expect(Vocabulaire.exists?(api.id)).to be(true)
+    end
+
     it 'ne relient pas de solution à une catégorie de solution, la catégorie se choisit sur la solution' do
       Solution.create!(nom: 'Bouquet')
       get "/admin/vocabulaires/#{vocabulaires(:brique_technique).id}/edit"

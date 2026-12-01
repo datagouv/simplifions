@@ -11,6 +11,14 @@ RSpec.describe Vocabulaire do
     end
   end
 
+  describe 'nature' do
+    it 'garde une catégorie de solution dans la catégorie « Catégorie de solution »' do
+      brique = vocabulaires(:brique_technique)
+      expect(brique.update(categorie: 'usager')).to be(false)
+      expect(brique.errors.full_messages).to eq(['Catégorie reste « Catégorie de solution » : ce mot est la catégorie de solutions'])
+    end
+  end
+
   describe '#libelle' do
     it 'affiche les libellés du site actuel pour les types de simplification, le nom sinon' do
       expect(described_class.new(nom: '💠💠 DLNUF', slug: 'dlnuf').libelle).to eq('Dites-le nous une fois')
