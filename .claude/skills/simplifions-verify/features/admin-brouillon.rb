@@ -5,6 +5,7 @@ IMAGE = Rails.root.join('app/assets/images/articles/api-franceconnectees-donnees
 DRAFT_BADGE = /Brouillon non publié/i
 RECO_EN_BROUILLON = /Brouillon — sera publiée avec la démarche/i
 SANS_BROUILLON = 'Pas de brouillon : « Enregistrer » met en ligne tout de suite.'.freeze
+SOLUTION_MASQUEE = 'Solution masquée : « Enregistrer » met en ligne tout de suite, sauf une ligne vers une solution publiée, qui attend la publication de celle-ci.'.freeze
 CHAMP_UTILE = 'En quoi cette API ou ce jeu de données est utile'.freeze
 
 def lu(&) = ActiveRecord::Base.uncached(&)
@@ -420,14 +421,14 @@ def panneau_sans_brouillon(page, etape, chemin, attendu)
   Verify.evidence(DOSSIER, page, "sans-brouillon-#{etape}", "phrase=#{dit}")
 end
 
-ONGLETS_D_INTEGRATIONS = { 'api-fournies' => 'API fournies', 'api-integrees' => 'API intégrées', 'integratrices' => 'Solutions qui l’intègrent' }.freeze
+ONGLETS_D_INTEGRATIONS = { 'api-fournies' => 'API/jeu de données fournis', 'api-integrees' => 'API/jeu de données intégrés', 'integratrices' => 'Solutions qui l’intègrent' }.freeze
 
 def phrase_des_onglets_d_integrations(page, solution)
   page.visit("/admin/solutions/#{solution.id}/edit")
   ONGLETS_D_INTEGRATIONS.each do |onglet, libelle|
     Verify.onglet(page, libelle)
-    texte = page.find("#onglet-#{onglet}-panneau", text: SANS_BROUILLON).text.squish
-    raise "onglet #{libelle} : #{texte.first(120)}" unless texte.start_with?("#{SANS_BROUILLON} #{libelle}")
+    texte = page.find("#onglet-#{onglet}-panneau", text: SOLUTION_MASQUEE).text.squish
+    raise "onglet #{libelle} : #{texte.first(120)}" unless texte.start_with?("#{SOLUTION_MASQUEE} #{libelle}")
 
     Verify.evidence(DOSSIER, page, "sans-brouillon-onglet-#{onglet}", "début=#{texte.first(100)}")
   end

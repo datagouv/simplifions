@@ -107,7 +107,6 @@ module Verify
 
   module Etapes
     SUPPRESSION_IMMEDIATE = 'La suppression est immédiate, même pendant un brouillon : « Abandonner le brouillon » ne la remet pas.'.freeze
-    SUPPRESSION_SANS_BROUILLON = 'La suppression est immédiate.'.freeze
 
     def rubrique(page, nom)
       menu = page.find("nav[aria-label='Menu de l’administration']")
