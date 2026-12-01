@@ -23,14 +23,7 @@ module IntegrationsHelper
     Integration.new("#{Integration.colonne_fixe(liste)}_id": solution_id, type_integration: Integration::TYPE_DE_LISTE[liste.to_s])
   end
 
-  def lignes_d_integrations(solution, liste)
-    integrations = {
-      fournies: solution.integrations_qu_elle_expose.dans_l_ordre_public,
-      integrees: solution.integrations_comme_integratrice.consomme.par_libelle_admin_de(:integree),
-      integratrices: solution.integrations_comme_integree.par_libelle_admin_de(:integratrice)
-    }.fetch(liste)
-    [*integrations.preload(Integration.colonne_mobile(liste)).map { it.telle_que_sur_la_fiche_de(solution) }, ligne_vide(liste, solution.id)]
-  end
+  def lignes_d_integrations(solution, liste) = [*Integration.de_la_fiche(solution, liste), ligne_vide(liste, solution.id)]
 
   def sens_du_focus(sens, rang, nombre)
     return 'descendre' if sens == 'monter' && rang == 1

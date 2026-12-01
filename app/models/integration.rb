@@ -49,12 +49,25 @@ class Integration < ApplicationRecord
   def self.colonne_fixe(liste) = liste.to_s == 'integratrices' ? :integree : :integratrice
   def self.colonne_mobile(liste) = colonne_fixe(liste) == :integree ? :integratrice : :integree
   def solution_fixe(liste) = public_send(self.class.colonne_fixe(liste))
+  def de_la_liste?(liste) = TYPE_DE_LISTE[liste.to_s].in?([nil, type_integration])
+
+  def self.de_la_fiche(solution, liste)
+    lignes = {
+      fournies: solution.integrations_comme_integratrice.dans_l_ordre_public,
+      integrees: solution.integrations_comme_integratrice.par_libelle_admin_de(:integree),
+      integratrices: solution.integrations_comme_integree.par_libelle_admin_de(:integratrice)
+    }.fetch(liste.to_sym).preload(colonne_mobile(liste))
+    lignes.map { it.telle_que_sur_la_fiche_de(solution) }.select { it.de_la_liste?(liste) }
+  end
 
   def enregistrer(attributs, fiche:)
     attributs = attributs.to_h.stringify_keys
     return ecrire_avec_le_brouillon(attributs) unless passe_par_un_brouillon?
 
-    enregistrer_dans_le_brouillon(attributs, fiche)
+    demarches = attributs.extract!('demarche_ids')
+    transaction do
+      ((demarches.empty? || update(demarches)) && enregistrer_dans_le_brouillon(attributs, fiche)) || raise(ActiveRecord::Rollback)
+    end || false
   end
 
   def self.publier_celles_de(solution)

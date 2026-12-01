@@ -128,10 +128,10 @@ class Solution < ApplicationRecord
 
   def nombres_d_integrations
     {
-      fournies: integrations_qu_elle_expose.count,
-      integrees: integrations_comme_integratrice.consomme.count,
+      fournies: Integration.de_la_fiche(self, :fournies).size,
+      integrees: Integration.de_la_fiche(self, :integrees).size,
       solutions_integrees: Integration.fournisseuses_des_api_integrees_par(self).count,
-      integratrices: integrations_comme_integree.count + integrations_de_ses_api.distinct.count
+      integratrices: Integration.de_la_fiche(self, :integratrices).size + integrations_de_ses_api.distinct.count
     }
   end
 

@@ -6,7 +6,7 @@
 <% erreurs = "erreurs_#{id}" %>
 <% invalide = ligne.errors.any? ? { invalid: true, describedby: erreurs } : {} %>
 <% solution = :"#{Integration.colonne_mobile(liste)}_id" %>
-<% rangee = liste == :fournies && ligne.persisted? %>
+<% rangee = liste == :fournies && ligne.persisted? && ligne.attribute_in_database(:type_integration) == "expose" %>
 <%= tag.tr id:, class: ("retiree" if ligne.retiree?), data: ({ deplacement: dom_id(ligne, :deplacement) } if rangee) do %>
   <td>
     <% if ligne.retiree? %>
