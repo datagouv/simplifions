@@ -7,14 +7,15 @@
 <% end %>
 <% vide = dom_id(Integration, @liste) %>
 <% if @integration.previously_new_record? %>
-  <% solution_id = @integration.public_send(:"#{colonne_fixe_de_la_liste(@liste)}_id") %>
+  <% solution_id = @integration.solution_fixe(@liste)&.id %>
   <%= turbo_stream.before vide, partial: "ligne", locals: { ligne: @integration, liste: @liste } %>
   <%= turbo_stream.append "formulaires-integrations", partial: "formulaire_de_ligne", locals: { ligne: @integration, liste: @liste } %>
   <%= turbo_stream.replace vide, partial: "ligne", locals: { ligne: ligne_vide(@liste, solution_id), liste: @liste }, method: :morph %>
 <% else %>
-  <%= turbo_stream.replace @integration.persisted? ? dom_id(@integration) : vide, partial: "ligne", locals: { ligne: @integration, liste: @liste }, method: :morph %>
+  <% focus = action_name == "destroy" ? "remettre" : ("supprimer" if params.dig(:integration, :retiree) == "0") %>
+  <%= turbo_stream.replace @integration.persisted? ? dom_id(@integration) : vide, partial: "ligne", locals: { ligne: @integration, liste: @liste, focus: }, method: :morph %>
 <% end %>
-<% solution = @integration.public_send(colonne_fixe_de_la_liste(@liste)) %>
+<% solution = @integration.solution_fixe(@liste) %>
 <% if solution %>
   <%= render "onglets", solution: %>
 <% end %>

@@ -1,7 +1,8 @@
 class Integration < ApplicationRecord
+  include Brouillonnable
   include Rangeable
 
-  has_paper_trail
+  has_paper_trail ignore: %i[brouillon]
 
   STATUT_EN_PRODUCTION = '✅ en production'.freeze
   STATUTS = ['💡 en prospection', '🚧 Intéressé si évolution', '⏳En attente de développement', '⚙️ en développement',
@@ -21,9 +22,13 @@ class Integration < ApplicationRecord
   validate { demarches_hors_regle.each { errors.add(:base, :demarche_hors_regle, nom: it.nom) } }
 
   scope :en_production, -> { where(statut: STATUT_EN_PRODUCTION) }
+  scope :portees_par, ->(solution) { where("integrations.brouillon->>'porteuse_id' = ?", solution.id.to_s) }
   scope :fournisseuses_des_api_integrees_par, lambda { |solution|
     expose.where(integree_id: solution.integrations_comme_integratrice.consomme.select(:integree_id)).where.not(integratrice: solution)
   }
+
+  attribute :retiree, :boolean, default: false
+
   def libelle = "#{integratrice&.libelle_admin} → #{integree&.libelle_admin} (#{type_libelle.downcase})"
   def noms_des_editeurs = integratrice.organisations.flat_map { [it.nom, it.nom_long] }.compact_blank
   def type_libelle = self.class.human_attribute_name("type_integration.#{type_integration}")
@@ -37,6 +42,35 @@ class Integration < ApplicationRecord
   def deplacer_a(position) = expose? ? super : refuser_le_rangement
   def rangees = integratrice.integrations_qu_elle_expose.dans_l_ordre_public
 
+  def passe_par_un_brouillon? = [integratrice, integree].compact.any?(&:visible?)
+  def portee_par?(solution) = solution.present? && brouillon.to_h['porteuse_id'] == solution.id
+  def telle_que_sur_la_fiche_de(solution) = portee_par?(solution) ? appliquer_brouillon : self
+  def retirer(fiche:) = passe_par_un_brouillon? ? enregistrer({ 'retiree' => '1' }, fiche:) : destroy!
+  def self.colonne_fixe(liste) = liste.to_s == 'integratrices' ? :integree : :integratrice
+  def self.colonne_mobile(liste) = colonne_fixe(liste) == :integree ? :integratrice : :integree
+  def solution_fixe(liste) = public_send(self.class.colonne_fixe(liste))
+
+  def enregistrer(attributs, fiche:)
+    attributs = attributs.to_h.stringify_keys
+    return ecrire_avec_le_brouillon(attributs) unless passe_par_un_brouillon?
+
+    enregistrer_dans_le_brouillon(attributs, fiche)
+  end
+
+  def self.publier_celles_de(solution)
+    refusee = portees_par(solution).find { !it.publier_avec_la_porteuse }
+    return true unless refusee
+
+    solution.errors.add(:base, :integration_refusee, libelle: refusee.libelle, erreurs: refusee.errors.full_messages.to_sentence)
+    false
+  end
+
+  def publier_avec_la_porteuse
+    return destroy! if appliquer_brouillon.retiree?
+
+    avec_evenement('publication') { update(brouillon: nil) }
+  end
+
   def demarches_autorisees = Demarche.where(id: Recommandation.where(solution_id: integree_id).select(:demarche_id))
   def autorisee_pour?(demarche) = Recommandation.exists?(demarche:, solution_id: integree_id)
   def demarches_proposees = demarches_autorisees.or(Demarche.where(id: demarche_ids))
@@ -46,6 +80,17 @@ class Integration < ApplicationRecord
   def ranger_a(rang) = (update!(ordre: rang) unless ordre == rang)
 
   private
+
+  def enregistrer_dans_le_brouillon(attributs, fiche)
+    enregistrer_brouillon(attributs.merge('porteuse_id' => porteuse_depuis(fiche).id, 'modifie_le' => Time.current))
+  end
+
+  def sans_les_reperes(attributs) = super.except('porteuse_id', 'modifie_le')
+  def ecrire_avec_le_brouillon(attributs) = update(sans_les_reperes(brouillon).merge(attributs, 'brouillon' => nil))
+
+  def erreurs_bloquantes(attributs, _contexte) = copie_avec_le_brouillon(attributs).tap(&:validate).errors.objects
+
+  def porteuse_depuis(fiche) = [integratrice, integree].find { portee_par?(it) } || [fiche, integratrice, integree].compact.find(&:visible?)
 
   def refuser_le_rangement
     errors.add(:base, :pas_fournie)

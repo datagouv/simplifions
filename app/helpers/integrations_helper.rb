@@ -19,11 +19,8 @@ module IntegrationsHelper
     end
   end
 
-  def colonne_de_la_liste(liste) = liste == :integratrices ? :integratrice : :integree
-  def colonne_fixe_de_la_liste(liste) = liste == :integratrices ? :integree : :integratrice
-
   def ligne_vide(liste, solution_id)
-    Integration.new("#{colonne_fixe_de_la_liste(liste)}_id": solution_id, type_integration: Integration::TYPE_DE_LISTE[liste.to_s])
+    Integration.new("#{Integration.colonne_fixe(liste)}_id": solution_id, type_integration: Integration::TYPE_DE_LISTE[liste.to_s])
   end
 
   def lignes_d_integrations(solution, liste)
@@ -32,7 +29,7 @@ module IntegrationsHelper
       integrees: solution.integrations_comme_integratrice.consomme.par_libelle_admin_de(:integree),
       integratrices: solution.integrations_comme_integree.par_libelle_admin_de(:integratrice)
     }.fetch(liste)
-    [*integrations.preload(colonne_de_la_liste(liste)), ligne_vide(liste, solution.id)]
+    [*integrations.preload(Integration.colonne_mobile(liste)).map { it.telle_que_sur_la_fiche_de(solution) }, ligne_vide(liste, solution.id)]
   end
 
   def sens_du_focus(sens, rang, nombre)

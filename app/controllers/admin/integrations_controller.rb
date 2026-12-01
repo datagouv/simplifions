@@ -1,5 +1,6 @@
 class Admin::IntegrationsController < Admin::BaseController
   before_action :set_integration, only: %i[edit update destroy position]
+  before_action :lire_la_liste, only: %i[create update]
 
   def index
     @integrations = paginer(Integration.rechercher(params[:q], :integratrice_nom_sans_accent_cont, :integree_nom_sans_accent_cont).includes(:integratrice, :integree).order(:id))
@@ -9,7 +10,9 @@ class Admin::IntegrationsController < Admin::BaseController
     @integration = Integration.new(integratrice_id: params[:integratrice_id])
   end
 
-  def edit; end
+  def edit
+    @integration.appliquer_brouillon
+  end
 
   def create
     @integration = Integration.new(integration_params)
@@ -17,15 +20,14 @@ class Admin::IntegrationsController < Admin::BaseController
   end
 
   def update
-    enregistrer_puis_repondre(:edit, @integration.update(integration_params))
+    enregistrer_puis_repondre(:edit, @integration.enregistrer(integration_params, fiche: solution_de_la_fiche))
   end
 
   def destroy
-    @integration.destroy!
-    if params[:ligne]
-      @liste = liste_de(params[:liste])
-      return render :destroy, formats: :turbo_stream
-    end
+    @liste = liste_de(params[:liste])
+    retiree = @integration.retirer(fiche: solution_de_la_fiche)
+    return enregistrer_puis_repondre(:edit, retiree) unless @integration.destroyed?
+    return render :destroy, formats: :turbo_stream if params[:ligne]
 
     redirect_to admin_integrations_path, notice: t('admin.supprime', nom: nom_de(@integration)), status: :see_other
   end
@@ -49,10 +51,13 @@ class Admin::IntegrationsController < Admin::BaseController
   end
 
   def liste_de(valeur) = valeur.presence_in(%w[fournies integrees integratrices])&.to_sym
+  def lire_la_liste = (@liste = liste_de(params.expect(:liste)) || :integrees if params[:ligne])
+
+  def solution_de_la_fiche = (@integration.solution_fixe(@liste) if @liste)
 
   def enregistrer_puis_repondre(page, enregistree)
     if params[:ligne]
-      @liste = liste_de(params.expect(:liste)) || :integrees
+      @integration.telle_que_sur_la_fiche_de(solution_de_la_fiche) if enregistree
       render :ligne, formats: :turbo_stream, status: enregistree ? :ok : :unprocessable_content
     elsif enregistree
       redirige_vers_la_fiche(@integration)
@@ -66,7 +71,7 @@ class Admin::IntegrationsController < Admin::BaseController
   end
 
   def integration_params
-    params.expect(integration: [:integratrice_id, :integree_id, :type_integration, :statut, { demarche_ids: [] }]).merge(type_de_la_liste)
+    params.expect(integration: [:integratrice_id, :integree_id, :type_integration, :statut, :retiree, { demarche_ids: [] }]).merge(type_de_la_liste)
   end
 
   def type_de_la_liste = { type_integration: Integration::TYPE_DE_LISTE[params[:liste]] }.compact

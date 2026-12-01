@@ -92,6 +92,7 @@ fr:
         integree_id: "API ou jeu de données"
         type_integration: "Type d’intégration"
         statut: "Statut de l’intégration"
+        retiree: "Retirée"
       solution/categorie:
         brique_logicielle: "Brique technique"
         api: "API"
@@ -181,6 +182,7 @@ fr:
       recommandation_refusee: "La recommandation « %{libelle} » ne peut pas être publiée : %{erreurs}"
       categorie_de_solution: "« %{nom} » est une catégorie de solution : il se renomme mais ne se supprime pas."
       categorie_de_solution_fixe: "reste « Catégorie de solution » : ce mot est la catégorie de solutions"
+      integration_refusee: "L’intégration « %{libelle} » ne peut pas être publiée : %{erreurs}"
   views:
     pagination:
       first: "Première page"

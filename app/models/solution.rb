@@ -2,6 +2,7 @@ require 'net/http'
 
 class Solution < ApplicationRecord
   include Brouillonnable
+  include IntegrationsBrouillonnables
 
   has_paper_trail ignore: %i[modifie_le brouillon]
 
