@@ -114,23 +114,16 @@ RSpec.shared_examples 'un CRUD brut' do |modele, chemin|
     expect(response.parsed_body.at_css('.fr-alert--error a').text).to eq(invalide.last)
   end
 
-  it 'montre l’identifiant Grist en texte sans le laisser modifier' do
+  it 'ne laisse pas modifier l’identifiant Grist' do
     sign_in admin
     ligne.update!(grist_id: 'Table:1')
     get "/admin/#{chemin}/#{ligne.id}/edit"
-    expect(response.body).to include('Identifiant Grist : Table:1')
     expect(response.body).not_to include("#{cle}[grist_id]")
 
     patch "/admin/#{chemin}/#{ligne.id}", params: { cle => modification.merge(grist_id: 'Table:2') }
     expect(ligne.reload.grist_id).to eq('Table:1')
     post "/admin/#{chemin}", params: { cle => nouveaux.merge(grist_id: 'Table:3') }
     expect(modele.last.grist_id).to be_nil
-  end
-
-  it 'n’affiche pas d’identifiant Grist sur une ligne qui n’en a pas' do
-    sign_in admin
-    get nouvelle_fiche(chemin)
-    expect(response.body).not_to include('Identifiant Grist')
   end
 
   it 'modifie une ligne et reste sur sa fiche, en la nommant' do
@@ -2429,11 +2422,11 @@ RSpec.describe 'Administration' do
       response.parsed_body.css("button[type=submit][form=\"#{identifiant}\"]:not([hidden])").reject { it.ancestors('dialog').any? }.map { |bouton| [bouton.text.strip, bouton['name'], bouton['value']] }
     end
 
-    it 'montre l’état, les dates et l’identifiant Grist d’une démarche, et l’enregistre depuis son état' do
-      demarche = Demarche.create!(nom: 'Aides', grist_id: 'Cas_d_usages:1', cree_le: Time.zone.local(2026, 1, 2), modifie_le: Time.zone.local(2026, 10, 5))
+    it 'montre l’état et les dates d’une démarche, et l’enregistre depuis son état' do
+      demarche = Demarche.create!(nom: 'Aides', cree_le: Time.zone.local(2026, 1, 2), modifie_le: Time.zone.local(2026, 10, 5))
       get "/admin/demarches/#{demarche.id}/edit"
 
-      expect(etat_de_la_fiche.text.squish).to include('Masquée', 'Création 02/01/2026', 'Dernière modification 05/10/2026', 'Identifiant Grist : Cas_d_usages:1')
+      expect(etat_de_la_fiche.text.squish).to include('Masquée', 'Création 02/01/2026', 'Dernière modification 05/10/2026')
       expect(etat_de_la_fiche.css('button:not([hidden])').map(&:text)).to eq(['Publier', 'Enregistrer', 'Supprimer cette démarche'])
       expect(etat_de_la_fiche.at_css('button[name="demarche[visible]"]').then { [it['form'], it['value']] }).to eq(%w[formulaire-fiche 1])
     end
@@ -3577,14 +3570,6 @@ RSpec.describe 'Administration' do
       demarche.update!(visible: false)
       get "/admin/demarches/#{demarche.id}/edit"
       expect(response.parsed_body.at_css('#etat-de-la-demarche section[aria-label=Modifications]').text.squish).to include('Fiche masquée : « Enregistrer » écrit directement')
-    end
-
-    it 'regroupe création, dernière modification, auteur et lien vers l’historique dans la zone « Historique »' do
-      PaperTrail.request(whodunnit: admin.id.to_s) { demarche.update!(nom: 'Aides sociales') }
-      fiche
-      zone = page.at_css('section[aria-labelledby="historique-de-la-fiche"]')
-      expect(zone.text.squish).to include('Création', 'Dernière modification', 'Modifiée par dorine@example.gouv.fr le')
-      expect(zone.at_css('a')['href']).to eq("/admin/historique/demarches/#{demarche.id}")
     end
 
     it 'mène à l’historique de la démarche depuis la colonne « État et actions »' do

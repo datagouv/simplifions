@@ -40,7 +40,7 @@ Index for `simplifions-verify`. One file per user-facing feature; each holds the
 - [rafraichissement-nuit.md](rafraichissement-nuit.md) — run the nightly data.gouv refresh job on a throwaway database, a démarche created in the admin kept, and see the 00:30 UTC recurring task registered in production only.
 - [rafraichissement-admin.md](rafraichissement-admin.md) — click the admin button that refreshes the catalogue on a throwaway database; the button stays disabled during the run, the dashboard ends on `terminé`.
 - [admin-dates.md](admin-dates.md) — create then edit a démarche in the administration: `cree_le` and `modifie_le` set by themselves, no date field in the form.
-- [admin-lecture-seule.md](admin-lecture-seule.md) — the Grist identifier and a solution's data.gouv fields show as text in the administration, never as fields.
+- [admin-lecture-seule.md](admin-lecture-seule.md) — the Grist identifier is never a field in the administration; a solution's data.gouv fields show as text.
 - [admin-identifiant-datagouv.md](admin-identifiant-datagouv.md) — an API saved with a data.gouv identifier shows its data.gouv.fr information at once, says so when nothing came back, and an identifier already used is refused.
 - [admin-formulaire-modifie.md](admin-formulaire-modifie.md) — leaving a changed admin form (breadcrumb, link, back) asks first; saving does not; a 422 form counts as changed.
 - [admin-libelles.md](admin-libelles.md) — admin forms in the Grist words: French labels and list values, hints inside labels, fields in the Grist record-card order (a solution opens on its catégorie and data.gouv identifier).
@@ -64,7 +64,7 @@ Index for `simplifions-verify`. One file per user-facing feature; each holds the
 - [admin-pages-liees.md](admin-pages-liees.md) — admin text areas as tall as their content, `Voir la page publique`, `Voir la fiche` and `?` links to the linked rows, opened in a new tab.
 - [admin-saisie-solution.md](admin-saisie-solution.md) — a solution's types as checkboxes on a fixed list, one-line légende, image removal announced, linked démarches and intégrations shown with links.
 - [admin-colonne-actions.md](admin-colonne-actions.md) — the sticky `État et actions` column of admin forms: save from anywhere, publish or hide, Enter keeps the state, mobile layout.
-- [admin-historique.md](admin-historique.md) — who changed a fiche last and its history page: author (admin, Import Grist, data.gouv), each changed field before → after.
+- [admin-historique.md](admin-historique.md) — a fiche's history page, linked from its column: author (admin, Import Grist, data.gouv), each changed field before → after.
 - [admin-pleine-largeur.md](admin-pleine-largeur.md) — after login, admin pages, header and footer as wide as the window from 1248 px, the previewed page and the public site at the public width, the fiche's side panel still sticky.
 - [admin-navigation.md](admin-navigation.md) — under `/admin` the header bar has four entries (À reprendre, Démarches, Solutions, Référentiels and its sub-menu), the current one marked; the public bar elsewhere.
 - [admin-integrations-de-l-api.md](admin-integrations-de-l-api.md) — an intégration only offers the démarches that recommend its API, and the reverse; an out-of-rule link is marked, refused by the server, dropped by the import.

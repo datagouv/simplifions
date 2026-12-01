@@ -63,34 +63,41 @@ RSpec.describe 'Historique des fiches' do
     end
   end
 
-  describe 'etat_de_la_fiche de droite' do
-    def etat_de_la_fiche = response.parsed_body.at_css(ETAT_DE_LA_FICHE)
-    def lien_historique = response.parsed_body.at_css('section[aria-labelledby="historique-de-la-fiche"] a:contains("Voir l’historique")')
+  describe 'zone Historique de la fiche' do
+    def zone_historique = response.parsed_body.at_css('section[aria-labelledby="historique-de-la-fiche"]')
 
-    it 'dit qui a modifié chaque fiche en dernier et mène à son historique' do
-      lignes = PaperTrail.request(whodunnit: admin.id.to_s) do
-        api_qf = Solution.create!(nom: 'API QF', categorie: 'api')
-        { 'demarches' => Demarche.create!(nom: 'Aides'), 'solutions' => api_qf,
-          'recommandations' => Recommandation.create!(demarche: Demarche.create!(nom: 'Cantine'), solution: api_qf, niveau: :niveau_1),
-          'integrations' => Integration.create!(integratrice: Solution.create!(nom: 'Bouquet'), integree: api_qf, type_integration: 'consomme'),
-          'organisations' => Organisation.create!(nom: 'DINUM'), 'types_acteurs' => TypeActeur.create!(nom: 'Communes'),
-          'vocabulaires' => Vocabulaire.create!(nom: 'Particuliers', slug: 'particuliers', categorie: 'usager') }
+    def lien_historique = zone_historique.at_css('a:contains("Voir l’historique")')
+
+    [Demarche, Solution].each do |modele|
+      it "ne donne qu’une date de création à une fiche #{modele.table_name} venue du Grist" do
+        fiche = PaperTrail.request(whodunnit: 'Import Grist') do
+          modele.create!(nom: 'Aides', grist_id: 'Cas_d_usages:1', cree_le: Time.zone.local(2025, 9, 29), modifie_le: Time.zone.local(2026, 10, 5))
+        end
+
+        get "/admin/#{modele.table_name}/#{fiche.id}/edit"
+
+        expect(zone_historique.text.squish).to eq('Historique Création 29/09/2025 Dernière modification 05/10/2026 Voir l’historique')
       end
-      PaperTrail.request(whodunnit: 'Import Grist') { lignes['demarches'].update!(nom: 'Aides sociales') }
+    end
+
+    it 'mène chaque fiche à son historique' do
+      api_qf = Solution.create!(nom: 'API QF', categorie: 'api')
+      lignes = { 'demarches' => Demarche.create!(nom: 'Aides'), 'solutions' => api_qf,
+                 'recommandations' => Recommandation.create!(demarche: Demarche.create!(nom: 'Cantine'), solution: api_qf, niveau: :niveau_1),
+                 'integrations' => Integration.create!(integratrice: Solution.create!(nom: 'Bouquet'), integree: api_qf, type_integration: 'consomme'),
+                 'organisations' => Organisation.create!(nom: 'DINUM'), 'types_acteurs' => TypeActeur.create!(nom: 'Communes'),
+                 'vocabulaires' => Vocabulaire.create!(nom: 'Particuliers', slug: 'particuliers', categorie: 'usager') }
 
       lignes.each do |chemin, ligne|
         get "/admin/#{chemin}/#{ligne.id}/edit"
-        auteur = chemin == 'demarches' ? 'Modifiée par Import Grist le' : 'Créée par dorine@example.gouv.fr le'
-        expect(etat_de_la_fiche.text.squish).to include(auteur), chemin
         expect(lien_historique['href']).to eq("/admin/historique/#{chemin}/#{ligne.id}"), chemin
       end
     end
 
-    it 'ne dit rien d’une fiche sans version' do
+    it 'ne mène à aucun historique depuis une fiche sans version' do
       demarche = PaperTrail.request(enabled: false) { Demarche.create!(nom: 'Aides') }
       get "/admin/demarches/#{demarche.id}/edit"
 
-      expect(etat_de_la_fiche.text).not_to include('Modifiée par')
       expect(lien_historique).to be_nil
     end
   end

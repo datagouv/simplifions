@@ -21,17 +21,19 @@ def premiere_version_de_l_historique(page, demarche, nom, (etape, titre))
 end
 
 def creee_par_l_import(page, nom)
-  demarche = PaperTrail.request(whodunnit: 'Import Grist') { Demarche.create!(nom:) }
+  demarche = PaperTrail.request(whodunnit: 'Import Grist') { Demarche.create!(nom:, cree_le: Time.zone.local(2025, 9, 29)) }
   Verify.ouvrir_fiche(page, nom)
-  page.assert_selector Verify::BARRE_DEMARCHE, text: /Créée par Import Grist le/
-  Verify.evidence(DOSSIER, page, 'creee', "colonne=#{page.find(Verify::BARRE_DEMARCHE).text.lines.grep(/par/).first&.strip}")
+  historique = page.find("#{Verify::BARRE_DEMARCHE} section[aria-labelledby='historique-de-la-fiche']")
+  historique.assert_text 'Création 29/09/2025', normalize_ws: true
+  historique.assert_selector :link, 'Voir l’historique'
+  historique.assert_no_text 'Créée par'
+  Verify.evidence(DOSSIER, page, 'creee', "historique=#{historique.text.squish}")
   demarche
 end
 
 def renommee_par_l_admin(page, demarche, renommee)
   Verify.modifier_la_fiche(page, 'Nom' => renommee)
   page.assert_text "« #{renommee} » enregistré."
-  page.assert_selector Verify::BARRE_DEMARCHE, text: /Modifiée par #{ADMIN_EMAIL} le/
   auteurs = ActiveRecord::Base.uncached { demarche.versions.reload.map(&:whodunnit) }
   raise "auteurs #{auteurs}" unless auteurs == ['Import Grist', Admin.find_by(email: ADMIN_EMAIL).id.to_s]
 
