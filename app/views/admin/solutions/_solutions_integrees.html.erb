@@ -1,0 +1,11 @@
+<%# locals: (integrations:) -%>
+<h2 class="fr-h6 fr-mb-1w"><%= t("admin.integrations_de_la_solution.solutions_integrees") %></h2>
+<% if integrations.any? %>
+  <ul>
+    <% integrations.each do |integration| %>
+      <li><%= integration.integratrice.libelle_admin %> — via <%= integration.integree.libelle_admin %> <%= lien_vers_la_fiche(integration.integratrice, integration.integratrice.libelle_admin) %></li>
+    <% end %>
+  </ul>
+<% else %>
+  <p>Aucune solution ne fournit les API/jeux de données qu’elle intègre.</p>
+<% end %>

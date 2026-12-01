@@ -10,7 +10,8 @@ module IntegrationsHelper
 
   def titre_groupe_donnees(bouquet) = bouquet || t('public.autres_donnees_utiles')
 
-  ONGLETS_D_INTEGRATIONS = { fournies: 'api-fournies', integrees: 'api-integrees', integratrices: 'integratrices' }.freeze
+  ONGLETS_D_INTEGRATIONS = { fournies: 'api-fournies', integrees: 'api-integrees', solutions_integrees: 'solutions-integrees',
+                             integratrices: 'integratrices' }.freeze
 
   def libelles_des_onglets_d_integrations(solution)
     solution.nombres_d_integrations.to_h do |liste, nombre|
