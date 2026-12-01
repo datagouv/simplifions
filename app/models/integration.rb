@@ -21,6 +21,9 @@ class Integration < ApplicationRecord
   validate { demarches_hors_regle.each { errors.add(:base, :demarche_hors_regle, nom: it.nom) } }
 
   scope :en_production, -> { where(statut: STATUT_EN_PRODUCTION) }
+  scope :fournisseuses_des_api_integrees_par, lambda { |solution|
+    expose.where(integree_id: solution.integrations_comme_integratrice.consomme.select(:integree_id)).where.not(integratrice: solution)
+  }
   def libelle = "#{integratrice&.libelle_admin} → #{integree&.libelle_admin} (#{type_libelle.downcase})"
   def noms_des_editeurs = integratrice.organisations.flat_map { [it.nom, it.nom_long] }.compact_blank
   def type_libelle = self.class.human_attribute_name("type_integration.#{type_integration}")

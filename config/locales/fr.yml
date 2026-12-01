@@ -270,8 +270,9 @@ fr:
         other: "À la publication, %{count} changements partiront"
     enregistre: "« %{nom} » enregistré."
     integrations_de_la_solution:
-      fournies: "API fournies"
-      integrees: "API intégrées"
+      fournies: "API/jeu de données fournis"
+      integrees: "API/jeu de données intégrés"
+      solutions_integrees: "Solutions qu’elle intègre"
       integratrices: "Solutions qui l’intègrent"
     erreurs:
       one: "1 erreur à corriger"

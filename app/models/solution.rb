@@ -130,6 +130,7 @@ class Solution < ApplicationRecord
     {
       fournies: integrations_qu_elle_expose.count,
       integrees: integrations_comme_integratrice.consomme.count,
+      solutions_integrees: Integration.fournisseuses_des_api_integrees_par(self).count,
       integratrices: integrations_comme_integree.count + integrations_de_ses_api.distinct.count
     }
   end

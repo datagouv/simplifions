@@ -1,6 +1,7 @@
 <% if en_base %>
   <% listes = %i[fournies integrees integratrices].index_with { |liste| lignes_d_integrations(en_base, liste) } %>
   <% integrations_de_ses_api = Integration.where(id: en_base.integrations_de_ses_api.select(:id)).par_libelle_admin_de(:integratrice).preload(:integratrice, :integree).load %>
+  <% integrations_des_fournisseurs = Integration.fournisseuses_des_api_integrees_par(en_base).par_libelle_admin_de(:integratrice).preload(:integratrice, :integree).load %>
 <% end %>
 <%= form_with model: [:admin, solution], id: "formulaire-fiche", html: { novalidate: true }, data: surveille_les_modifications(solution) do |f| %>
   <%= render "admin/erreurs", f: f %>
@@ -91,6 +92,7 @@
           "fiche" => ["Fiche", fiche],
           "api-fournies" => [libelles["api-fournies"], render("integrations", liste: :fournies, lignes: listes[:fournies])],
           "api-integrees" => [libelles["api-integrees"], render("integrations", liste: :integrees, lignes: listes[:integrees])],
+          "solutions-integrees" => [libelles["solutions-integrees"], render("solutions_integrees", integrations: integrations_des_fournisseurs)],
           "integratrices" => [libelles["integratrices"], integratrices],
           "recommandee-dans" => ["Recommandée dans (#{demarches.size})", render("admin/liens_vers_les_fiches", lignes: demarches, vide: "Aucune démarche ne la recommande.")],
           "historique" => ["Historique", render("admin/historiques/versions", ligne: en_base)]
