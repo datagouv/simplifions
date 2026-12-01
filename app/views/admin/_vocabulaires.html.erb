@@ -7,7 +7,7 @@
     <%= tag.div class: ("fr-fieldset__element" if legende) do %>
       <fieldset class="fr-fieldset">
         <legend class="fr-fieldset__legend <%= "fr-text--regular" if legende %>"><%= legendes[categorie] || Vocabulaire.human_attribute_name("categorie.#{categorie}") %></legend>
-        <%= f.collection_check_boxes :vocabulaire_ids, Vocabulaire.where(categorie:).order(:id), :id, :nom do |b| %>
+        <%= f.collection_check_boxes :vocabulaire_ids, Vocabulaire.proposables.where(categorie:).order(:id), :id, :nom do |b| %>
           <div class="fr-fieldset__element <%= largeur %> fr-grid-row fr-grid-row--middle case-avec-aide">
             <div class="fr-checkbox-group">
               <%= b.check_box %>

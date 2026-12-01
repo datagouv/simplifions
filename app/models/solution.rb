@@ -76,11 +76,12 @@ class Solution < ApplicationRecord
   TRIS = { '-created' => { cree_le: :desc }, '-last_modified' => { modifie_le: :desc } }.freeze
 
   scope :pour_vocabulaire, ->(slugs) { where(id: Solution.joins(:vocabulaires).where(vocabulaires: { slug: slugs.to_s.split(',') })) if slugs.present? }
+  scope :pour_categorie, ->(slugs) { where(categorie: Vocabulaire.categorie_solution.where(slug: slugs.to_s.split(',')).select(:nature)) if slugs.present? }
   scope :pour_acteur, ->(slugs) { where(id: Solution.joins(:types_acteurs).where('types_acteurs.slugs && ARRAY[?]::varchar[]', slugs.to_s.split(','))) if slugs.present? }
 
   def self.catalogue(params)
     visibles.fiches.pour_vocabulaire(params['target-users']).pour_vocabulaire(params['types-de-simplification'])
-      .pour_vocabulaire(params['categorie-de-solution']).pour_acteur(params['fournisseurs-de-service'])
+      .pour_categorie(params['categorie-de-solution']).pour_acteur(params['fournisseurs-de-service'])
       .recherche(params['q']).order(TRIS.fetch(params['sort'], {})).order(:id)
   end
 

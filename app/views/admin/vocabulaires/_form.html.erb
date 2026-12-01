@@ -3,7 +3,9 @@
   <%= f.dsfr_text_field :nom %>
   <%= f.dsfr_text_field :slug %>
   <%= f.dsfr_select :categorie, options_traduites(Vocabulaire, :categorie) %>
-  <%= render "admin/cases_filtrables", f: f, attribut: :demarche_ids, collection: Demarche.order(:nom), libelle: :nom, legende: "Démarches" %>
+  <% if vocabulaire.proposable? %>
+    <%= render "admin/cases_filtrables", f: f, attribut: :demarche_ids, collection: Demarche.order(:nom), libelle: :nom, legende: "Démarches" %>
+  <% end %>
   <% unless vocabulaire.categorie_solution? %>
     <%= render "admin/cases_filtrables", f: f, attribut: :solution_ids, collection: Solution.par_libelle_admin, libelle: :libelle_admin, legende: "Solutions" %>
   <% end %>

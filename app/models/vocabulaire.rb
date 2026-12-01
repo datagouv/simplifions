@@ -25,8 +25,10 @@ class Vocabulaire < ApplicationRecord
   enum :nature, Solution.categories, prefix: true
   validates :nature, uniqueness: true, allow_nil: true
 
+  scope :proposables, -> { where(nature: [nil, *natures.keys - Solution::HORS_FICHES]) }
   def self.choix_des_natures = in_order_of(:nature, natures.keys).pluck(:nom, :nature)
   def self.nom_de(nature) = (where(nature:).pick(:nom) if nature)
+  def proposable? = Solution::HORS_FICHES.exclude?(nature)
 
   def self.choix = order(:id).map { |vocabulaire| [vocabulaire.libelle, vocabulaire.slug] }
 

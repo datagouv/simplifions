@@ -492,7 +492,7 @@ RSpec.describe 'Administration' do
 
       get '/admin/demarches/new'
       expect(groupes_de_vocabulaires('#formulaire-fiche')).to eq(
-        'Démarche à destination de :' => [particuliers.id], 'Catégorie de solution' => [1, 2, 3, 4, 5], 'Type de simplification' => [proactivite.id, acces.id]
+        'Démarche à destination de :' => [particuliers.id], 'Catégorie de solution' => vocabulaires(:brique_technique, :logiciel_metier, :portail_de_consultation).map(&:id), 'Type de simplification' => [proactivite.id, acces.id]
       )
     end
 
@@ -727,8 +727,8 @@ RSpec.describe 'Administration' do
         ['Fiche de Départements (nouvel onglet)', "/admin/types_acteurs/#{departements.id}", '_blank', false],
         ['Fiche de Particuliers (nouvel onglet)', "/admin/vocabulaires/#{usager.id}", '_blank', false]
       ]
-      categories = [[1, 'Brique technique'], [2, 'Logiciel métier'], [3, 'Portail de consultation'], [4, 'API'], [5, 'Jeu de données']]
-        .map { |id, nom| ["Fiche de #{nom} (nouvel onglet)", "/admin/vocabulaires/#{id}", '_blank', false] }
+      categories = vocabulaires(:brique_technique, :logiciel_metier, :portail_de_consultation)
+        .map { ["Fiche de #{it.nom} (nouvel onglet)", "/admin/vocabulaires/#{it.id}", '_blank', false] }
 
       { "/admin/demarches/#{demarche.id}/edit" => attendus + categories, nouvelle_fiche('solutions') => attendus }.each do |chemin, liens|
         get chemin
@@ -2453,6 +2453,13 @@ RSpec.describe 'Administration' do
       get "/admin/vocabulaires/#{vocabulaires(:logiciel_metier).id}"
       solutions = response.parsed_body.css('dt').find { it.text.strip == 'Solutions' }.next_element.text.squish
       expect(solutions).to eq('Acheteza (Logiciel métier)')
+    end
+
+    it 'ne proposent pas « API » ni « Jeu de données » aux démarches, depuis leur fiche non plus' do
+      %i[api jeu_de_donnees].each do |mot|
+        get "/admin/vocabulaires/#{vocabulaires(mot).id}/edit"
+        expect(response.parsed_body.css('input[name="vocabulaire[demarche_ids][]"]')).to be_empty, mot.to_s
+      end
     end
   end
 
