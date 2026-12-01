@@ -54,7 +54,7 @@ Formulaire ou liste admin en DSFR : regarder d'abord le `DsfrFormBuilder` de Dat
 - Chaque vue créée ou modifiée passe `/accessibility:audit <fichier>` (plugin `accessibility`) avant la PR.
 
 ## Tests et style
-- Chaque changement de comportement arrive avec son spec, écrit d'abord quand c'est possible ; une page = `spec/requests/`.
+- Un spec s'écrit seulement quand il porte une intention venue d'ailleurs que du code (un bug reproduit, un parcours décrit dans le ticket, un cas à risque…) : la liste est dans `.claude/skills/simplifions-ship/red-green-commit.md` § When a step gets a test. Sinon, le parcours de la carte de vérif suffit comme preuve. Un spec qui casse alors qu'aucun changement de comportement n'est voulu se signale dans la PR, pour Thomas ; on ne le modifie jamais pour qu'il passe. Une page = `spec/requests/`.
 - Tester le comportement visible, pas les associations ActiveRecord ni des fragments HTML exacts.
 - RuboCop fait foi (`.rubocop.yml`) : guillemets simples hors interpolation, méthodes courtes.
 - Pas de commentaire dans le code : un nom clair le remplace.
