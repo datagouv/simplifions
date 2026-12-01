@@ -350,4 +350,31 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
       expect(ajoutee.brouillon).to be_nil
     end
   end
+
+  describe 'changement depuis la fiche de la solution masquée, l’autre publiée' do
+    before { api_qf.update!(visible: false) }
+
+    def badge_sur_la_fiche(solution) = ligne_de_la_fiche(solution).at_css('.fr-badge')&.text&.squish
+
+    it 'met le retrait dans le brouillon de la solution publiée, dont la fiche le montre et l’abandon le défait' do
+      delete "/admin/integrations/#{integration.id}", params: { ligne: 1, liste: 'integratrices' }
+      expect(integration.reload.brouillon).to include('retiree' => '1', 'porteuse_id' => acheteza.id)
+      expect(badge_sur_la_fiche(acheteza)).to eq('Retirée · à publier')
+
+      abandonner(api_qf)
+      expect(integration.reload.brouillon).to be_present
+      abandonner(acheteza)
+      expect(integration.reload.brouillon).to be_nil
+      expect(badge_sur_la_fiche(acheteza)).to be_nil
+    end
+
+    it 'met le changement de statut dans le brouillon de la solution publiée' do
+      patch "/admin/integrations/#{integration.id}", params: { ligne: 1, liste: 'integratrices', integration: { statut: '⚙️ en développement' } }
+      expect(integration.reload.statut).to eq(Integration::STATUT_EN_PRODUCTION)
+      expect(integration.brouillon).to include('statut' => '⚙️ en développement', 'porteuse_id' => acheteza.id)
+
+      publier(acheteza)
+      expect(integration.reload.slice(:statut, :brouillon)).to eq('statut' => '⚙️ en développement', 'brouillon' => nil)
+    end
+  end
 end
