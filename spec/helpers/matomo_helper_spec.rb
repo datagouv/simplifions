@@ -46,6 +46,13 @@ RSpec.describe MatomoHelper do
         .to eq(matomo_action: 'Ouvrir la fiche solution', matomo_nom: 'Acheteza [Logiciel métier, privée]')
     end
 
+    it 'nomme la catégorie du nom de son mot, renommé compris' do
+      vocabulaires(:logiciel_metier).update!(nom: 'Logiciel métier clé en main')
+
+      expect(helper.matomo_fiche_solution(Solution.new(nom: 'Acheteza', categorie: 'logiciel_metier_cle_en_main'))[:matomo_nom])
+        .to eq('Acheteza [Logiciel métier clé en main]')
+    end
+
     it 'garde le seul nom quand rien ne le précise' do
       expect(helper.matomo_fiche_solution(Solution.new(nom: 'Sans catégorie'))[:matomo_nom]).to eq('Sans catégorie')
     end

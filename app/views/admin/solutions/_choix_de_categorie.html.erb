@@ -2,7 +2,7 @@
 <% id = "choix-#{nom.dasherize}" %>
 <%= tag.fieldset class: ["fr-fieldset", ("fr-fieldset--error" if erreur)], id:, aria: { labelledby: "#{id}-legende#{" #{id}-erreur" if erreur}" } do %>
   <legend class="fr-fieldset__legend" id="<%= id %>-legende"><%= legende %></legend>
-  <% options_traduites(Solution, :categorie).each do |libelle, categorie| %>
+  <% Vocabulaire.choix_des_natures.each do |libelle, categorie| %>
     <div class="fr-fieldset__element">
       <div class="fr-radio-group">
         <%= radio_button_tag nom, categorie, categorie == choisie, id: "#{id}-#{categorie}", disabled: refusee.call(categorie) %>

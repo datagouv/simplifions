@@ -179,6 +179,8 @@ fr:
       demarche_hors_regle: "La démarche « %{nom} » ne recommande pas l’API ou le jeu de données intégré"
       integration_hors_regle: "L’intégration « %{libelle} » porte sur une API ou un jeu de données que la démarche ne recommande pas"
       recommandation_refusee: "La recommandation « %{libelle} » ne peut pas être publiée : %{erreurs}"
+      categorie_de_solution: "« %{nom} » est une catégorie de solution : il se renomme mais ne se supprime pas."
+      categorie_de_solution_fixe: "reste « Catégorie de solution » : ce mot est la catégorie de solutions"
   views:
     pagination:
       first: "Première page"

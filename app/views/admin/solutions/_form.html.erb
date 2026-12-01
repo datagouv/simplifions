@@ -54,7 +54,6 @@
         <%= render "admin/vocabulaires", f:, categories: %w[usager], legende: nil, legendes: { "usager" => "Pour simplifier les démarches de :" }, id: nil, largeur: "fr-col-12" %>
       </div>
     </div>
-    <%= render "admin/vocabulaires", f:, categories: %w[solution], legende: nil %>
     <fieldset class="fr-fieldset" id="<%= f.field_id(:types_solution) %>">
       <legend class="fr-fieldset__legend">
         <%= Solution.human_attribute_name(:types_solution) %>

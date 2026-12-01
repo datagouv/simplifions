@@ -19,10 +19,27 @@ class Vocabulaire < ApplicationRecord
 
   has_and_belongs_to_many :demarches
   has_and_belongs_to_many :solutions
+  def solutions_rattachees = nature ? Solution.where(categorie: nature) : solutions
 
   enum :categorie, %w[usager type_simplification solution].index_with(&:itself), prefix: true
+  enum :nature, Solution.categories, prefix: true
+  validates :nature, uniqueness: true, allow_nil: true
+  validates :categorie, inclusion: { in: %w[solution], message: :categorie_de_solution_fixe }, if: :nature?
+  before_destroy :garder_la_categorie_de_solution, if: :nature?
+
+  scope :proposables, -> { where(nature: [nil, *natures.keys - Solution::HORS_FICHES]) }
+  def self.choix_des_natures = in_order_of(:nature, natures.keys).pluck(:nom, :nature)
+  def self.nom_de(nature) = (where(nature:).pick(:nom) if nature)
+  def proposable? = Solution::HORS_FICHES.exclude?(nature)
 
   def self.choix = order(:id).map { |vocabulaire| [vocabulaire.libelle, vocabulaire.slug] }
 
   def libelle = LIBELLES[slug] || nom
+
+  private
+
+  def garder_la_categorie_de_solution
+    errors.add(:base, :categorie_de_solution, nom:)
+    throw :abort
+  end
 end

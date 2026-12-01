@@ -43,6 +43,19 @@ def supprimer(page, nom)
   page.assert_no_selector 'td', text: nom
 end
 
+def categorie_gardee(page)
+  api = Vocabulaire.find_by!(nature: 'api')
+  page.visit("/admin/vocabulaires/#{api.id}/edit")
+  page.accept_confirm(/\ASupprimer « #{api.nom} » \?/) { page.click_button 'Supprimer' }
+  message = page.find('.fr-alert--error').text.squish
+  reste = ActiveRecord::Base.uncached { Vocabulaire.exists?(api.id) }
+  raise "message=#{message} reste=#{reste}" unless message.include?('est une catégorie de solution') && reste
+
+  Verify.evidence(DOSSIER, page, 'categorie-gardee', "mot=#{api.nom} message=#{message} reste_en_base=#{reste}")
+  page.accept_confirm { page.find('.fr-breadcrumb').click_link('Vocabulaires') }
+  page.assert_current_path('/admin/vocabulaires')
+end
+
 def prouver_la_suppression(page, nom)
   reste = ActiveRecord::Base.uncached { Vocabulaire.where(nom:).count }
   raise "#{reste} ligne(s) restée(s) en base" unless reste.zero?
@@ -77,6 +90,8 @@ Verify.drive(__FILE__) do |page|
   end
 
   Verify.check('Delete') { supprimer(page, nom) }
+
+  Verify.check('Category kept') { categorie_gardee(page) }
 
   Verify.check('Proof') { prouver_la_suppression(page, nom) }
 ensure

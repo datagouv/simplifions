@@ -36,7 +36,7 @@ def categories_dans_la_liste(page)
   page.visit('/admin/solutions')
   Verify.rechercher(page, 'impot particulier')
   lignes = page.all("nav[aria-label='Liste des solutions'] li a").map { it.text.squish }.select { it.start_with?(NOM) }.map { it.delete_prefix(NOM).strip }
-  categories = Solution.where(nom: NOM).map { Solution.human_attribute_name("categorie.#{it.categorie}") }
+  categories = Solution.where(nom: NOM).map { Vocabulaire.nom_de(it.categorie) }
   raise "lignes #{lignes}" unless lignes.size == 2 && categories.all? { |categorie| lignes.one? { it.start_with?(categorie) } }
 
   lignes

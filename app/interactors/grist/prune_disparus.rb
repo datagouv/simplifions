@@ -12,9 +12,11 @@ class Grist::PruneDisparus < Grist::ImportStep
     vus = context.seen[model.name]
     context.fail!(error: "#{model.name} : aucune ligne importée ce run, purge refusée") if vus.empty?
 
-    disparus = model.where.not(id: vus).destroy_all
+    disparus = purgeables(model).where.not(id: vus).destroy_all
     return if disparus.empty?
 
     note("#{model.name} : #{disparus.size} ligne(s) absente(s) du run (disparues ou en quarantaine) supprimée(s)")
   end
+
+  def purgeables(model) = model == Vocabulaire ? Vocabulaire.where(nature: nil) : model.all
 end

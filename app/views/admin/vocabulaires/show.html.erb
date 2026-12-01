@@ -7,7 +7,7 @@
       "Slug" => @vocabulaire.slug,
       "Catégorie" => Vocabulaire.human_attribute_name("categorie.#{@vocabulaire.categorie}"),
       "Démarches" => @vocabulaire.demarches.order(:nom).pluck(:nom).join(", "),
-      "Solutions" => @vocabulaire.solutions.par_libelle_admin.map(&:libelle_admin).join(", ")
+      "Solutions" => @vocabulaire.solutions_rattachees.par_libelle_admin.map(&:libelle_admin).join(", ")
     }.each do |terme, valeur| %>
       <dt class="fr-text--bold fr-mb-0"><%= terme %></dt>
       <dd class="fr-ml-0 fr-pl-0 fr-mb-2w"><%= valeur.presence || "Non renseigné" %></dd>

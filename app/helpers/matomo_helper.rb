@@ -27,7 +27,7 @@ module MatomoHelper
     return 'Jeu de données' if solution.categorie_base_de_donnees?
     return 'API' if solution.categorie_api? || solution.types_solution.include?('API')
 
-    Solution.human_attribute_name("categorie.#{solution.categorie}") if solution.categorie
+    Vocabulaire.nom_de(solution.categorie)
   end
 
   def matomo_acces(solution)

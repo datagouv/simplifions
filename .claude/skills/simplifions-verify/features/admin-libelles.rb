@@ -26,7 +26,7 @@ end
 def categorie_de_solution(page, solution)
   page.visit("/admin/solutions/#{solution.id}/edit")
   page.assert_selector :field, 'Identifiant data.gouv', with: solution.uid_datagouv
-  categorie = Solution.human_attribute_name("categorie.#{solution.categorie}")
+  categorie = Vocabulaire.nom_de(solution.categorie)
   page.assert_text "Catégorie de solution : #{categorie}"
   page.scroll_to(page.find_field('Identifiant data.gouv'), align: :center)
   categorie

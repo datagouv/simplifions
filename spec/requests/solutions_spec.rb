@@ -129,6 +129,14 @@ RSpec.describe 'Solutions' do
       expect(page).to have_link('Voir les 2 démarches', href: '/demarches?q=D%C3%A9marche')
     end
 
+    it 'propose dans « Solution recherchée » ses entrées d’aujourd’hui, sans « API » ni « Jeu de données »' do
+      [solutions_path, demarches_path].each do |chemin|
+        get chemin
+        tags = Capybara.string(response.body).all('ul[aria-labelledby=titre-categorie-de-solution] .fr-tag', visible: :all).map { it.text.sub(/ \(\d+\)\z/, '') }
+        expect(tags).to eq(['API, données, brique logicielle', 'Logiciel métier "clé en main"', 'Site de consultation'])
+      end
+    end
+
     it 'titre les filtres de public avec les mots des solutions, pas ceux des démarches' do
       get solutions_path
       titres = Capybara.string(response.body).all('p[id^=titre-]', visible: :all).map(&:text)

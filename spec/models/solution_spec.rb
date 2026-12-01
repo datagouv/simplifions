@@ -448,10 +448,9 @@ RSpec.describe Solution do
 
   describe '.catalogue' do
     let(:entreprises) { Vocabulaire.create!(nom: 'Entreprises', slug: 'entreprises', categorie: 'usager') }
-    let(:brique) { Vocabulaire.create!(nom: 'Brique technique', slug: 'brique-technique', categorie: 'solution') }
     let!(:bouquet) do
       described_class.create!(nom: 'Bouquet API Entreprise', slug: 'bouquet-api-entreprise', categorie: 'brique_logicielle', visible: true,
-        description_courte: 'Les données des entreprises', vocabulaires: [entreprises, brique],
+        description_courte: 'Les données des entreprises', vocabulaires: [entreprises],
         types_acteurs: [TypeActeur.create!(nom: 'Communes', slugs: %w[communes tout-acteurs-publics])])
     end
     let!(:eovia) { described_class.create!(nom: 'Eovia', slug: 'eovia', visible: true, description_courte: 'Logiciel de démarches') }
@@ -473,6 +472,15 @@ RSpec.describe Solution do
       expect(described_class.catalogue('q' => 'demarche')).to eq([eovia])
       expect(described_class.catalogue('target-users' => 'associations,entreprises')).to eq([bouquet])
       expect(described_class.catalogue('fournisseurs-de-service' => 'etat,communes')).to eq([bouquet])
+    end
+
+    it 'filtre la catégorie de solution sur la catégorie de chaque fiche, pas sur ses mots cochés' do
+      annuaire = described_class.create!(nom: 'Annuaire', slug: 'annuaire', categorie: 'site_de_consultation', visible: true)
+      described_class.create!(nom: 'Cochée seulement', slug: 'cochee', visible: true, vocabulaires: [vocabulaires(:portail_de_consultation)])
+
+      expect(described_class.catalogue('categorie-de-solution' => 'portail-consultation')).to eq([annuaire])
+      expect(described_class.catalogue('categorie-de-solution' => 'brique-technique,portail-consultation')).to eq([bouquet, annuaire])
+      expect(described_class.catalogue('categorie-de-solution' => 'inconnue')).to be_empty
     end
   end
 

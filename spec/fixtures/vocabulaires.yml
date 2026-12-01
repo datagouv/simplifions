@@ -1,0 +1,34 @@
+brique_technique:
+  id: 1
+  nom: Brique technique
+  slug: brique-technique
+  categorie: solution
+  nature: brique_logicielle
+
+logiciel_metier:
+  id: 2
+  nom: Logiciel métier
+  slug: logiciel-metier
+  categorie: solution
+  nature: logiciel_metier_cle_en_main
+
+portail_de_consultation:
+  id: 3
+  nom: Portail de consultation
+  slug: portail-consultation
+  categorie: solution
+  nature: site_de_consultation
+
+api:
+  id: 4
+  nom: API
+  slug: api
+  categorie: solution
+  nature: api
+
+jeu_de_donnees:
+  id: 5
+  nom: Jeu de données
+  slug: jeu-de-donnees
+  categorie: solution
+  nature: base_de_donnees

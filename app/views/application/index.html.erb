@@ -11,7 +11,7 @@
    titre_usagers, titre_acteurs = titres_publics.fetch(@catalogue.klass)
    facettes = [['target-users', titre_usagers, Vocabulaire.categorie_usager.choix],
                ['fournisseurs-de-service', titre_acteurs, TypeActeur::FILTRES.to_a],
-               ['categorie-de-solution', 'Solution recherchée', Vocabulaire.categorie_solution.choix],
+               ['categorie-de-solution', 'Solution recherchée', Vocabulaire.categorie_solution.proposables.choix],
                ['types-de-simplification', 'Type de simplification des démarches', Vocabulaire.categorie_type_simplification.choix]] %>
 <div class="fr-container">
   <%= render "breadcrumb", id: "breadcrumb-catalogue", liens: [["Accueil", root_path], [titre, nil]] %>
