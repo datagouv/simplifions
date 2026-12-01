@@ -41,7 +41,7 @@ RSpec.describe 'Administration' do
 
       get admin_root_path
       expect(catalogue).to eq(['Démarches 2 · 1 publiée', 'Solutions 1 · 1 publiée', 'Organisations 1',
-                               'Fournisseurs de services 0', 'Vocabulaires 0'])
+                               'Fournisseurs de services 0', 'Vocabulaires 5'])
     end
 
     it 'mène chaque nombre à sa liste' do

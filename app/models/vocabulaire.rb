@@ -21,6 +21,11 @@ class Vocabulaire < ApplicationRecord
   has_and_belongs_to_many :solutions
 
   enum :categorie, %w[usager type_simplification solution].index_with(&:itself), prefix: true
+  enum :nature, Solution.categories, prefix: true
+  validates :nature, uniqueness: true, allow_nil: true
+
+  def self.choix_des_natures = in_order_of(:nature, natures.keys).pluck(:nom, :nature)
+  def self.nom_de(nature) = (where(nature:).pick(:nom) if nature)
 
   def self.choix = order(:id).map { |vocabulaire| [vocabulaire.libelle, vocabulaire.slug] }
 
