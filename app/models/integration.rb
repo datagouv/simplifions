@@ -29,6 +29,7 @@ class Integration < ApplicationRecord
     expose.parues.where(integree_id: solution.integrations_comme_integratrice.consomme.parues.select(:integree_id)).where.not(integratrice: solution)
   }
   scope :sur_la_fiche_de, ->(solution) { parues.or(portees_par(solution)) }
+  def self.ids_des_porteuses = where.not(brouillon: nil).select(Arel.sql("(brouillon->>'porteuse_id')::bigint"))
 
   attribute :retiree, :boolean, default: false
 

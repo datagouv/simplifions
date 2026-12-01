@@ -55,7 +55,7 @@
         <% if ligne.persisted? %>
           <%= link_to edit_admin_integration_path(ligne), class: "fr-link fr-link--sm" do %>Modifier<span class="fr-sr-only"> <%= nom %></span><% end %>
           <% supprimer = "Supprimer #{nom}" %>
-          <%= tag.button supprimer, type: "submit", form: "suppression_#{id}", title: supprimer, autofocus: focus == "supprimer", class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-delete-line", data: { turbo_confirm: ["#{supprimer} ?", (t("admin.suppression.immediate") if [en_base.integratrice, en_base.integree].any?(&:visible?))].compact.join(" ") } %>
+          <%= tag.button supprimer, type: "submit", form: "suppression_#{id}", title: supprimer, autofocus: focus == "supprimer", class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-delete-line", data: { turbo_confirm: ["#{supprimer} ?", (t("admin.suppression.immediate") if en_base.ajoutee_au_brouillon?)].compact.join(" ") } %>
         <% end %>
       </div>
       <% if ligne.errors.any? %>

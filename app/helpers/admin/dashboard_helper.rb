@@ -2,7 +2,7 @@ module Admin::DashboardHelper
   LISTE = { words_connector: ', ', two_words_connector: ' et ', last_word_connector: ' et ' }.freeze
 
   def resume_du_brouillon(fiche)
-    [champs_modifies(fiche), *recommandations_du_brouillon(fiche)].compact.join(', ')
+    [champs_modifies(fiche), *recommandations_du_brouillon(fiche), integrations_du_brouillon(fiche)].compact.join(', ')
   end
 
   def evenement_de_fiche(version)
@@ -38,6 +38,11 @@ module Admin::DashboardHelper
     fiche.recommandations_en_brouillon.group_by { [it.brouillon.fetch('niveau', it.niveau), it.brouillon['visible'] == '1' ? 'ajoutees' : 'modifiees'] }
       .sort_by { |(niveau, etat), _| [niveau == 'niveau_2' ? 0 : 1, etat] }
       .map { |(niveau, etat), recommandations| t("admin.recommandations_du_brouillon.#{niveau}.#{etat}", count: recommandations.size) }
+  end
+
+  def integrations_du_brouillon(fiche)
+    nombre = fiche.is_a?(Solution) ? Integration.portees_par(fiche).count : 0
+    t('admin.integrations_a_publier', count: nombre) if nombre.positive?
   end
 
   def libelle_du_champ(modele, champ)

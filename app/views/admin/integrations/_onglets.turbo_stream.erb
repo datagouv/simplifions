@@ -2,3 +2,5 @@
 <% libelles_des_onglets_d_integrations(solution).each do |cle, libelle| %>
   <%= turbo_stream.update "onglet-#{cle}", libelle %>
 <% end %>
+<%= turbo_stream.replace "brouillon-de-la-fiche", partial: "admin/brouillon_de_la_fiche",
+      locals: { fiche: solution, previsualisation: (previsualisation_admin_solution_path(solution) if solution.brouillon?) } %>

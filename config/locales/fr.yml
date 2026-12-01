@@ -209,6 +209,11 @@ fr:
     sans_brouillon: "Pas de brouillon : « Enregistrer » met en ligne tout de suite."
     aucun_brouillon: "Aucun brouillon en cours : « Enregistrer » crée un brouillon, invisible sur le site jusqu’à sa publication."
     fiche_masquee: "Fiche masquée : « Enregistrer » écrit directement les modifications."
+    integrations_en_brouillon: "Solution publiée : un changement de ligne attend « Publier le brouillon » ; « Abandonner le brouillon » le défait."
+    integrations_solution_masquee: "Solution masquée : « Enregistrer » met en ligne tout de suite, sauf une ligne vers une solution publiée, qui attend la publication de celle-ci."
+    integrations_a_publier:
+      one: "1 intégration à publier"
+      other: "%{count} intégrations à publier"
     brouillons:
       one: "1 brouillon"
       other: "%{count} brouillons"
@@ -288,7 +293,6 @@ fr:
     rafraichissement_lance: "Rafraîchissement lancé."
     suppression:
       immediate: "La suppression est immédiate, même pendant un brouillon : « Abandonner le brouillon » ne la remet pas."
-      sans_brouillon: "La suppression est immédiate."
       recommandations:
         zero: ""
         one: "1 recommandation sera supprimée."

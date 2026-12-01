@@ -377,4 +377,64 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
       expect(integration.reload.slice(:statut, :brouillon)).to eq('statut' => '⚙️ en développement', 'brouillon' => nil)
     end
   end
+
+  describe 'brouillon de la solution qui porte un changement d’intégration' do
+    include ActiveSupport::Testing::TimeHelpers
+
+    let(:immediate) { I18n.t('admin.suppression.immediate') }
+
+    def boutons_du_panneau = Nokogiri::HTML5.fragment(flux('brouillon-de-la-fiche').at_css('template').inner_html).css('button').map { it.text.squish }
+    def confirmation_de_suppression(solution, ligne) = fiche(solution).at_css("tr##{ActionView::RecordIdentifier.dom_id(ligne)} button[data-turbo-confirm]")['data-turbo-confirm']
+
+    it 'compte la solution en brouillon dans la liste, son filtre et l’accueil, datée par le changement' do
+      travel_to(Time.zone.local(2026, 11, 20, 10)) { retirer }
+
+      get '/admin/solutions', params: { etat: 'brouillons' }
+      expect(page.css('.liste-defilante a').map { [it.at_css('.fr-text--bold').text.strip, it.css('.fr-badge').map(&:text).join(' ')] })
+        .to eq([['Acheteza', 'Publiée Brouillon']])
+
+      get '/admin'
+      brouillons = page.at_css('section[aria-labelledby=a-reprendre]').css('li').map { |brouillon| brouillon.css('p').map { it.text.squish } }
+      expect(brouillons).to eq([['Solution · brouillon du 20/11/2026', 'Acheteza (Logiciel métier)', '1 intégration à publier']])
+    end
+
+    it 'met à jour sur place le panneau « État et actions » de la fiche après une ligne enregistrée' do
+      retirer
+      expect(boutons_du_panneau).to include('Publier le brouillon', 'Abandonner le brouillon')
+
+      patch "/admin/integrations/#{integration.id}", params: { ligne: 1, liste: 'integrees', integration: { retiree: '0' } }
+      expect(boutons_du_panneau).not_to include('Publier le brouillon', 'Abandonner le brouillon')
+    end
+
+    it 'propose sur sa fiche de publier ou d’abandonner le brouillon, depuis la date du changement' do
+      travel_to(Time.zone.local(2026, 11, 20, 10)) { retirer }
+
+      etat = fiche(acheteza).at_css(ETAT_DE_LA_FICHE)
+      expect(etat.at_css('section[aria-label=Brouillon]').text.squish).to include('depuis le 20/11/2026')
+      expect(etat.css('button').map { it.text.squish }).to include('Publier le brouillon', 'Abandonner le brouillon')
+      expect(fiche(api_qf).at_css(ETAT_DE_LA_FICHE).css('button').map { it.text.squish }).not_to include('Abandonner le brouillon')
+    end
+
+    it 'dit au-dessus des lignes d’une solution publiée que le changement attend sa publication' do
+      fiche(acheteza)
+      expect(page.at_css('#onglet-api-integrees-panneau p').text.squish)
+        .to eq('Solution publiée : un changement de ligne attend « Publier le brouillon » ; « Abandonner le brouillon » le défait.')
+    end
+
+    it 'dit au-dessus des lignes d’une solution masquée qu’une ligne vers une solution publiée attend sa publication' do
+      api_qf.update!(visible: false)
+      fiche(api_qf)
+      expect(page.at_css('#onglet-integratrices-panneau p').text.squish)
+        .to eq('Solution masquée : « Enregistrer » met en ligne tout de suite, sauf une ligne vers une solution publiée, qui attend la publication de celle-ci.')
+    end
+
+    it 'n’annonce de suppression immédiate que sur une ligne ajoutée au brouillon' do
+      expect(confirmation_de_suppression(acheteza, integration)).to eq('Supprimer l’intégration Acheteza (Logiciel métier) → API QF (API) (intégrée) ?')
+      get "/admin/integrations/#{integration.id}/edit"
+      expect(page.at_css('form[data-turbo-confirm]')['data-turbo-confirm']).to eq('Supprimer « Acheteza (Logiciel métier) → API QF (API) (intégrée) » ?')
+
+      post '/admin/integrations', params: { ligne: 1, liste: 'integrees', integration: { integratrice_id: acheteza.id, integree_id: Solution.create!(nom: 'API Impôt', categorie: 'api').id } }
+      expect(confirmation_de_suppression(acheteza, Integration.last)).to eq("Supprimer l’intégration Acheteza (Logiciel métier) → API Impôt (API) (intégrée) ? #{immediate}")
+    end
+  end
 end
