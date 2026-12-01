@@ -1,11 +1,11 @@
 # Historique d'une fiche
 
-Every create, update and delete on the seven admin tables is kept by paper_trail (`versions` table) with its author: the admin's id, `Import Grist` (the former nightly import, and `grist:import` on a developer machine) or `data.gouv` (data.gouv refresh). The `État et actions` column of an edit page says `Créée par … le …` or `Modifiée par … le …` (admin e-mail or import label) under its `Historique` heading and links `Voir l’historique`, only when a version exists (rows untouched since deploy have none). `/admin/historique/<table>/<id>` lists the versions, newest first: one `h2` per version (`Modification par … le 07/10/2026 à 11:40`) and a table `Champ / Avant / Après` under the French label of each changed field. On a published démarche, solution or recommandation, each `Enregistrer` kept as a draft gets its own line, `Modification en brouillon par …`, with the fields it changed (before: the previous draft, else the published value); `Publier` gives `Publication du brouillon par …`, `Abandonner le brouillon` gives `Abandon du brouillon par …` (before: the draft, after: the published value). Habtm links and the image are not versioned.
+Every create, update and delete on the seven admin tables is kept by paper_trail (`versions` table) with its author: the admin's id, `Import Grist` (the former nightly import, and `grist:import` on a developer machine) or `data.gouv` (data.gouv refresh). The `État et actions` column of an edit page gives `Création` and `Dernière modification` under its `Historique` heading, and links `Voir l’historique` only when a version exists (rows untouched since deploy have none); the author shows on the history page only. `/admin/historique/<table>/<id>` lists the versions, newest first: one `h2` per version (`Modification par … le 07/10/2026 à 11:40`) and a table `Champ / Avant / Après` under the French label of each changed field. On a published démarche, solution or recommandation, each `Enregistrer` kept as a draft gets its own line, `Modification en brouillon par …`, with the fields it changed (before: the previous draft, else the published value); `Publier` gives `Publication du brouillon par …`, `Abandonner le brouillon` gives `Abandon du brouillon par …` (before: the draft, after: the published value). Habtm links and the image are not versioned.
 
 ## Sub-features
 
-- `historique-colonne` `Créée par …` / `Modifiée par … le …` and link `Voir l’historique` under `Historique` in the column, démarches included.
-- `historique-sans-version` nothing said on a row without version (spec only).
+- `historique-colonne` one creation date and link `Voir l’historique` under `Historique` in the column, no author line, démarches included.
+- `historique-sans-version` no `Voir l’historique` on a row without version (spec only).
 - `historique-page` versions newest first, `Champ / Avant / Après`, no horizontal scroll at 375 px, `Retour à la fiche`.
 - `historique-brouillon` lines `Modification en brouillon`, `Publication du brouillon`, `Abandon du brouillon` on the history page.
 - `historique-data-gouv` author `data.gouv` for the data.gouv refresh (spec only).
@@ -19,11 +19,11 @@ Every create, update and delete on the seven admin tables is kept by paper_trail
 
 Drive: `features/admin-historique.rb` (SKILL.md § Drive).
 
-The drive creates `Vérif verify-map <browser>` as `Import Grist`, renames it in the fiche, reads the state bar and the history page, publishes it to read the draft lines on the history page, then deletes the démarche and its versions. Preconditions: logged in.
+The drive creates `Vérif verify-map <browser>` as `Import Grist`, created on 29/09/2025, renames it in the fiche, follows the column's link to the history page, publishes it to read the draft lines on the history page, then deletes the démarche and its versions. Preconditions: logged in.
 
-- **Created.** State bar: `Créée par Import Grist le …`.
-- **Updated.** Rename in `Nom`, the column's `Enregistrer`: state bar `Modifiée par verif@simplifions.local le …`; base versions `['Import Grist', <admin id>]`.
-- **History.** `Voir l’historique` → two `h2`, newest first; first row `Nom | <old> | <new>`.
+- **Created.** State bar: `Création 29/09/2025`, `Voir l’historique`, no `Créée par`.
+- **Updated.** Rename in `Nom`, the column's `Enregistrer`: `« … » enregistré.`; base versions `['Import Grist', <admin id>]`.
+- **History.** `Voir l’historique` → two `h2`, newest first (`Modification par verif@simplifions.local`, `Création par Import Grist`); first row `Nom | <old> | <new>`.
 - **Mobile.** 375 px: no horizontal scroll.
 - **Back.** `Retour à la fiche` → the edit page.
 - **Draft.** The drive publishes the démarche, renames it, `Enregistrer`, `Voir l’historique`: first `h2` `Modification en brouillon par verif@simplifions.local le …`, first row `Nom | <published> | <draft>`.

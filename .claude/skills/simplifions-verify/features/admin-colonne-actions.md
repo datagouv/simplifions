@@ -6,7 +6,7 @@ Every admin `new` and `edit` page (seven tables) puts an `État et actions` colu
 
 - `colonne-collante` the `État et actions` column stays in view while scrolling; above the form at 375 px.
 - `colonne-etat` badge `Publiée` / `Masquée`.
-- `colonne-dates-grist` `Création`, `Dernière modification`, `Identifiant Grist : …` (spec only).
+- `colonne-dates` `Création` and `Dernière modification`, one date each (spec only).
 - `colonne-enregistrer` `Enregistrer` hidden until a field changes, enabled on a refused form; Enter saves without changing the state.
 - `colonne-publier-masquer` `Publier` / `Masquer` save the fields and set the state; `Voir la page publique` opens the public page.
 - `colonne-supprimer` `Supprimer` from the column, after the confirm `Supprimer « … » ?`.
