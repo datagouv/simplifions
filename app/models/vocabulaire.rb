@@ -19,6 +19,7 @@ class Vocabulaire < ApplicationRecord
 
   has_and_belongs_to_many :demarches
   has_and_belongs_to_many :solutions
+  def solutions_rattachees = nature ? Solution.where(categorie: nature) : solutions
 
   enum :categorie, %w[usager type_simplification solution].index_with(&:itself), prefix: true
   enum :nature, Solution.categories, prefix: true

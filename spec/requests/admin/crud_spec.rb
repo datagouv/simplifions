@@ -487,7 +487,7 @@ RSpec.describe 'Administration' do
 
       get nouvelle_fiche('solutions')
       expect(groupes_de_vocabulaires('#formulaire-fiche')).to eq(
-        'Pour simplifier les démarches de :' => [particuliers.id], 'Catégorie de solution' => [1, 2, 3, 4, 5], 'Type de simplification' => [proactivite.id, acces.id]
+        'Pour simplifier les démarches de :' => [particuliers.id], 'Type de simplification' => [proactivite.id, acces.id]
       )
 
       get '/admin/demarches/new'
@@ -725,14 +725,14 @@ RSpec.describe 'Administration' do
       attendus = [
         ['Fiche de Communes (nouvel onglet)', "/admin/types_acteurs/#{communes.id}", '_blank', false],
         ['Fiche de Départements (nouvel onglet)', "/admin/types_acteurs/#{departements.id}", '_blank', false],
-        ['Fiche de Particuliers (nouvel onglet)', "/admin/vocabulaires/#{usager.id}", '_blank', false],
-        *[[1, 'Brique technique'], [2, 'Logiciel métier'], [3, 'Portail de consultation'], [4, 'API'], [5, 'Jeu de données']]
-          .map { |id, nom| ["Fiche de #{nom} (nouvel onglet)", "/admin/vocabulaires/#{id}", '_blank', false] }
+        ['Fiche de Particuliers (nouvel onglet)', "/admin/vocabulaires/#{usager.id}", '_blank', false]
       ]
+      categories = [[1, 'Brique technique'], [2, 'Logiciel métier'], [3, 'Portail de consultation'], [4, 'API'], [5, 'Jeu de données']]
+        .map { |id, nom| ["Fiche de #{nom} (nouvel onglet)", "/admin/vocabulaires/#{id}", '_blank', false] }
 
-      ["/admin/demarches/#{demarche.id}/edit", nouvelle_fiche('solutions')].each do |chemin|
+      { "/admin/demarches/#{demarche.id}/edit" => attendus + categories, nouvelle_fiche('solutions') => attendus }.each do |chemin, liens|
         get chemin
-        expect(liens_vers_le_referentiel).to match_array(attendus)
+        expect(liens_vers_le_referentiel).to match_array(liens)
       end
     end
 
@@ -1680,7 +1680,7 @@ RSpec.describe 'Administration' do
                         'Démarche à destination de :', 'Catégorie de solution', 'Type de simplification', 'Contexte', 'Cadre juridique', 'Mots-clés'],
         'solutions' => ['Identifiant data.gouv', 'Organisations', 'Nom (obligatoire)', 'Slug', 'Site internet',
                         'URL de demande d’accès', 'API FranceConnectée', 'Image principale', 'Légende de l’image',
-                        'Description courte', 'Solution à destination de :', 'Pour simplifier les démarches de :', 'Catégorie de solution', 'Type de solution',
+                        'Description courte', 'Solution à destination de :', 'Pour simplifier les démarches de :', 'Type de solution',
                         'Type de simplification', 'Cette solution permet', 'Cette solution ne permet pas'],
         'recommandations' => ['Solution (obligatoire)', 'URL de demande d’accès pour cette démarche', 'Démarche (obligatoire)',
                               'Type de recommandation (obligatoire)', 'Position', 'Données utiles disponibles', 'Paramètres à saisir pour récupérer les données',
@@ -2435,6 +2435,24 @@ RSpec.describe 'Administration' do
         %w[Slug particuliers], %w[Catégorie Usager], %w[Démarches Aides], %w[Solutions Bouquet]
       ])
       expect(page.at_css('a.fr-btn:contains("Modifier")')['href']).to eq("/admin/vocabulaires/#{usager.id}/edit")
+    end
+
+    it 'ne relient pas de solution à une catégorie de solution, la catégorie se choisit sur la solution' do
+      Solution.create!(nom: 'Bouquet')
+      get "/admin/vocabulaires/#{vocabulaires(:brique_technique).id}/edit"
+      expect(response.parsed_body.css('input[name="vocabulaire[solution_ids][]"]')).to be_empty
+      expect(response.parsed_body.css('input[name="vocabulaire[demarche_ids][]"]')).to be_present
+
+      get "/admin/vocabulaires/#{Vocabulaire.create!(nom: 'Particuliers', slug: 'particuliers', categorie: 'usager').id}/edit"
+      expect(response.parsed_body.css('input[name="vocabulaire[solution_ids][]"]')).to be_present
+    end
+
+    it 'listent sur la fiche d’une catégorie de solution les solutions de cette catégorie' do
+      Solution.create!(nom: 'Acheteza', categorie: 'logiciel_metier_cle_en_main')
+      Solution.create!(nom: 'Bouquet', categorie: 'brique_logicielle')
+      get "/admin/vocabulaires/#{vocabulaires(:logiciel_metier).id}"
+      solutions = response.parsed_body.css('dt').find { it.text.strip == 'Solutions' }.next_element.text.squish
+      expect(solutions).to eq('Acheteza (Logiciel métier)')
     end
   end
 
