@@ -67,6 +67,19 @@ def changer_sans_rien_saisir(page)
   categorie_affichee(page)
 end
 
+def mots_de_categorie(page, solution)
+  page.visit('/admin/solutions/new')
+  mots = page.evaluate_script("[...document.querySelectorAll('#choix-categorie label')].map((l) => l.firstChild.textContent.trim())")
+  attendus = ActiveRecord::Base.uncached { Vocabulaire.choix_des_natures.map(&:first) }
+  raise "mots=#{mots} en_base=#{attendus}" unless mots == attendus && mots.include?('API') && mots.include?('Jeu de données')
+
+  page.visit("/admin/solutions/#{solution.id}/edit")
+  cases = page.has_selector?(:fieldset, 'Catégorie de solution', wait: 0)
+  raise 'cases « Catégorie de solution » sur la fiche' if cases
+
+  Verify.evidence(DOSSIER, page, 'mots-de-categorie', "mots=#{mots.join(' | ')} en_base=#{attendus.join(' | ')} cases_sur_la_fiche=#{cases}")
+end
+
 def premiere_etape(page)
   avant = Solution.count
   continuer_sans_choix(page)
@@ -155,6 +168,7 @@ Verify.drive(__FILE__) do |page|
   Verify.login(page)
   Verify.check('Privée') { badge_privee(page, solution) }
   Verify.check('Image') { image(page, solution) }
+  Verify.check('Mots de catégorie') { mots_de_categorie(page, solution) }
   Verify.check('Première étape') { premiere_etape(page) }
   Verify.check('Filtres gardés') { ajouter_depuis_la_liste_filtree(page, "#{nom} ajoutée") }
   Verify.check('Catégorie') do

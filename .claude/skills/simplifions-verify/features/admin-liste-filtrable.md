@@ -7,7 +7,7 @@ A list of 10 linked rows or fewer in an admin form shows every box on load, chec
 - `courte-liste` 10 choices or fewer: every box shown, a visible legend and no filter field, no live line; decided at page load from the number of choices.
 - `liste-filtrable` filter field labelled with the legend, hint `Sans filtre, seuls les éléments cochés sont affichés ; cliquer dans le champ ou y appuyer sur flèche bas affiche tous les choix.`; Tab into the field opens nothing; once opened, every box stays shown until the cross or until focus leaves the fieldset with an empty filter (a click on blank page, on a label or on blank space inside the list keeps it open, also inside a tab of a fiche); every word must match, accents and case ignored; a polite live line `2 cochés sur 474` (empty filter) or `1 résultat sur 474, 3 cochés`. The boxes stay native: Tab reaches the shown ones, Space checks.
 - The filter field has no `name`: typing in it does not count as a change (no `Quitter sans enregistrer les modifications ?`) and Enter in it does not submit the form.
-- `vocabulaires-groupes` one fieldset per category in the démarche and solution forms (on a démarche, `Démarche à destination de :` beside `Démarche gérée par :`, then `Catégorie de solution` and `Type de simplification`), a `?` beside every vocabulaire (see `admin-pages-liees.md`).
+- `vocabulaires-groupes` one fieldset per category in the démarche and solution forms (a solution has no `Catégorie de solution` group: its catégorie is chosen with `Changer de catégorie`; a démarche's offers neither `API` nor `Jeu de données`) (on a démarche, `Démarche à destination de :` beside `Démarche gérée par :`, then `Catégorie de solution` and `Type de simplification`), a `?` beside every vocabulaire (see `admin-pages-liees.md`).
 
 ## How to get to it (user POV)
 
@@ -20,7 +20,7 @@ Drive: `features/admin-liste-filtrable.rb` (SKILL.md § Drive).
 Preconditions: logged in. The drive creates `Vérif verify-map <browser>`, recommending as a solution recommandée the API with the most intégrations and linked to the first two of them, removed at the end; no catalogue row is touched.
 
 - **Short list.** The first intégration with 1 to 10 proposed démarches: under `Démarches`, every box shown, no filter field.
-- **Groups.** On a démarche, the vocabulaires groups read `Démarche à destination de :`, `Catégorie de solution`, `Type de simplification`, in that order; one `?` per vocabulaire across them.
+- **Groups.** On a démarche, the vocabulaires groups read `Démarche à destination de :`, `Catégorie de solution`, `Type de simplification`, in that order; one `?` per vocabulaire offered to a démarche (`API` and `Jeu de données` are not) across them.
 - **Checked only.** The card's `Ajouter une intégration à <API>`: 2 boxes shown, both checked; live line `2 cochés sur <that API's intégrations>`.
 - **Tab passes through.** Focus the window's `Fermer`, Tab: focus lands in the `Intégrations` filter, still 2 boxes; 6 more Tab (cross, 2 boxes, 2 `Voir la fiche`) leave the list.
 - **Click shows all, framed.** Click the field: every box shown, live line unchanged, `resultats` background no longer transparent.

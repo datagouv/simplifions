@@ -99,6 +99,27 @@ ensure
   page&.quit
 end
 
+SOLUTION_RECHERCHEE = ['API, données, brique logicielle', 'Logiciel métier "clé en main"', 'Site de consultation'].freeze
+
+def entrees_de_solution_recherchee(page)
+  entrees = %w[/demarches /solutions].to_h do |chemin|
+    page.visit(chemin)
+    [chemin, etiquettes(page, 'Solution recherchée').all('.fr-tag').map { it.text.sub(/ \(\d+\)\z/, '') }]
+  end
+  raise "entrées #{entrees}" unless entrees.values.all?(SOLUTION_RECHERCHEE)
+end
+
+def solution_recherchee(page)
+  entrees_de_solution_recherchee(page)
+  annonce = cliquer_tag(page, 'Solution recherchée', 'Site de consultation')
+  focus_sur_les_resultats(page)
+  en_base = Solution.catalogue('categorie-de-solution' => 'portail-consultation').count
+  raise "annoncé #{annonce}, affiché #{compte(page)}, en base #{en_base}" unless [annonce, compte(page)].all?(en_base)
+
+  Verify.evidence('catalogue-cas-usages', page, 'solution-recherchee', "entrees=#{SOLUTION_RECHERCHEE.join(' | ')} site_de_consultation=#{compte(page)} en_base=#{en_base}")
+  page.visit('/demarches')
+end
+
 Verify.drive(__FILE__) do |page|
   total = Verify.check('Open the list') do
     page.visit('/demarches')
@@ -108,6 +129,7 @@ Verify.drive(__FILE__) do |page|
 
   Verify.check('Card wording') { libelle_des_acteurs(page) }
   Verify.check('Filter heading') { titres_des_filtres(page) }
+  Verify.check('Solution recherchée') { solution_recherchee(page) }
 
   recherche = Verify.check('Search') do
     page.fill_in 'Recherche', with: 'marchés publics'

@@ -41,7 +41,7 @@ def groupes_de_vocabulaires(page, demarche)
   raise "groupes de vocabulaires #{categories}" unless categories == GROUPES
 
   aides = groupes.sum { Verify.liens_d_aide(it).size }
-  raise "#{aides} « ? » pour #{Vocabulaire.count} vocabulaires" unless aides == Vocabulaire.count
+  raise "#{aides} « ? » pour #{Vocabulaire.proposables.count} vocabulaires proposables" unless aides == Vocabulaire.proposables.count
 
   categories
 end
