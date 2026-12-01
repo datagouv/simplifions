@@ -232,4 +232,122 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
       expect(integration.reload.demarche_ids).to eq([demarche.id])
     end
   end
+
+  describe 'ligne ajoutée' do
+    let!(:bouquet) do
+      Solution.create!(nom: 'Bouquet', categorie: 'brique_logicielle', slug: 'bouquet', visible: true)
+        .tap { Integration.create!(integratrice: it, integree: api_qf, type_integration: 'expose') }
+    end
+    let!(:zeta) { Solution.create!(nom: 'Zeta', categorie: 'logiciel_metier_cle_en_main', slug: 'zeta', visible: true) }
+    let!(:api_impot) { Solution.create!(nom: 'API Impôt', categorie: 'api', visible: true, uid_datagouv: 'impot1') }
+
+    def ajouter(liste, **champs) = post('/admin/integrations', params: { ligne: 1, liste:, integration: champs }).then { Integration.last }
+    def ligne(solution, ajoutee) = fiche(solution).at_css("tr##{ActionView::RecordIdentifier.dom_id(ajoutee)}")
+    def page_publique(slug) = get("/solutions/#{slug}").then { response.body }
+
+    def onglet(solution, cle) = fiche(solution).at_css("#onglet-#{cle}").text.squish
+
+    it 'garde hors du site la ligne ajoutée, « Ajoutée au brouillon » sur la fiche de sa solution seulement, jusqu’à la publication' do
+      ajoutee = ajouter('integrees', integratrice_id: acheteza.id, integree_id: api_impot.id, statut: Integration::STATUT_EN_PRODUCTION)
+      expect(flux('message-integrations').text.squish).to eq('« Acheteza (Logiciel métier) → API Impôt (API) (intégrée) » : brouillon enregistré, non publié.')
+      expect(ligne(acheteza, ajoutee).at_css('.fr-badge').text.squish).to eq('Ajoutée au brouillon')
+      expect(onglet(acheteza, 'api-integrees')).to eq('API/jeu de données intégrés (2)')
+      expect(ligne(api_impot, ajoutee)).to be_nil
+      expect(onglet(api_impot, 'integratrices')).to eq('Solutions qui l’intègrent (0)')
+      expect(page_publique('acheteza')).not_to include('dataservices/impot1')
+
+      publier(acheteza)
+      expect(ajoutee.reload.brouillon).to be_nil
+      expect(ajoutee.versions.last.event).to eq('publication')
+      expect(page_publique('acheteza')).to include('dataservices/impot1')
+      expect(ligne(api_impot, ajoutee)).to be_present
+    end
+
+    it 'ne marque pas « Ajoutée au brouillon » une ligne refusée' do
+      ajouter('integrees', integratrice_id: acheteza.id, integree_id: '')
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).not_to include('Ajoutée au brouillon')
+    end
+
+    it 'ne fait pas paraître « Comparer » sur la page d’une solution intégratrice avant la publication de l’API fournie ajoutée' do
+      bourses = Demarche.create!(nom: 'Bourses', slug: 'bourses', visible: true)
+      api_dgfip = Solution.create!(nom: 'API DGFiP', categorie: 'api', visible: true, uid_datagouv: 'dgfip1')
+      Recommandation.create!(demarche: bourses, solution: api_dgfip, niveau: :niveau_1, visible: true)
+      bouquet.organisations << Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')
+      Recommandation.create!(demarche: bourses, solution: bouquet, niveau: :niveau_2, visible: true)
+      Integration.create!(integratrice: zeta, integree: api_dgfip, type_integration: 'consomme', statut: Integration::STATUT_EN_PRODUCTION, demarches: [bourses])
+      ajouter('fournies', integratrice_id: bouquet.id, integree_id: api_dgfip.id)
+      expect(page_publique('zeta')).not_to include('Comparer avec les autres solutions')
+
+      publier(bouquet)
+      expect(page_publique('zeta')).to include('Comparer avec les autres solutions')
+    end
+
+    it 'laisse hors des intégrations des API d’un bouquet la ligne ajoutée au brouillon d’une autre solution' do
+      ajouter('integrees', integratrice_id: zeta.id, integree_id: api_qf.id, statut: Integration::STATUT_EN_PRODUCTION)
+      via = fiche(bouquet).at_css('#onglet-integratrices-panneau').css('li').map { it.text.squish }
+      expect(via).to eq(['Acheteza (Logiciel métier) — via API QF (API) Voir la fiche'])
+    end
+
+    it 'laisse hors des solutions qu’une solution intègre l’API fournie ajoutée au brouillon d’une autre solution' do
+      ajouter('fournies', integratrice_id: zeta.id, integree_id: api_qf.id)
+      expect(onglet(acheteza, 'solutions-integrees')).to eq('Solutions qu’elle intègre (1)')
+      expect(page.at_css('#onglet-solutions-integrees-panneau').text).to include('Bouquet')
+      expect(page.at_css('#onglet-solutions-integrees-panneau').text).not_to include('Zeta')
+    end
+
+    it 'garde la ligne ajoutée hors des API fournies et des solutions intégratrices sur le site' do
+      fournie = ajouter('fournies', integratrice_id: bouquet.id, integree_id: api_impot.id)
+      expect(fiche(bouquet).at_css("#onglet-api-fournies-panneau tr##{ActionView::RecordIdentifier.dom_id(fournie)} .fr-badge").text.squish).to eq('Ajoutée au brouillon')
+      ajouter('integrees', integratrice_id: zeta.id, integree_id: api_qf.id, statut: Integration::STATUT_EN_PRODUCTION)
+      expect(page_publique('bouquet')).to include('Acheteza')
+      expect(page_publique('bouquet')).not_to include('dataservices/impot1', 'Zeta')
+
+      [bouquet, zeta].each { publier(it) }
+      expect(page_publique('bouquet')).to include('dataservices/impot1', 'Zeta')
+    end
+
+    it 'garde hors de la couverture de la démarche la ligne ajoutée depuis la page des intégrations, ses démarches cochées tout de suite' do
+      post '/admin/integrations', params: { integration: { integratrice_id: zeta.id, integree_id: api_qf.id, type_integration: 'consomme', statut: Integration::STATUT_EN_PRODUCTION, demarche_ids: [demarche.id] } }
+      ajoutee = Integration.last
+      expect(ajoutee.demarche_ids).to eq([demarche.id])
+      expect(get('/demarches/aides').then { page.css('.reco-card').text }).not_to include('Zeta')
+
+      publier(zeta)
+      expect(get('/demarches/aides').then { page.css('.reco-card').text }).to include('Zeta')
+    end
+
+    it 'marque « Ajoutée au brouillon » sur la carte de la démarche la ligne ajoutée au brouillon d’une solution' do
+      post '/admin/integrations', params: { integration: { integratrice_id: zeta.id, integree_id: api_qf.id, type_integration: 'consomme', statut: Integration::STATUT_EN_PRODUCTION, demarche_ids: [demarche.id] } }
+      integrations_de_la_carte = -> { get("/admin/demarches/#{demarche.id}/edit").then { page.css('.integrations-de-la-carte li').map { it.text.squish } } }
+      expect(integrations_de_la_carte.call).to eq(['Acheteza (Logiciel métier) → API QF (API) (intégrée)', 'Zeta (Logiciel métier) → API QF (API) (intégrée) Ajoutée au brouillon'])
+
+      publier(zeta)
+      expect(integrations_de_la_carte.call).to eq(['Acheteza (Logiciel métier) → API QF (API) (intégrée)', 'Zeta (Logiciel métier) → API QF (API) (intégrée)'])
+    end
+
+    it 'garde hors du site les changements de la ligne ajoutée' do
+      ajoutee = ajouter('integrees', integratrice_id: acheteza.id, integree_id: api_impot.id)
+      patch "/admin/integrations/#{ajoutee.id}", params: { ligne: 1, liste: 'integrees', integration: { statut: Integration::STATUT_EN_PRODUCTION } }
+      expect(ajoutee.reload.statut).to eq(Integration::STATUT_EN_PRODUCTION)
+      expect(ligne(acheteza, ajoutee).at_css('.fr-badge').text.squish).to eq('Ajoutée au brouillon')
+      expect(page_publique('acheteza')).not_to include('dataservices/impot1')
+    end
+
+    it 'supprime la ligne ajoutée à l’abandon du brouillon de sa solution, et tout de suite quand on la retire' do
+      ajoutee = ajouter('integrees', integratrice_id: acheteza.id, integree_id: api_impot.id)
+      abandonner(acheteza)
+      expect(Integration.exists?(ajoutee.id)).to be(false)
+
+      ajoutee = ajouter('integrees', integratrice_id: acheteza.id, integree_id: api_impot.id)
+      delete "/admin/integrations/#{ajoutee.id}", params: { ligne: 1, liste: 'integrees' }
+      expect(Integration.exists?(ajoutee.id)).to be(false)
+    end
+
+    it 'enregistre tout de suite la ligne ajoutée entre deux solutions masquées' do
+      [acheteza, api_impot].each { it.update!(visible: false) }
+      ajoutee = ajouter('integrees', integratrice_id: acheteza.id, integree_id: api_impot.id)
+      expect(ajoutee.brouillon).to be_nil
+    end
+  end
 end

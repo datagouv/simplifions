@@ -41,6 +41,9 @@
           </div>
         </div>
       <% end %>
+      <% if ligne.persisted? && ligne.ajoutee_au_brouillon? %>
+        <p class="fr-badge fr-badge--sm fr-badge--no-icon fr-badge--new">Ajoutée au brouillon</p>
+      <% end %>
       <div class="ligne-rangee fr-grid-row--right">
         <%= tag.button type: "submit", form: formulaire, id: "enregistrer_#{id}", class: "fr-btn fr-btn--sm", aria: { describedby: invalide[:describedby] } do %><%= ligne.persisted? ? "Enregistrer" : "Ajouter" %><span class="fr-sr-only"> <%= nom %></span><% end %>
         <% if rangee %>

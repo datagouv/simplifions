@@ -21,11 +21,14 @@ class Integration < ApplicationRecord
   validate { errors.add(:base, :solution_integree_elle_meme) if integratrice_id && integratrice_id == integree_id }
   validate { demarches_hors_regle.each { errors.add(:base, :demarche_hors_regle, nom: it.nom) } }
 
-  scope :en_production, -> { where(statut: STATUT_EN_PRODUCTION) }
+  scope :ajoutees, -> { where("integrations.brouillon->>'ajoutee' = '1'") }
+  scope :parues, -> { where.not(id: Integration.unscoped.ajoutees) }
+  scope :en_production, -> { parues.where(statut: STATUT_EN_PRODUCTION) }
   scope :portees_par, ->(solution) { where("integrations.brouillon->>'porteuse_id' = ?", solution.id.to_s) }
   scope :fournisseuses_des_api_integrees_par, lambda { |solution|
-    expose.where(integree_id: solution.integrations_comme_integratrice.consomme.select(:integree_id)).where.not(integratrice: solution)
+    expose.parues.where(integree_id: solution.integrations_comme_integratrice.consomme.parues.select(:integree_id)).where.not(integratrice: solution)
   }
+  scope :sur_la_fiche_de, ->(solution) { parues.or(portees_par(solution)) }
 
   attribute :retiree, :boolean, default: false
 
@@ -40,12 +43,13 @@ class Integration < ApplicationRecord
   scope :dans_l_ordre_public, -> { joins(:integree).order(ordre_public) }
 
   def deplacer_a(position) = expose? ? super : refuser_le_rangement
-  def rangees = integratrice.integrations_qu_elle_expose.dans_l_ordre_public
+  def rangees = integratrice.integrations_comme_integratrice.expose.dans_l_ordre_public
 
   def passe_par_un_brouillon? = [integratrice, integree].compact.any?(&:visible?)
   def portee_par?(solution) = solution.present? && brouillon.to_h['porteuse_id'] == solution.id
   def telle_que_sur_la_fiche_de(solution) = portee_par?(solution) ? appliquer_brouillon : self
-  def retirer(fiche:) = passe_par_un_brouillon? ? enregistrer({ 'retiree' => '1' }, fiche:) : destroy!
+  def ajoutee_au_brouillon? = brouillon.to_h['ajoutee'] == '1'
+  def retirer(fiche:) = passe_par_un_brouillon? && !ajoutee_au_brouillon? ? enregistrer({ 'retiree' => '1' }, fiche:) : destroy!
   def self.colonne_fixe(liste) = liste.to_s == 'integratrices' ? :integree : :integratrice
   def self.colonne_mobile(liste) = colonne_fixe(liste) == :integree ? :integratrice : :integree
   def solution_fixe(liste) = public_send(self.class.colonne_fixe(liste))
@@ -56,12 +60,18 @@ class Integration < ApplicationRecord
       fournies: solution.integrations_comme_integratrice.dans_l_ordre_public,
       integrees: solution.integrations_comme_integratrice.par_libelle_admin_de(:integree),
       integratrices: solution.integrations_comme_integree.par_libelle_admin_de(:integratrice)
-    }.fetch(liste.to_sym).preload(colonne_mobile(liste))
+    }.fetch(liste.to_sym).sur_la_fiche_de(solution).preload(colonne_mobile(liste))
     lignes.map { it.telle_que_sur_la_fiche_de(solution) }.select { it.de_la_liste?(liste) }
+  end
+
+  def ajouter(fiche:)
+    self.brouillon = { 'ajoutee' => '1', 'porteuse_id' => porteuse_depuis(fiche).id, 'modifie_le' => Time.current } if passe_par_un_brouillon?
+    save
   end
 
   def enregistrer(attributs, fiche:)
     attributs = attributs.to_h.stringify_keys
+    return update(attributs) if ajoutee_au_brouillon?
     return ecrire_avec_le_brouillon(attributs) unless passe_par_un_brouillon?
 
     demarches = attributs.extract!('demarche_ids')
@@ -81,8 +91,10 @@ class Integration < ApplicationRecord
   def publier_avec_la_porteuse
     return destroy! if appliquer_brouillon.retiree?
 
-    avec_evenement('publication') { update(brouillon: nil) }
+    changed? ? avec_evenement('publication') { update(brouillon: nil) } : ecrire_le_brouillon(nil, 'publication')
   end
+
+  def abandonner_avec_la_porteuse! = ajoutee_au_brouillon? ? destroy! : abandonner_brouillon!
 
   def demarches_autorisees = Demarche.where(id: Recommandation.where(solution_id: integree_id).select(:demarche_id))
   def autorisee_pour?(demarche) = Recommandation.exists?(demarche:, solution_id: integree_id)
@@ -98,7 +110,7 @@ class Integration < ApplicationRecord
     enregistrer_brouillon(attributs.merge('porteuse_id' => porteuse_depuis(fiche).id, 'modifie_le' => Time.current))
   end
 
-  def sans_les_reperes(attributs) = super.except('porteuse_id', 'modifie_le')
+  def sans_les_reperes(attributs) = super.except('porteuse_id', 'modifie_le', 'ajoutee')
   def ecrire_avec_le_brouillon(attributs) = update(sans_les_reperes(brouillon).merge(attributs, 'brouillon' => nil))
 
   def erreurs_bloquantes(attributs, _contexte) = copie_avec_le_brouillon(attributs).tap(&:validate).errors.objects

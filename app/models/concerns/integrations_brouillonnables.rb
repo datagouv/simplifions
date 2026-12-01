@@ -7,5 +7,5 @@ module IntegrationsBrouillonnables
     transaction { (super && Integration.publier_celles_de(self)) || raise(ActiveRecord::Rollback) } || false
   end
 
-  def abandonner_brouillon! = transaction { super.tap { Integration.portees_par(self).each(&:abandonner_brouillon!) } }
+  def abandonner_brouillon! = transaction { super.tap { Integration.portees_par(self).each(&:abandonner_avec_la_porteuse!) } }
 end

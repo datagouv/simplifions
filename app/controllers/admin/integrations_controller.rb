@@ -16,7 +16,7 @@ class Admin::IntegrationsController < Admin::BaseController
 
   def create
     @integration = Integration.new(integration_params)
-    enregistrer_puis_repondre(:new, @integration.save)
+    enregistrer_puis_repondre(:new, @integration.ajouter(fiche: solution_de_la_fiche))
   end
 
   def update
