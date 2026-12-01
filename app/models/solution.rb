@@ -123,9 +123,7 @@ class Solution < ApplicationRecord
 
   def donnees_affichees = { integrees: consommees, fournies: exposees }.find { |_, apis| apis.any? { it.visible? && it.uid_datagouv.present? } }&.first
 
-  def api_fournies_dans_l_ordre
-    exposees.order(Integration.ordre_public)
-  end
+  def api_fournies_dans_l_ordre = exposees.order(Integration.ordre_public)
 
   def nombres_d_integrations
     {
@@ -136,9 +134,7 @@ class Solution < ApplicationRecord
     }
   end
 
-  def integratrices_visibles
-    Solution.visibles.where(id: Integration.en_production.where(integree: fournies).select(:integratrice_id))
-  end
+  def integratrices_visibles = Solution.visibles.where(id: Integration.en_production.where(integree: fournies).select(:integratrice_id))
 
   def nb_donnees_integrees
     @nb_donnees_integrees ||= Integration.consomme.en_production.where(integratrice: integratrices_visibles).group(:integratrice_id).count
@@ -157,9 +153,7 @@ class Solution < ApplicationRecord
 
   def organisation_de_datagouv = (Organisation.du_nom(datagouv_organisation).order(:id).first if datagouv_organisation.present?)
 
-  def lien_datagouv
-    "https://www.data.gouv.fr/fr/#{categorie_base_de_donnees? ? 'datasets' : 'dataservices'}/#{uid_datagouv}"
-  end
+  def lien_datagouv = "https://www.data.gouv.fr/fr/#{categorie_base_de_donnees? ? 'datasets' : 'dataservices'}/#{uid_datagouv}"
 
   def nouvel_identifiant_datagouv? = saved_change_to_uid_datagouv? && uid_datagouv.present?
 
