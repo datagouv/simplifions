@@ -1,11 +1,11 @@
 ---
 name: simplifions-tdd
-description: Test-driven development in Simplifions. Use when building features or fixing bugs test-first, at each red-green step of /simplifions-ship, or when the user mentions "red-green-refactor" or integration tests.
+description: Test-driven development in Simplifions. Use when building features or fixing bugs test-first, at each step of /simplifions-ship that gets a test, or when the user mentions "red-green-refactor" or integration tests.
 ---
 
 # Test-Driven Development
 
-TDD is the red → green loop. This skill is the reference that makes that loop produce tests worth keeping: what a good test is, where tests go, the anti-patterns, and the rules of the loop. Every section applies on every cycle — consult them before and during the loop, not after.
+TDD is the red → green loop. This skill is the reference that makes that loop produce tests worth keeping: what a good test is, where tests go, the anti-patterns, and the rules of the loop. The loop runs on a step that gets a test ([`simplifions-ship/red-green-commit.md` § When a step gets a test](../simplifions-ship/red-green-commit.md#when-a-step-gets-a-test)); there, every section applies on every cycle — consult them before and during the loop, not after.
 
 Test names and interface vocabulary follow the domain words of the code and the issue (démarche, solution, cas d'usage…). `CLAUDE.md` § Tests et style says where specs go and how to run them.
 

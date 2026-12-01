@@ -12,7 +12,7 @@ An ask delivered on a page gets one capture of that page. On the PR, the capture
 ## Severity
 
 - **critical**: breaks production, data or security.
-- **important**: a visitor or an admin will hit it, or the next feature of the same kind will pay for it. Every `ask` row is at least important, and so is a new code path no test exercises.
+- **important**: a visitor or an admin will hit it, or the next feature of the same kind will pay for it. Every `ask` row is at least important, and so is a new behaviour in a case of [`simplifions-ship/red-green-commit.md` § When a step gets a test](../simplifions-ship/red-green-commit.md#when-a-step-gets-a-test) that no test exercises.
 - **minor**: debt, simplicity, a test gap on a tested path, a detail.
 
 ## Type
