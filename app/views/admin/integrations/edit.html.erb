@@ -2,7 +2,11 @@
 
 <div class="<%= conteneur_de_page %> fr-mb-6w">
   <h1><%= nom_en_base %></h1>
-  <%= render layout: "admin/fiche", locals: { consequences: [(t("admin.suppression.sans_brouillon") if [en_base.integratrice, en_base.integree].any?(&:visible?))] } do %>
+  <% retrait = tag.p("Retirée · à publier", class: "fr-badge fr-badge--no-icon fr-badge--warning fr-mr-1w") if en_base.retrait_en_attente? %>
+  <% if en_base.en_attente_hors_de_sa_page? %>
+    <% attente = safe_join(["En attente dans le brouillon de ", link_to(en_base.porteuse.libelle_admin, edit_admin_solution_path(en_base.porteuse)), " : elle se modifie depuis sa fiche."]) %>
+  <% end %>
+  <%= render layout: "admin/fiche", locals: { abandon: false, badge_du_brouillon: retrait, en_brouillon: attente, consequences: [(t("admin.suppression.immediate") if en_base.ajoutee_au_brouillon?)] } do %>
     <%= render "form", integration: @integration %>
   <% end %>
 </div>

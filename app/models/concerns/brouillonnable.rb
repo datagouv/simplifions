@@ -40,7 +40,7 @@ module Brouillonnable
   end
 
   def appliquer_brouillon(attributs = brouillon)
-    sans_date_de_debut(attributs).each do |cle, valeur|
+    sans_les_reperes(attributs).each do |cle, valeur|
       liaison = self.class.liaisons_du_brouillon[cle]
       liaison ? association(liaison.name).target = liaison.klass.where(id: valeur).to_a : public_send("#{cle}=", valeur)
     end
@@ -58,11 +58,11 @@ module Brouillonnable
 
   def publication_demandee?(attributs) = attributs.to_h.stringify_keys['visible'] == '1'
 
-  def sans_date_de_debut(attributs) = attributs.to_h.except('commence_le')
+  def sans_les_reperes(attributs) = attributs.to_h.except('commence_le')
 
   def ecrire(attributs, contexte = nil)
     remplaces = brouillon.to_h.slice(*attributs.keys)
-    ecrits = sans_date_de_debut(brouillon).merge(attributs, 'brouillon' => nil)
+    ecrits = sans_les_reperes(brouillon).merge(attributs, 'brouillon' => nil)
     ecrit = avec_evenement(('publication' if publie_le_brouillon?(ecrits))) do
       with_transaction_returning_status do
         assign_attributes(ecrits)

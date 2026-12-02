@@ -21,6 +21,7 @@ export default class extends Controller {
     document.addEventListener("turbo:submit-start", this.partir)
     document.addEventListener("turbo:submit-end", this.terminer)
     document.addEventListener("turbo:before-visit", this.visiter)
+    document.addEventListener("turbo:before-stream-render", this.rendreLeFlux)
     window.navigation?.addEventListener("navigate", this.revenir)
     window.addEventListener("beforeunload", this.decharger)
   }
@@ -30,6 +31,7 @@ export default class extends Controller {
     document.removeEventListener("turbo:submit-start", this.partir)
     document.removeEventListener("turbo:submit-end", this.terminer)
     document.removeEventListener("turbo:before-visit", this.visiter)
+    document.removeEventListener("turbo:before-stream-render", this.rendreLeFlux)
     window.navigation?.removeEventListener("navigate", this.revenir)
     window.removeEventListener("beforeunload", this.decharger)
     document.documentElement.removeAttribute("data-fiche-modifiee")
@@ -76,6 +78,14 @@ export default class extends Controller {
   terminer = (event) => {
     if (enregistreSurPlace(event.target)) return
     if (!event.detail.success) this.modifieValue = this.modifieAvantEnvoi
+  }
+
+  rendreLeFlux = (event) => {
+    const rendre = event.detail.render
+    event.detail.render = async (flux) => {
+      await rendre(flux)
+      this.modifieValueChanged()
+    }
   }
 
   visiter = (event) => {

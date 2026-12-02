@@ -2,6 +2,7 @@ require 'net/http'
 
 class Solution < ApplicationRecord
   include Brouillonnable
+  include IntegrationsBrouillonnables
 
   has_paper_trail ignore: %i[modifie_le brouillon]
 
@@ -48,10 +49,10 @@ class Solution < ApplicationRecord
   has_many :integrations_comme_integree, class_name: 'Integration', foreign_key: :integree_id,
     inverse_of: :integree, dependent: :destroy
   has_many :integratrices, -> { distinct }, through: :integrations_comme_integree
-  has_many :integrations_qu_elle_expose, -> { expose }, class_name: 'Integration', foreign_key: :integratrice_id,
+  has_many :integrations_qu_elle_expose, -> { expose.parues }, class_name: 'Integration', foreign_key: :integratrice_id,
     inverse_of: :integratrice
   has_many :exposees, through: :integrations_qu_elle_expose, source: :integree
-  has_many :integrations_de_ses_api, -> { consomme }, through: :exposees, source: :integrations_comme_integree
+  has_many :integrations_de_ses_api, -> { consomme.parues }, through: :exposees, source: :integrations_comme_integree
   has_many :consommees, -> { merge(Integration.consomme.en_production) },
     through: :integrations_comme_integratrice, source: :integree
 
@@ -61,7 +62,6 @@ class Solution < ApplicationRecord
     prefix: true
 
   scope :visibles, -> { where(visible: true) }
-  scope :en_brouillon, -> { where.not(brouillon: nil) }
   scope :sur_datagouv, -> { where.not(uid_datagouv: [nil, '']) }
   scope :fiches, -> { where(categorie: [nil, *categories.keys - HORS_FICHES]) }
   scope :franceconnectees, -> { visibles.categorie_api.where(france_connectee: true).sur_datagouv.includes(:organisations).order(:id) }
@@ -123,22 +123,18 @@ class Solution < ApplicationRecord
 
   def donnees_affichees = { integrees: consommees, fournies: exposees }.find { |_, apis| apis.any? { it.visible? && it.uid_datagouv.present? } }&.first
 
-  def api_fournies_dans_l_ordre
-    exposees.order(Integration.ordre_public)
-  end
+  def api_fournies_dans_l_ordre = exposees.order(Integration.ordre_public)
 
   def nombres_d_integrations
     {
-      fournies: integrations_qu_elle_expose.count,
-      integrees: integrations_comme_integratrice.consomme.count,
+      fournies: Integration.de_la_fiche(self, :fournies).size,
+      integrees: Integration.de_la_fiche(self, :integrees).size,
       solutions_integrees: Integration.fournisseuses_des_api_integrees_par(self).count,
-      integratrices: integrations_comme_integree.count + integrations_de_ses_api.distinct.count
+      integratrices: Integration.de_la_fiche(self, :integratrices).size + integrations_de_ses_api.distinct.count
     }
   end
 
-  def integratrices_visibles
-    Solution.visibles.where(id: Integration.en_production.where(integree: fournies).select(:integratrice_id))
-  end
+  def integratrices_visibles = Solution.visibles.where(id: Integration.en_production.where(integree: fournies).select(:integratrice_id))
 
   def nb_donnees_integrees
     @nb_donnees_integrees ||= Integration.consomme.en_production.where(integratrice: integratrices_visibles).group(:integratrice_id).count
@@ -157,9 +153,7 @@ class Solution < ApplicationRecord
 
   def organisation_de_datagouv = (Organisation.du_nom(datagouv_organisation).order(:id).first if datagouv_organisation.present?)
 
-  def lien_datagouv
-    "https://www.data.gouv.fr/fr/#{categorie_base_de_donnees? ? 'datasets' : 'dataservices'}/#{uid_datagouv}"
-  end
+  def lien_datagouv = "https://www.data.gouv.fr/fr/#{categorie_base_de_donnees? ? 'datasets' : 'dataservices'}/#{uid_datagouv}"
 
   def nouvel_identifiant_datagouv? = saved_change_to_uid_datagouv? && uid_datagouv.present?
 

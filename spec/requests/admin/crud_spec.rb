@@ -1090,7 +1090,7 @@ RSpec.describe 'Administration' do
       patch "/admin/integrations/#{integration.id}", params: { ligne: 1, liste: 'integrees', integration: { type_integration: 'expose', statut: Integration::STATUT_EN_PRODUCTION } }
 
       expect(response.media_type).to eq('text/vnd.turbo-stream.html')
-      expect(flux.pluck('target')).to eq(['message-integrations', "integration_#{integration.id}", *onglets])
+      expect(flux.pluck('target')).to eq(['message-integrations', "integration_#{integration.id}", *onglets, 'brouillon-de-la-fiche'])
       expect([choisi(ligne_renvoyee, :integree_id), choisi(ligne_renvoyee, :statut)]).to eq(['API QF (API)', Integration::STATUT_EN_PRODUCTION])
       expect(ligne_renvoyee.at_css('[name="integration[integratrice_id]"]')).to be_nil
       expect(flux.first.text.squish).to eq('« Bouquet → API QF (API) (intégrée) » enregistré.')
@@ -1127,8 +1127,10 @@ RSpec.describe 'Administration' do
       expect(integration.reload.integratrice).to eq(bouquet)
     end
 
-    it 'garde sur une ligne refusée l’avertissement des solutions enregistrées' do
+    it 'garde sur une ligne refusée l’avertissement de la ligne enregistrée' do
       bouquet.update!(slug: 'bouquet', visible: true)
+      api_qf.update!(visible: true)
+      integration.update!(brouillon: { 'ajoutee' => '1', 'porteuse_id' => api_qf.id })
       patch "/admin/integrations/#{integration.id}", params: { ligne: 1, liste: 'integratrices', integration: { integratrice_id: '' } }
 
       expect(response).to have_http_status(:unprocessable_content)
@@ -1152,7 +1154,7 @@ RSpec.describe 'Administration' do
 
       expect(flux.map { [it['action'], it['target']] }).to eq([
         %w[update message-integrations], %w[before integratrices_integration], %w[append formulaires-integrations], %w[replace integratrices_integration],
-        *onglets.map { ['update', it] }
+        *onglets.map { ['update', it] }, %w[replace brouillon-de-la-fiche]
       ])
       expect(choisi(flux[1].at_css('tr'), :integratrice_id)).to eq('Mes Aides')
       expect(flux[2].at_css('form')['action']).to eq("/admin/integrations/#{nouvelle.id}")
@@ -1186,7 +1188,7 @@ RSpec.describe 'Administration' do
     it 'garde l’erreur d’un ajout sur la ligne vide de son côté' do
       post '/admin/integrations', params: { ligne: 1, liste: 'fournies', integration: { integratrice_id: bouquet.id, type_integration: 'expose' } }
 
-      expect(flux.pluck('target')).to eq(['message-integrations', 'fournies_integration', *onglets])
+      expect(flux.pluck('target')).to eq(['message-integrations', 'fournies_integration', *onglets, 'brouillon-de-la-fiche'])
       expect(ligne_renvoyee.at_css('.fr-error-text').text).to eq('Choisissez une API ou un jeu de données')
     end
 
@@ -1356,13 +1358,14 @@ RSpec.describe 'Administration' do
       expect(panneau("/admin/recommandations/#{recommandation.id}/edit")).not_to include(sans_brouillon)
     end
 
-    it 'le dit au-dessus des lignes de chaque onglet d’intégrations d’une solution' do
+    it 'dit au-dessus des lignes de chaque onglet d’intégrations d’une solution masquée ce qui part tout de suite' do
+      masquee = 'Solution masquée : « Enregistrer » met en ligne tout de suite, sauf une ligne vers une solution publiée, qui attend la publication de celle-ci.'
       get "/admin/solutions/#{bouquet.id}/edit"
       debuts = %w[api-fournies api-integrees integratrices].map do |onglet|
         response.parsed_body.at_css("#onglet-#{onglet}-panneau").text.squish
       end
-      expect(debuts).to all(start_with(sans_brouillon))
-      expect(debuts.map { it.delete_prefix(sans_brouillon).strip })
+      expect(debuts).to all(start_with(masquee))
+      expect(debuts.map { it.delete_prefix(masquee).strip })
         .to match([start_with('API/jeu de données fournis'), start_with('API/jeu de données intégrés'), start_with('Solutions qui l’intègrent')])
     end
   end
@@ -1428,28 +1431,24 @@ RSpec.describe 'Administration' do
         expect(confirmation("/admin/recommandations/#{recommandation.id}/edit")).to eq("Supprimer « Aides → API QF (API) » ? #{immediate}")
       end
 
-      it 'le dit en supprimant une intégration dans les onglets de ses deux solutions dès que l’une est publiée' do
+      it 'le dit en supprimant une intégration ajoutée au brouillon, pas une intégration en ligne, même d’une solution publiée' do
         integration = Integration.create!(integratrice: bouquet, integree: api_qf, type_integration: 'consomme')
         sans_avertissement = 'Supprimer l’intégration Bouquet → API QF (API) (intégrée) ?'
+        bouquet.update!(slug: 'bouquet', visible: true)
         expect(poubelle("/admin/solutions/#{bouquet.id}/edit", integration)).to eq(sans_avertissement)
         expect(poubelle("/admin/solutions/#{api_qf.id}/edit", integration)).to eq(sans_avertissement)
 
-        bouquet.update!(slug: 'bouquet', visible: true)
+        integration.update!(brouillon: { 'ajoutee' => '1', 'porteuse_id' => bouquet.id })
         expect(poubelle("/admin/solutions/#{bouquet.id}/edit", integration)).to eq("#{sans_avertissement} #{immediate}")
-        expect(poubelle("/admin/solutions/#{api_qf.id}/edit", integration)).to eq("#{sans_avertissement} #{immediate}")
-
-        bouquet.update!(visible: false)
-        api_qf.update!(visible: true)
-        expect(poubelle("/admin/solutions/#{bouquet.id}/edit", integration)).to eq("#{sans_avertissement} #{immediate}")
-        expect(poubelle("/admin/solutions/#{api_qf.id}/edit", integration)).to eq("#{sans_avertissement} #{immediate}")
       end
 
-      it 'le dit sur la fiche d’une intégration dont une des deux solutions est publiée' do
+      it 'le dit sur la fiche d’une intégration ajoutée au brouillon, pas sur une intégration en ligne' do
         integration = Integration.create!(integratrice: bouquet, integree: api_qf, type_integration: 'consomme')
+        api_qf.update!(visible: true)
         expect(confirmation("/admin/integrations/#{integration.id}/edit")).to eq('Supprimer « Bouquet → API QF (API) (intégrée) » ?')
 
-        api_qf.update!(visible: true)
-        expect(confirmation("/admin/integrations/#{integration.id}/edit")).to eq('Supprimer « Bouquet → API QF (API) (intégrée) » ? La suppression est immédiate.')
+        integration.update!(brouillon: { 'ajoutee' => '1', 'porteuse_id' => api_qf.id })
+        expect(confirmation("/admin/integrations/#{integration.id}/edit")).to eq("Supprimer « Bouquet → API QF (API) (intégrée) » ? #{immediate}")
       end
     end
 

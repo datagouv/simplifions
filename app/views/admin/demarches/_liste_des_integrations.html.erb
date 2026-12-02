@@ -2,7 +2,10 @@
 <% if integrations.any? %>
   <ul class="integrations-de-la-carte">
     <% integrations.each do |integration| %>
-      <li><%= integration.libelle %></li>
+      <li>
+        <%= integration.libelle %>
+        <%= render "admin/recommandations/badge", recommandation: integration %>
+      </li>
     <% end %>
   </ul>
 <% else %>

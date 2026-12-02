@@ -36,8 +36,9 @@ module AdminHelper
 
   def texte_sans_brouillon(ligne)
     return t('admin.sans_brouillon') unless ligne.has_attribute?(:brouillon)
+    return t('admin.aucun_brouillon') if ligne.passe_par_un_brouillon?
 
-    t(ligne.passe_par_un_brouillon? ? 'admin.aucun_brouillon' : 'admin.fiche_masquee')
+    t(ligne.has_attribute?(:visible) ? 'admin.fiche_masquee' : 'admin.sans_brouillon')
   end
 
   def adresse_de_la_page(ligne)

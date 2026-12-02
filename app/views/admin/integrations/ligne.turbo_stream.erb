@@ -1,20 +1,33 @@
+<% solution = solution_de_la_fiche %>
+<% ailleurs = @affichee.nil? && @integration.errors.none? && @integration.en_attente_ailleurs?(solution.id) %>
 <%= turbo_stream.update "message-integrations" do %>
-  <% if @integration.errors.none? %>
+  <% if ailleurs %>
+    <p class="fr-valid-text fr-mb-2w" tabindex="-1" autofocus><span>« <%= nom_de(@integration) %> » : en attente dans le brouillon de <%= link_to @integration.porteuse.libelle_admin, edit_admin_solution_path(@integration.porteuse) %>, sur sa fiche.</span></p>
+  <% elsif @integration.errors.none? %>
     <p class="fr-valid-text fr-mb-2w"><%= message_d_enregistrement(@integration) %></p>
   <% else %>
     <p class="fr-error-text fr-mb-2w">Intégration non enregistrée : <%= @integration.errors.full_messages.to_sentence %></p>
   <% end %>
 <% end %>
 <% vide = dom_id(Integration, @liste) %>
-<% if @integration.previously_new_record? %>
-  <% solution_id = @integration.public_send(:"#{colonne_fixe_de_la_liste(@liste)}_id") %>
-  <%= turbo_stream.before vide, partial: "ligne", locals: { ligne: @integration, liste: @liste } %>
-  <%= turbo_stream.append "formulaires-integrations", partial: "formulaire_de_ligne", locals: { ligne: @integration, liste: @liste } %>
-  <%= turbo_stream.replace vide, partial: "ligne", locals: { ligne: ligne_vide(@liste, solution_id), liste: @liste }, method: :morph %>
+<% ligne = @affichee || @integration %>
+<% if ailleurs && @integration.previously_new_record? %>
+  <%= turbo_stream.replace vide, partial: "ligne", locals: { ligne: ligne_vide(@liste, solution.id), liste: @liste }, method: :morph %>
+<% elsif ailleurs %>
+  <% [nil, :formulaire, :suppression, :deplacement].each do |prefixe| %>
+    <%= turbo_stream.remove dom_id(@integration, prefixe) %>
+  <% end %>
+<% elsif @integration.previously_new_record? %>
+  <%= turbo_stream.before vide, partial: "ligne", locals: { ligne:, liste: @liste } %>
+  <%= turbo_stream.append "formulaires-integrations", partial: "formulaire_de_ligne", locals: { ligne:, liste: @liste } %>
+  <%= turbo_stream.replace vide, partial: "ligne", locals: { ligne: ligne_vide(@liste, solution.id), liste: @liste }, method: :morph %>
 <% else %>
-  <%= turbo_stream.replace @integration.persisted? ? dom_id(@integration) : vide, partial: "ligne", locals: { ligne: @integration, liste: @liste }, method: :morph %>
+  <% focus = if ligne.en_attente_hors_de_la_fiche?(@liste) then "en_attente"
+             elsif action_name == "destroy" then "remettre"
+             elsif params.dig(:integration, :retiree) == "0" then "supprimer"
+             end %>
+  <%= turbo_stream.replace ligne.persisted? ? dom_id(ligne) : vide, partial: "ligne", locals: { ligne:, liste: @liste, focus: }, method: :morph %>
 <% end %>
-<% solution = @integration.public_send(colonne_fixe_de_la_liste(@liste)) %>
 <% if solution %>
   <%= render "onglets", solution: %>
 <% end %>

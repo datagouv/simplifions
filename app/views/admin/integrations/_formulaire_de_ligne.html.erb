@@ -3,12 +3,14 @@
 <%= form_with model: [:admin, ligne], id: "formulaire_#{id}", data: { enregistre_sur_place: true } do |f| %>
   <%= hidden_field_tag :ligne, 1, id: nil %>
   <%= hidden_field_tag :liste, liste, id: nil %>
-  <%= f.hidden_field :"#{colonne_fixe_de_la_liste(liste)}_id", id: nil if ligne.new_record? %>
+  <%= f.hidden_field :"#{Integration.colonne_fixe(liste)}_id", id: nil if ligne.new_record? %>
+  <%= hidden_field_tag :fiche, ligne.id_de_la_fiche_demandee(liste), id: nil if ligne.persisted? %>
 <% end %>
 <% if ligne.persisted? %>
   <%= form_with model: [:admin, ligne], method: :delete, id: "suppression_#{id}", data: { enregistre_sur_place: true } do %>
     <%= hidden_field_tag :ligne, 1, id: nil %>
     <%= hidden_field_tag :liste, liste, id: nil %>
+    <%= hidden_field_tag :fiche, ligne.id_de_la_fiche_demandee(liste), id: nil %>
   <% end %>
   <% if liste == :fournies %>
     <%= form_with url: position_admin_integration_path(ligne), method: :patch, id: dom_id(ligne, :deplacement), data: { enregistre_sur_place: true } do %>
