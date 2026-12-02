@@ -744,7 +744,7 @@ RSpec.describe 'Administration' do
       Recommandation.create!(demarche:, solution: api, niveau: :niveau_1)
       Integration.create!(integratrice: Solution.create!(nom: 'Bouquet'), integree: api, type_integration: 'consomme')
       get "/admin/demarches/#{demarche.id}/edit"
-      en_colonnes = response.parsed_body.css("input[type=checkbox]:not([name$='[vocabulaire_ids][]']), input[value='#{particuliers.id}']").to_h do |case_a_cocher|
+      en_colonnes = response.parsed_body.at_css('#formulaire-fiche').css("input[type=checkbox]:not([name$='[vocabulaire_ids][]']), input[value='#{particuliers.id}']").to_h do |case_a_cocher|
         [case_a_cocher['name'], case_a_cocher.ancestors('.fr-col-md-6').any?]
       end
       expect(en_colonnes).to eq('demarche[type_acteur_ids][]' => true, 'demarche[vocabulaire_ids][]' => true, 'demarche[integration_ids][]' => false)

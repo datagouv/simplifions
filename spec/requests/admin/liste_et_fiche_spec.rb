@@ -51,6 +51,21 @@ RSpec.describe 'Liste à gauche de la fiche' do
       expect(ajout_de_l_invite('Ajouter une démarche')).to eq('/admin/demarches/new?etat=publiees&q=aides')
     end
 
+    it 'filtre la liste par usagers visés : une démarche qui vise l’un ou l’autre des usagers cochés' do
+      usagers = %w[Particuliers Associations Entreprises].index_with { Vocabulaire.create!(nom: it, slug: it.downcase, categorie: 'usager') }
+      Demarche.find_by!(nom: 'Bourses').vocabulaires << usagers['Particuliers']
+      Demarche.find_by!(nom: 'Cantine').vocabulaires << usagers['Associations']
+      aides.vocabulaires << usagers['Entreprises']
+
+      expect(noms(usagers: %w[associations])).to eq(['Cantine'])
+      expect(noms(usagers: %w[particuliers entreprises], q: 'aides')).to eq(['💧 Aides'])
+      expect(liste.css('fieldset input[name="usagers[]"]').to_h { [it.next_element.at_css('.fr-sr-only').text, it['checked'].present?] })
+        .to eq('Associations' => false, 'Entreprises' => true, 'Particuliers' => true)
+      expect(ajout_de_l_invite('Ajouter une démarche')).to eq('/admin/demarches/new?q=aides&usagers%5B%5D=particuliers&usagers%5B%5D=entreprises')
+      expect(noms(usagers: %w[particuliers entreprises])).to eq(['💧 Aides', 'Bourses'])
+      expect(noms(usagers: %w[inconnu])).to eq([])
+    end
+
     it 'dit qu’une recherche ne trouve rien et propose de l’effacer' do
       get '/admin/demarches', params: { q: 'introuvable', etat: 'publiees' }
       expect(liste.at_css('[role=status]').text.squish).to eq('Aucune démarche ne contient « introuvable ».')
@@ -70,6 +85,12 @@ RSpec.describe 'Liste à gauche de la fiche' do
       expect(liste.at_css('a[aria-current=page]')['href']).to eq(lien)
       expect(page.at_css('h1').text.squish).to eq('💧 Aides')
       expect(page.at_css('aside #etat-de-la-demarche')).to be_present
+    end
+
+    it 'garde le filtre par usagers dans le formulaire de la fiche' do
+      get "/admin/demarches/#{aides.id}/edit", params: { usagers: %w[particuliers associations] }
+      expect(page.css('input[form=formulaire-fiche][type=hidden]').map { [it['name'], it['value']] })
+        .to eq([['usagers[]', 'particuliers'], ['usagers[]', 'associations']])
     end
 
     it 'garde la recherche et le filtre après l’enregistrement et la publication' do

@@ -1,4 +1,4 @@
-<%# locals: (lignes:, categories: []) -%>
+<%# locals: (lignes:, categories: [], usagers: []) -%>
 <% une = modele.model_name.human.downcase %>
 <% des = modele.model_name.human(count: 2).downcase %>
 <div class="<%= conteneur_de_page %> fr-mb-6w">
@@ -20,6 +20,21 @@
             <%= f.select :categorie_filtree, options_for_select([["Toutes", ""], *categories, ["Sans catégorie", "sans_categorie"]], params[:categorie_filtree]), {}, class: "fr-select" %>
           </div>
         <% end %>
+        <% if usagers.any? %>
+          <fieldset class="fr-fieldset fr-mt-3w fr-mb-1w filtre-usagers">
+            <legend class="fr-fieldset__legend fr-text--bold">Démarches à destination de :</legend>
+            <% usagers.each do |usager| %>
+              <div class="fr-fieldset__element fr-fieldset__element--inline">
+                <div class="fr-checkbox-group fr-checkbox-group--sm">
+                  <%= check_box_tag "usagers[]", usager.slug, filtres_de_la_liste[:usagers].to_a.include?(usager.slug), id: "usagers-#{usager.slug}" %>
+                  <%= label_tag "usagers-#{usager.slug}", class: "fr-label" do %>
+                    <span aria-hidden="true" class="filtre-usagers__abrege"><%= usager.nom.first(4) %>.</span><span aria-hidden="true" class="filtre-usagers__complet"><%= usager.nom %></span><span class="fr-sr-only"><%= usager.nom %></span>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+          </fieldset>
+        <% end %>
         <button type="submit" class="fr-btn fr-btn--secondary fr-btn--sm fr-mb-2w">Filtrer</button>
       <% end %>
       <% if lignes.empty? && params[:q].present? %>
@@ -39,7 +54,9 @@
     </nav>
     <div class="fr-col-12 fr-col-md-8 fr-col-lg-9">
       <% filtres_de_la_liste.each do |nom, valeur| %>
-        <%= hidden_field_tag nom, valeur, id: nil, form: "formulaire-fiche" %>
+        <% Array(valeur).each do |une_valeur| %>
+          <%= hidden_field_tag valeur.is_a?(Array) ? "#{nom}[]" : nom, une_valeur, id: nil, form: "formulaire-fiche" %>
+        <% end %>
       <% end %>
       <%= yield %>
     </div>

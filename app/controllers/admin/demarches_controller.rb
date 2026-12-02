@@ -37,7 +37,7 @@ class Admin::DemarchesController < Admin::BaseController
   private
 
   def charger_la_liste
-    @demarches = liste(Demarche).order(:nom, :id)
+    @demarches = liste(Demarche).pour_vocabulaire(filtres_de_la_liste[:usagers]&.join(',')).order(:nom, :id)
     @en_brouillon = Demarche.en_brouillon.ids.to_set
     @nombre_de_recommandations = Recommandation.group(:demarche_id).count
   end

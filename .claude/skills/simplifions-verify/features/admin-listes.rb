@@ -128,6 +128,47 @@ def demarches(page)
   Verify.evidence(DOSSIER, page, 'demarche-icone', "demarche=#{demarche.id} ligne=#{ligne_avec_icone(page, demarche)}")
 end
 
+USAGERS = %w[Associations Entreprises Particuliers].freeze
+
+def cocher_associations_et_entreprises(page)
+  Verify.rubrique(page, 'Démarches')
+  page.assert_current_path('/admin/demarches')
+  page.assert_no_selector 'html[data-turbo-preview]'
+  %w[Associations Entreprises].each { page.check it, allow_label_click: true }
+  page.click_button 'Filtrer'
+  page.assert_current_path(/usagers.*associations.*usagers.*entreprises/, url: true)
+end
+
+def etiquettes_abregees_sur_une_ligne(page)
+  abreges = page.all('.filtre-usagers__abrege').map(&:text)
+  hauteurs = USAGERS.map { page.find_field(it, visible: :all).find(:xpath, '..').rect.y.round }.uniq
+  raise "étiquettes #{abreges}, hauteurs #{hauteurs}" unless abreges == ['Asso.', 'Entr.', 'Part.'] && page.has_no_css?('.filtre-usagers__complet', wait: 0) && hauteurs.one?
+
+  abreges.join(' ')
+end
+
+def filtre_usagers(page)
+  cocher_associations_et_entreprises(page)
+  etiquettes = etiquettes_abregees_sur_une_ligne(page)
+  attendus = Demarche.pour_vocabulaire('associations,entreprises').map(&:titre)
+  noms = noms_de_la_liste(page, 'démarches')
+  compte = page.find("#{format(LISTE, 'démarches')} [role=status]").text
+  raise "en trop #{noms - attendus}, compte #{compte}" unless (noms - attendus).empty? && compte == "#{attendus.size} démarches"
+
+  Verify.evidence(DOSSIER, page, 'demarches-filtre-usagers', "compte=#{compte} en_base=#{attendus.size} une_ligne etiquettes=#{etiquettes}")
+  cases_gardees_sur_la_fiche(page, noms.first)
+end
+
+def cases_gardees_sur_la_fiche(page, nom)
+  page.find("#{format(LISTE, 'démarches')} li a", text: nom, match: :first).click
+  page.assert_current_path(%r{/admin/demarches/\d+/edit\?.*usagers}, url: true)
+  page.assert_no_text 'Choisissez une démarche dans la liste'
+  cochees = USAGERS.select { page.find_field(it, visible: :all).checked? }
+  raise "cochées sur la fiche #{cochees}" unless cochees == %w[Associations Entreprises]
+
+  Verify.evidence(DOSSIER, page, 'fiche-filtre-usagers', "fiche=#{nom} cochees=#{cochees.join(',')}")
+end
+
 def recherche_vide_a_gauche(page)
   Verify.rubrique(page, 'Démarches')
   Verify.rechercher(page, 'zzz-introuvable')
@@ -163,6 +204,7 @@ Verify.drive(__FILE__) do |page|
   Verify.check('Search') { recherche(page, integree) }
   Verify.check('Démarches list and prompt') { invite_et_liste(page) }
   Verify.check('Filtered row opens the fiche') { liste_gardee_sur_la_fiche(page) }
+  Verify.check('Usagers filter') { filtre_usagers(page) }
   Verify.check('Search without result on the left') { recherche_vide_a_gauche(page) }
   Verify.check('Joined search') { recherche_jointe(page) }
   Verify.check('Organisations') { organisations(page) }

@@ -8,6 +8,7 @@ Démarches and solutions are not tables: the list stays on the left in a `Liste 
 - `admin-pagination` 50 rows, `Page 2` link keeps `q` (not on démarches and solutions: one scrolling list, every row).
 - `admin-colonnes` headers `Id`, `Nom` (or `Ligne`), `Visible`, `Modifié le` (recommandations). Organisations: `Nom court`, `Nom long`. Intégrations: the form labels `Solution` (the link), `API ou jeu de données`, `Type d’intégration`, `Statut de l’intégration`.
 - `admin-liste-et-fiche` démarches and solutions: `[role=status]` count `N démarches`, select `État` (`Toutes`, `Publiées`, `Masquées`, `En brouillon`) applied by `Filtrer` (`?etat=`), one link per row (name, with the icon `aria-hidden` for démarches; badges `Publiée` / `Masquée` and `Brouillon`), `Ajouter une démarche`. A row opens `/admin/<table>/<id>/edit?etat=…&q=…`: the list keeps its search and filter, the open row is `aria-current="page"`.
+- `admin-filtre-usagers` démarches only: under `État`, the checkboxes `Asso.`, `Entr.`, `Part.` on one line (accessible names `Associations`, `Entreprises`, `Particuliers`) in a group `Démarches à destination de :`, applied by `Filtrer` (`?usagers[]=`); several boxes keep the démarches aimed at one or the other. The boxes stay checked on the opened fiche.
 
 ## How to get to it (user POV)
 
@@ -23,6 +24,7 @@ Read-only. Preconditions: logged in, catalogue imported (230 solutions on 2026-1
 - **Search.** `Verify.rechercher(page, <nom of an integrated solution>)`: row names equal `Solution.recherche(q)` names.
 - **Démarches list and prompt.** `click_link "Démarches"`: navigation `Liste des démarches`, « Choisissez une démarche dans la liste », a row per démarche, no `table`.
 - **Filtered row opens the fiche.** Select `Publiées` in `État`, `Filtrer`, open the first published démarche from the list: URL `/admin/demarches/<id>/edit?…etat=publiees`, H1 = its name, no prompt, one `aria-current="page"` row in the left list, `État` still `Publiées`.
+- **Usagers filter.** Démarches, check `Associations` and `Entreprises`, `Filtrer`: the three boxes sit on one line, row names equal the démarches whose usagers include either; open the first row: both boxes still checked.
 - **Search without result on the left.** Démarches, search `zzz-introuvable`: inside `Liste des démarches`, the status « Aucune démarche ne contient « zzz-introuvable ». », a link `Effacer la recherche`, no row.
 - **Joined search.** Recommandations, search `<first word of the démarche> <last word of the solution>`: the recommandation's link is listed.
 - **Organisations.** `click_link "Organisations"`: no `.fr-pagination`, rows = `Organisation.count`; the first organisation with a `nom_long` shows both names in its row.
