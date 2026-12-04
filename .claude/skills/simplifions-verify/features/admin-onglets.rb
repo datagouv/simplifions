@@ -1,7 +1,7 @@
 require_relative '../harness'
 
 DOSSIER = 'admin-onglets'.freeze
-ONGLETS = ['Fiche', 'API fournies', 'API intégrées', 'Solutions qui l’intègrent', 'Recommandée dans', 'Historique'].freeze
+ONGLETS = ['Fiche', 'API/jeu de données fournis', 'API/jeu de données intégrés', 'Solutions qu’elle intègre', 'Solutions qui l’intègrent', 'Recommandée dans', 'Historique'].freeze
 ATTENTE_ENREGISTREMENT = 15
 
 def onglet_retenu(page) = page.find('input[name=onglet]', visible: false).value
@@ -19,7 +19,7 @@ def onglets_de_la_solution(page, solution)
   raise "onglets #{libelles}" unless libelles == ONGLETS
 
   page.find('[role=tab][aria-selected=true]').send_keys(:right)
-  page.assert_selector '[role=tab][aria-selected=true]', text: /\AAPI fournies/
+  page.assert_selector '[role=tab][aria-selected=true]', text: /\AAPI\/jeu de données fournis/
   raise "flèche : onglet retenu #{onglet_retenu(page)}" unless onglet_retenu(page) == 'api-fournies'
 
   Verify.evidence(DOSSIER, page, 'onglets-solution', "onglets=#{libelles}")
