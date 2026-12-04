@@ -5,7 +5,7 @@
   <table class="lignes-modifiables lignes-integrations" aria-labelledby="integrations-<%= liste %>">
     <thead>
       <tr>
-        <th scope="col"><%= Integration.human_attribute_name(:"#{Integration.colonne_mobile(liste)}_id") %> (obligatoire)</th>
+        <th scope="col"><%= t("admin.colonnes_des_integrations.#{liste}", default: Integration.human_attribute_name(:"#{Integration.colonne_mobile(liste)}_id")) %> (obligatoire)</th>
       </tr>
     </thead>
     <%= tag.tbody id: "lignes-#{liste}", data: ({ controller: "rangement" } if liste == :fournies) do %>

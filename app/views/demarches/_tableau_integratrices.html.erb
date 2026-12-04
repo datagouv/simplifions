@@ -42,6 +42,7 @@
           <tbody data-tri-solutions-target="liste">
             <% solutions.each_with_index do |solution, ordre| %>
               <% integrees = demarche.integrees_par(solution)
+                 chemins = demarche.chemins_de(solution)
                  total_integrees, total_utiles = demarche.couverture(solution)
                  ligne = "#{prefixe}-solution-#{solution.id}" %>
               <tr data-nom="<%= solution.nom %>" data-ordre="<%= ordre %>">
@@ -59,7 +60,12 @@
                 <% groupes.each_with_index do |(_titre, utiles), index| %>
                   <% utiles.each do |donnee| %>
                     <td headers="<%= ligne %> <%= prefixe %>-groupe-<%= index %> <%= prefixe %>-donnee-<%= donnee.id %>" class="fr-cell--center">
-                      <% if integrees.include?(donnee.id) %>
+                      <% chemin = chemins[donnee.id] %>
+                      <% if chemin && !chemin.direct? %>
+                        <span aria-hidden="true" class="fr-icon-checkbox-circle-fill fr-icon--sm icon-green"></span>
+                        <span class="fr-sr-only">Obtenue</span>
+                        <%= ligne_du_chemin(chemin, prefixe: "#{ligne}-#{donnee.id}") %>
+                      <% elsif integrees.include?(donnee.id) %>
                         <span aria-hidden="true" class="fr-icon-checkbox-circle-fill fr-icon--sm icon-green"></span>
                         <span class="fr-sr-only">Intégrée</span>
                       <% else %>

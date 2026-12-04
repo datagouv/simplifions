@@ -506,3 +506,12 @@ body:has(.bouton-proposer-modification) {
 .lire-plus--replie.lire-plus--coupe {
   mask-image: linear-gradient(to bottom, black 60%, transparent);
 }
+
+.mention-du-chemin {
+  display: block;
+  font-style: italic;
+}
+
+details[open] > summary .mention-du-chemin--volet-ferme {
+  display: none;
+}

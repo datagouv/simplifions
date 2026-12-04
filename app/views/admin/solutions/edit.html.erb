@@ -5,7 +5,7 @@
   <% if en_base.privee? %>
     <p class="fr-badge fr-badge--sm fr-badge--no-icon">Privée</p>
   <% end %>
-  <%= render layout: "admin/fiche", locals: { page_publique: (solution_path(en_base.slug) if en_base.page_publique?),
+  <%= render layout: "admin/fiche", locals: { page_publique: (solution_path(en_base.slug) if en_base.page_publique?), publiable: !en_base.categorie_systeme_source?,
     adresse: adresse_de_la_page(en_base),
     previsualisation: (previsualisation_admin_solution_path(en_base) if en_base.brouillon?),
     consequences: [t("admin.suppression.recommandations", count: en_base.recommandations.count),

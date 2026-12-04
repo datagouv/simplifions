@@ -19,7 +19,7 @@
       <p class="fr-mb-1w"><%= ligne.public_send(Integration.colonne_mobile(liste)).libelle_admin %></p>
       <p class="fr-text--sm fr-mb-1w">
         <% if liste == :integratrices %><%= Integration.human_attribute_name(:type_integration) %> : <%= ligne.type_libelle %> · <% end %>
-        <%= Integration.human_attribute_name(:statut) %> : <%= ligne.statut.presence || "non renseigné" %>
+        <% unless ligne.redistribue? %><%= Integration.human_attribute_name(:statut) %> : <%= ligne.statut.presence || "non renseigné" %><% end %>
       </p>
       <%= tag.p class: "fr-text--sm fr-mb-1w", tabindex: (-1 if focus == "en_attente"), autofocus: focus == "en_attente" do %>En attente dans le brouillon de <%= link_to ligne.porteuse.libelle_admin, edit_admin_solution_path(ligne.porteuse) %><% end %>
     <% else %>
@@ -37,13 +37,15 @@
               <% if liste == :integratrices %>
                 <div class="fr-select-group fr-mb-1w">
                   <%= f.label :type_integration, class: "fr-label" do %><%= Integration.human_attribute_name(:type_integration) %><span class="fr-sr-only"> de <%= nom %></span> (obligatoire)<% end %>
-                  <%= f.select :type_integration, options_traduites(Integration, :type_integration), { include_blank: true }, class: "fr-select", form: formulaire, aria: { required: true, **invalide } %>
+                  <%= f.select :type_integration, options_traduites(Integration, :type_integration).reject { it.last == "redistribue" }, { include_blank: true }, class: "fr-select", form: formulaire, aria: { required: true, **invalide } %>
                 </div>
               <% end %>
-              <div class="fr-select-group fr-mb-1w">
-                <%= f.label :statut, class: "fr-label" do %>Statut<span class="fr-sr-only"> de <%= nom %></span><% end %>
-                <%= f.select :statut, Integration::STATUTS, { include_blank: true }, class: "fr-select", form: formulaire, aria: invalide %>
-              </div>
+              <% unless ligne.redistribue? %>
+                <div class="fr-select-group fr-mb-1w">
+                  <%= f.label :statut, class: "fr-label" do %>Statut<span class="fr-sr-only"> de <%= nom %></span><% end %>
+                  <%= f.select :statut, Integration::STATUTS, { include_blank: true }, class: "fr-select", form: formulaire, aria: invalide %>
+                </div>
+              <% end %>
             </div>
           </div>
         </div>

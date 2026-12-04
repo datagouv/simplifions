@@ -1,6 +1,7 @@
 <% cible = recommandation&.solution
    jeu_de_donnees = cible&.categorie_base_de_donnees?
-   integrees_par_la_solution = demarche.integrees_par(solution) %>
+   integrees_par_la_solution = demarche.integrees_par(solution)
+   chemins_de_la_solution = demarche.chemins_de(solution) %>
 <dialog id="<%= modale_id %>" class="fr-modal" aria-labelledby="<%= modale_id %>_titre"
   <%= tag.attributes(data: matomo_zone("Cas d'usage › Modale données intégrées", demarche.nom)) %>>
   <div class="fr-container fr-container--fluid fr-container-md">
@@ -45,32 +46,31 @@
                 </summary>
                 <ul class="fr-raw-list fr-pl-1v">
                   <% utiles.each do |donnee| %>
-                    <% integree = integrees_par_la_solution.include?(donnee.id) %>
-                    <% badge = DataserviceCardComponent.badge(donnee)
-                       producteur = donnee.producteur
+                    <% integree = integrees_par_la_solution.include?(donnee.id)
+                       chemin = chemins_de_la_solution[donnee.id]
+                       statut = if chemin && !chemin.direct? then ' : obtenue' elsif integree then ' : intégrée' else ' : non intégrée' end %>
+                    <% apis_utilisees = chemin ? chemin.via.select(&:redistributrice_possible?) : []
+                       volet = [donnee, *apis_utilisees].any? { description_de_donnee?(it) }
                        ligne = capture do %>
                       <span aria-hidden="true" class="fr-icon--sm <%= integree ? 'fr-icon-checkbox-circle-fill icon-green' : 'fr-icon-close-line' %>"></span>
-                      <span><%= donnee.nom.delete_suffix(" | #{titre}") %><span class="fr-sr-only"><%= integree ? ' : intégrée' : ' : non intégrée' %></span></span>
+                      <span><%= donnee.nom.delete_suffix(" | #{titre}") %><span class="fr-sr-only"><%= statut %></span> <%= ligne_du_chemin(chemin, prefixe: "#{modale_id}-#{donnee.id}-ligne", classe: 'mention-du-chemin--volet-ferme', avec_liens: !volet) %></span>
                     <% end %>
                     <li class="fr-mb-1v <%= 'fr-text-mention--grey' unless integree %>">
-                      <% if badge || producteur || donnee.uid_datagouv.present? %>
+                      <% if volet %>
                         <details class="donnees-integrees">
                           <summary <%= tag.attributes(data: matomo_evenement('Déplier une donnée', donnee.nom, donnee)) %>>
                             <%= ligne %>
                             <span aria-hidden="true" class="donnees-integrees__fleche fr-icon-arrow-down-s-line fr-icon--sm"></span>
                           </summary>
                           <div class="fr-ml-3w fr-mt-1v fr-mb-1w">
-                            <% if badge || producteur %>
-                              <p class="fr-text--xs fr-mb-1v">
-                                <% if badge %><span class="fr-badge fr-badge--sm fr-badge--no-icon fr-mr-1w <%= badge[:classe] %>"><%= badge[:label] %></span><% end %>
-                                <% if producteur %>Producteur : <%= producteur %><% end %>
-                              </p>
-                            <% end %>
-                            <% if donnee.uid_datagouv.present? %>
-                              <%= link_to donnee.lien_datagouv, class: 'fr-link fr-link--sm', target: '_blank', rel: 'noopener external',
-                                    data: matomo_sortie_datagouv(donnee.nom, donnee) do %>
-                                Voir sur data.gouv.fr<span class="fr-sr-only"> <%= donnee.nom %> - nouvelle fenêtre</span>
-                              <% end %>
+                            <%= render 'demarches/description_de_la_donnee', donnee: %>
+                            <% if chemin && !chemin.direct? %>
+                              <div class="fr-background-alt--grey fr-p-1w fr-mt-1w">
+                                <%= phrase_du_chemin(chemin, solution:, prefixe: "#{modale_id}-#{donnee.id}-volet", suivie_de_l_api: apis_utilisees.any?) %>
+                                <% apis_utilisees.each do |api| %>
+                                  <%= render 'demarches/description_de_la_donnee', donnee: api %>
+                                <% end %>
+                              </div>
                             <% end %>
                           </div>
                         </details>

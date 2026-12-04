@@ -3,7 +3,7 @@
 <%= render layout: "liste_et_fiche", locals: { lignes: @solutions, categories: Vocabulaire.choix_des_natures } do %>
   <h1>Solution : nouvelle ligne</h1>
   <% if @solution.categorie || @solution.errors.any? %>
-    <%= render layout: "admin/fiche" do %>
+    <%= render layout: "admin/fiche", locals: { publiable: !@solution.categorie_systeme_source? } do %>
       <%= render "form", solution: @solution %>
     <% end %>
   <% else %>

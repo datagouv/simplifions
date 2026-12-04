@@ -56,10 +56,12 @@ class Solution < ApplicationRecord
   has_many :consommees, -> { merge(Integration.consomme.en_production) },
     through: :integrations_comme_integratrice, source: :integree
 
-  HORS_FICHES = %w[api base_de_donnees].freeze
+  CATEGORIES_DE_DONNEES = %w[api base_de_donnees].freeze
+  HORS_FICHES = [*CATEGORIES_DE_DONNEES, 'systeme_source'].freeze
   enum :categorie,
-    %w[brique_logicielle api base_de_donnees site_de_consultation logiciel_metier_cle_en_main].index_with(&:itself),
+    %w[brique_logicielle api base_de_donnees site_de_consultation logiciel_metier_cle_en_main systeme_source].index_with(&:itself),
     prefix: true
+  validate { errors.add(:base, :systeme_source_publie) if categorie_systeme_source? && visible? }
 
   scope :visibles, -> { where(visible: true) }
   scope :sur_datagouv, -> { where.not(uid_datagouv: [nil, '']) }
@@ -86,6 +88,7 @@ class Solution < ApplicationRecord
   end
 
   def fiche? = HORS_FICHES.exclude?(categorie)
+  def redistributrice_possible? = CATEGORIES_DE_DONNEES.include?(categorie)
   def page_publique? = visible? && slug.present?
 
   def champ_masque?(champ)
@@ -113,7 +116,7 @@ class Solution < ApplicationRecord
 
   scope :de_la_categorie, ->(categorie) { categories.key?(categorie) || categorie == 'sans_categorie' ? where(categorie: categories[categorie]) : all }
   scope :par_libelle_admin, -> { order(:nom, :categorie) }
-  scope :recommandables, ->(deja) { where(categorie: HORS_FICHES).or(where("'API' = ANY(types_solution)")).or(where(id: deja)) }
+  scope :recommandables, ->(deja) { where(categorie: CATEGORIES_DE_DONNEES).or(where("'API' = ANY(types_solution)")).or(where(id: deja)) }
   def self.choix_admin = par_libelle_admin.map { [it.libelle_admin, it.id] }
   def libelle_admin = categorie ? "#{nom} (#{Vocabulaire.nom_de(categorie)})" : nom
 

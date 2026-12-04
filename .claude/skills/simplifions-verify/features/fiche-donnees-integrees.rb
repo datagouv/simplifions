@@ -35,7 +35,7 @@ end
 
 def lignes_cochees(modale)
   lignes = modale.all('li', visible: :all).map { it.text(:all) }
-  "#{lignes.count { it.include?(': intégrée') }}/#{lignes.size}"
+  "#{lignes.count { it.include?(': intégrée') || it.include?(': obtenue') }}/#{lignes.size}"
 end
 
 def fenetres_et_yeux(page)
