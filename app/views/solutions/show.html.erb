@@ -8,7 +8,7 @@
    utilisees = @solution.consommees.visibles.sur_datagouv.includes(:organisations).load
    fournies = @solution.api_fournies_dans_l_ordre.visibles.sur_datagouv.includes(:organisations).load
    demarches = @solution.demarches_simplifiables
-   comparables = Demarche.avec_solutions_integratrices.where(id: demarches).ids
+   comparables = Demarche.where(id: demarches).avec_solutions_integratrices.map(&:id)
    couvertures = @solution.couvertures
    nb_apis = @solution.nb_donnees_integrees
    onglets = @solution.integratrices_par_categorie

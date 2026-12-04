@@ -57,12 +57,17 @@ class Recommandation < ApplicationRecord
 
   validate :ne_recommande_pas_de_solution_privee
 
+  Chemin = Data.define(:via, :manquantes) do
+    def direct? = via.empty?
+    def partiel? = manquantes.any?
+  end
+
   attr_writer :apis_utiles
 
   def solutions_integratrices
     Solution.visibles.where(
       id: Integration.en_production.where(id: demarche.integration_ids)
-        .where(integree: solution.fournies)
+        .where(integree_id: Integration.meme_donnee(solution.fournies.map(&:id)))
         .select(:integratrice_id)
     )
   end
@@ -75,11 +80,8 @@ class Recommandation < ApplicationRecord
 
   def couverture(integratrice_id) = [integrees.fetch(integratrice_id, []).size, donnees_attendues.size]
 
-  def integrees
-    @integrees ||= Integration.consomme.en_production.where(integree_id: donnees_attendues.map(&:id))
-      .distinct.pluck(:integratrice_id, :integree_id)
-      .group_by(&:first).transform_values { |paires| paires.map(&:last) }
-  end
+  def integrees = @integrees ||= chemins.transform_values(&:keys)
+  def chemins = @chemins ||= chemins_par_integratrice
 
   def donnees_attendues
     @donnees_attendues ||= solution.fiche? ? apis_utiles.map(&:solution) : [solution]
@@ -131,6 +133,27 @@ class Recommandation < ApplicationRecord
   def devient_donnee_utile?(attributs)
     persisted? && niveau_2? && !visible? && attributs['niveau'] == 'niveau_1'
   end
+
+  def chemins_par_integratrice
+    Integration.consomme.en_production.where(integree_id: Integration.meme_donnee(donnees_attendues.map(&:id), redistributions))
+      .includes(:integree).group_by(&:integratrice_id)
+      .transform_values { |integrations| chemins_vers_les_donnees(integrations.map(&:integree).uniq) }
+      .compact_blank
+  end
+
+  def chemins_vers_les_donnees(obtenues) = donnees_attendues.to_h { [it.id, chemin_vers(it, obtenues)] }.compact
+
+  def chemin_vers(donnee, obtenues)
+    return Chemin.new(via: [], manquantes: []) if obtenues.include?(donnee)
+
+    via = obtenues.select { feuilles[it.id].intersect?(feuilles[donnee.id]) }
+    Chemin.new(via:, manquantes: sources_manquantes(donnee, via)) if via.any?
+  end
+
+  def sources_manquantes(donnee, via) = (feuilles[donnee.id] - via.map { feuilles[it.id] }.reduce(:|)).map { sources_attendues[it] }
+  def redistributions = @redistributions ||= Integration.redistributions
+  def feuilles = @feuilles ||= Hash.new { |deja, id| deja[id] = Integration.feuilles(id, redistributions) }
+  def sources_attendues = @sources_attendues ||= Solution.where(id: donnees_attendues.flat_map { feuilles[it.id].to_a }).index_by(&:id)
 
   def utiles = demarche.recommandations.niveau_1.parues.where(solution: solution.fournies)
 

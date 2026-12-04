@@ -1,0 +1,15 @@
+<%# locals: (donnee:) -%>
+<% badge = DataserviceCardComponent.badge(donnee)
+   producteur = donnee.producteur %>
+<% if badge || producteur %>
+  <p class="fr-text--xs fr-mb-1v">
+    <% if badge %><span class="fr-badge fr-badge--sm fr-badge--no-icon fr-mr-1w <%= badge[:classe] %>"><%= badge[:label] %></span><% end %>
+    <% if producteur %>Producteur : <%= producteur %><% end %>
+  </p>
+<% end %>
+<% if donnee.uid_datagouv.present? %>
+  <%= link_to donnee.lien_datagouv, class: 'fr-link fr-link--sm', target: '_blank', rel: 'noopener external',
+        data: matomo_sortie_datagouv(donnee.nom, donnee) do %>
+    Voir sur data.gouv.fr<span class="fr-sr-only"> <%= donnee.nom %> - nouvelle fenêtre</span>
+  <% end %>
+<% end %>

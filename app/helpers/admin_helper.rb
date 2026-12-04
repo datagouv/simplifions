@@ -26,7 +26,9 @@ module AdminHelper
   def donnees_par_carte(lignes) = Demarche.rattachement(lignes.select(&:niveau_2?), lignes.select(&:niveau_1?), &:solution_id)
 
   def integrations_par_carte(demarche, cartes)
-    Demarche.rattachement(cartes, demarche.integrations_proposees.includes(:integree, integratrice: :organisations).order(:id), &:integree_id)
+    meme_donnee = cartes.index_with { Integration.meme_donnee(it.solution.fournies.map(&:id)) }
+    demarche.integrations_proposees.includes(:integree, integratrice: :organisations).order(:id)
+      .group_by { |integration| cartes.find { meme_donnee[it].include?(integration.integree_id) } }
   end
 
   def fenetre_des_integrations(carte) = "integrations-#{carte ? dom_id(carte) : 'rattachees-a-aucune-solution'}"
