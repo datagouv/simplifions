@@ -100,6 +100,7 @@ class Demarche < ApplicationRecord
   def couverture_du_groupe(recommandations, solution) = recommandations.map { it.couverture(solution.id) }.transpose.map(&:sum)
 
   def integrees_par(solution) = recommandations_publiees.flat_map { it.integrees.fetch(solution.id, []) }.to_set
+  def chemins_de(solution) = recommandations_publiees.map { it.chemins.fetch(solution.id, {}) }.reduce({}) { |chemins, autres| autres.merge(chemins) }
 
   def couverture(solution)
     integrees = integrees_par(solution)
@@ -123,7 +124,7 @@ class Demarche < ApplicationRecord
     elements.group_by { |element| cartes.find { fournies[it].include?(yield(element)) } }
   end
 
-  def integrations_autorisees = Integration.where(integree_id: recommandations.select(:solution_id))
+  def integrations_autorisees = Integration.where.not(type_integration: 'redistribue').where(integree_id: Integration.meme_donnee(recommandations.pluck(:solution_id)))
   def integrations_proposees = integrations_autorisees.or(Integration.where(id: integration_ids))
 
   private

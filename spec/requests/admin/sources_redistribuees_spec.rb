@@ -25,6 +25,23 @@ RSpec.describe 'Sources redistribuées par une API' do
     expect(onglets(si_caf)).to include('API qui la redistribuent (1)')
   end
 
+  it 'propose de cocher l’intégration d’une source sous la carte de l’API qui la redistribue, sur la fiche de la démarche' do
+    Integration.create!(integratrice: quotient_familial, integree: si_caf, type_integration: 'redistribue')
+    api_particulier = Solution.create!(nom: 'API Particulier', categorie: 'brique_logicielle', organisations: [Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')])
+    Integration.create!(integratrice: api_particulier, integree: quotient_familial, type_integration: 'expose')
+    demarche = Demarche.create!(nom: 'Tarification sociale')
+    carte = Recommandation.create!(demarche:, solution: api_particulier, niveau: :niveau_2)
+    Recommandation.create!(demarche:, solution: quotient_familial, niveau: :niveau_1)
+    cdap = Solution.create!(nom: 'CDAP', categorie: 'site_de_consultation')
+    Integration.create!(integratrice: cdap, integree: si_caf, type_integration: 'consomme', statut: '✅ en production')
+
+    get "/admin/demarches/#{demarche.id}/edit"
+
+    fenetre = page.at_css("dialog#fenetre-integrations-#{ActionView::RecordIdentifier.dom_id(carte)}")
+    expect(fenetre.css('label').map { it.text.squish }).to include(a_string_starting_with('CDAP (Portail de consultation) → SI CAF'))
+    expect(page.at_css('dialog#fenetre-integrations-rattachees-a-aucune-solution')).to be_nil
+  end
+
   it 'ne propose pas de publier un système d’information source, et refuse sa publication' do
     expect(fiche(si_caf).css('button').map { it.text.squish }).not_to include('Publier')
 

@@ -43,6 +43,20 @@ class Integration < ApplicationRecord
     vues
   end
 
+  def self.redistributions = redistribue.parues.pluck(:integratrice_id, :integree_id)
+
+  def self.feuilles(solution_id, redistributions, vues = Set.new)
+    sources = redistributions.filter_map { |api, source| source if api == solution_id }
+    return Set[solution_id] if sources.empty? || !vues.add?(solution_id)
+
+    sources.map { feuilles(it, redistributions, vues) }.reduce(:|)
+  end
+
+  def self.meme_donnee(solution_ids, redistributions = self.redistributions)
+    cherchees = solution_ids.map { feuilles(it, redistributions) }.reduce(Set.new, :|)
+    (solution_ids | redistributions.flatten).select { feuilles(it, redistributions).intersect?(cherchees) }
+  end
+
   def self.ids_des_porteuses = where.not(brouillon: nil).select(Arel.sql("(brouillon->>'porteuse_id')::bigint"))
 
   attribute :retiree, :boolean, default: false
@@ -140,8 +154,8 @@ class Integration < ApplicationRecord
 
   def abandonner_avec_la_porteuse! = ajoutee_au_brouillon? ? destroy! : abandonner_brouillon!
 
-  def demarches_autorisees = Demarche.where(id: Recommandation.where(solution_id: integree_id).select(:demarche_id))
-  def autorisee_pour?(demarche) = Recommandation.exists?(demarche:, solution_id: integree_id)
+  def demarches_autorisees = Demarche.where(id: Recommandation.where(solution_id: Integration.meme_donnee([integree_id])).select(:demarche_id))
+  def autorisee_pour?(demarche) = !redistribue? && Integration.meme_donnee(Recommandation.where(demarche:).pluck(:solution_id)).include?(integree_id)
   def demarches_proposees = demarches_autorisees.or(Demarche.where(id: demarche_ids))
 
   protected

@@ -1,4 +1,6 @@
-<% cible = recommandation&.solution %>
+<% cible = recommandation&.solution
+   chemins = recommandation ? recommandation.chemins.fetch(solution.id, {}).values : []
+   via = chemins.flat_map(&:via).uniq if chemins.any? && chemins.none?(&:direct?) %>
 <div class="solution-integratrice-card">
   <div class="solution-integratrice-card__header">
     <p class="solution-integratrice-card__title fr-text--lg fr-text--bold"><%= link_to_if solution.page_publique?, solution.nom, solution_path(solution.slug),
@@ -14,7 +16,9 @@
       <% if couverture %>
         <% jeu_de_donnees = cible.categorie_base_de_donnees? %>
         <%= render 'demarches/compteur', couverture: %>
-        <% if couverture == [1, 1] %>
+        <% if via %>
+          <span class="fr-text--xs">Via <%= noms_des_chemins(via, prefixe: "#{modale_id}-tuile") %></span>
+        <% elsif couverture == [1, 1] %>
           <span class="fr-text--xs"><%= jeu_de_donnees ? 'Jeu de données intégré' : 'API intégrée' %></span>
         <% else %>
           <span class="fr-text--xs"><%= jeu_de_donnees ? 'jeux de données' : 'API' %> « <%= cible.nom %> »</span>
