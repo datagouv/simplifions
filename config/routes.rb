@@ -18,7 +18,7 @@ Rails.application.routes.draw do
       get :apercu_datagouv, on: :collection
     end
     resources :integrations, :organisations, except: :show
-    resources :integrations, :recommandations, only: [] do
+    resources :integrations, :recommandations, :vocabulaires, only: [] do
       patch :position, on: :member
     end
     resources :types_acteurs, :vocabulaires

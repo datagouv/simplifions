@@ -11,7 +11,7 @@
             <span class="fr-hint-text fr-text--regular"><%= aides[categorie] %></span>
           <% end %>
         </legend>
-        <%= f.collection_check_boxes :vocabulaire_ids, Vocabulaire.proposables.where(categorie:).order(:id), :id, :nom do |b| %>
+        <%= f.collection_check_boxes :vocabulaire_ids, Vocabulaire.proposables.where(categorie:).ranges, :id, :nom do |b| %>
           <div class="fr-fieldset__element <%= largeur %> fr-grid-row fr-grid-row--middle case-avec-aide">
             <div class="fr-checkbox-group">
               <%= b.check_box %>
