@@ -4,7 +4,7 @@ A solution's admin form offers its `Type de solution` as checkboxes on the vocab
 
 ## Sub-features
 
-- `saisie-solution-types` `Type de solution` as checkboxes on the `Type de solution` words, including one just added in `Vocabulaires`, saved as ticked.
+- `saisie-solution-types` `Type de solution` as checkboxes on the `Type de solution` words, including one just added in `Vocabulaires`, saved as ticked, each change shown in the solution's history.
 - `saisie-solution-image` `Légende de l’image` on one line, hint `L’image sera retirée à l’enregistrement.` under `Retirer l’image`.
 - `saisie-solution-liens` tabs `API/jeu de données intégrés`, `Solutions qui l’intègrent` and `Recommandée dans` list the linked rows, and the API lists the solution back.
 
@@ -22,7 +22,8 @@ Preconditions: logged in; the drive adds the word `Vérif verify-map <browser> t
 - **Other side.** The API's edit page: its `Solutions qui l’intègrent` rows equal its integrations by intégratrice name and include the drive's solution.
 - **New type.** `Vocabulaires` → `Ajouter`, `Nom` `Vérif verify-map <browser> type`, `Catégorie` `Type de solution`, `Enregistrer` → `« … » enregistré.`
 - **Types.** The labels under `Type de solution` equal the `Type de solution` words in creation order, the new word last; tick `Portail agent` and the new word, Tab from `Portail agent` lands on its `?` link (`Fiche de Portail agent (nouvel onglet)`), then on the next box, `Enregistrer` → database has both; untick `Portail agent`, save → database has the new word only.
-- **Proof.** `tmp/verify/admin-saisie-solution/`, including `etroit-320`.
+- **History.** `/admin/historique/solutions/<id>`: the newest version, `Modification par verif@simplifions.local`, has the row `Type de solution | Portail agent, <new word> | <new word>`.
+- **Proof.** `tmp/verify/admin-saisie-solution/`, including `etroit-320` and `historique-types`.
 
 ## Gotchas
 

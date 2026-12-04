@@ -102,6 +102,16 @@ def enregistrer_types(page, solution, etape, attendu)
   Verify.evidence(DOSSIER, page, etape, "base=#{types_en_base(solution)} cochees_page=#{types_coches(page)}")
 end
 
+def historique_des_types(page, solution, type)
+  page.visit("/admin/historique/solutions/#{solution.id}")
+  version = page.first('main section')
+  titre = version.find('h2').text
+  ligne = version.all('tbody tr').map { |rangee| rangee.all('th, td').map(&:text) }.find { it.first == 'Type de solution' }
+  raise "titre=#{titre} ligne=#{ligne}" unless titre.start_with?("Modification par #{Verify::ADMIN[:email]}") && ligne == ['Type de solution', "Portail agent, #{type}", type]
+
+  Verify.evidence(DOSSIER, page, 'historique-types', "titre=#{titre} ligne=#{ligne}")
+end
+
 def etroit(page, solution)
   page.current_window.resize_to(320, 1024)
   page.visit("/admin/solutions/#{solution.id}/edit")
@@ -128,6 +138,7 @@ Verify.drive(__FILE__) do |page|
     page.uncheck 'Portail agent', allow_label_click: true
     enregistrer_types(page, solution, 'decoche', [type])
   end
+  Verify.check('History') { historique_des_types(page, solution, type) }
   Verify.check('Proof') do
     etroit(page, solution)
     Verify.logout(page)
