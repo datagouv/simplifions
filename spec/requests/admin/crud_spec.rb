@@ -1154,7 +1154,7 @@ RSpec.describe 'Administration' do
 
       expect(flux.map { [it['action'], it['target']] }).to eq([
         %w[update message-integrations], %w[before integratrices_integration], %w[append formulaires-integrations], %w[replace integratrices_integration],
-        *onglets.map { ['update', it] }, %w[replace brouillon-de-la-fiche]
+        *onglets.map { ['update', it] }, %w[update onglet-sources], %w[update onglet-redistributrices], %w[replace brouillon-de-la-fiche]
       ])
       expect(choisi(flux[1].at_css('tr'), :integratrice_id)).to eq('Mes Aides')
       expect(flux[2].at_css('form')['action']).to eq("/admin/integrations/#{nouvelle.id}")
@@ -1239,7 +1239,8 @@ RSpec.describe 'Administration' do
     it 'met à jour les nombres des onglets de la solution après une suppression depuis l’un d’eux' do
       delete "/admin/integrations/#{integration.id}", params: { ligne: 1, liste: 'integratrices' }, as: :turbo_stream
 
-      expect(onglets_renvoyes).to eq('onglet-api-fournies' => 'API/jeu de données fournis (0)', 'onglet-api-integrees' => 'API/jeu de données intégrés (0)', 'onglet-solutions-integrees' => 'Solutions qu’elle intègre (0)', 'onglet-integratrices' => 'Solutions qui l’intègrent (0)')
+      expect(onglets_renvoyes).to eq('onglet-api-fournies' => 'API/jeu de données fournis (0)', 'onglet-api-integrees' => 'API/jeu de données intégrés (0)', 'onglet-solutions-integrees' => 'Solutions qu’elle intègre (0)', 'onglet-integratrices' => 'Solutions qui l’intègrent (0)',
+        'onglet-sources' => 'Sources redistribuées (0)', 'onglet-redistributrices' => 'API qui la redistribuent (0)')
     end
 
     it 'propose la suppression d’une ligne depuis son onglet' do
@@ -1615,7 +1616,7 @@ RSpec.describe 'Administration' do
         .to eq(['', 'Donnée utile (API ou jeu de données)', 'Solution recommandée'])
       get '/admin/solutions/new'
       expect(response.parsed_body.css('input[name=categorie] + label').map { it.children.first.text.strip })
-        .to eq(['Brique technique', 'API', 'Jeu de données', 'Portail de consultation', 'Logiciel métier'])
+        .to eq(['Brique technique', 'API', 'Jeu de données', 'Portail de consultation', 'Logiciel métier', 'Système d’information source'])
       get '/admin/vocabulaires/new'
       expect(response.parsed_body.css('#vocabulaire_categorie option').map(&:text))
         .to eq(['', 'Usager', 'Type de simplification', 'Catégorie de solution'])
@@ -2076,7 +2077,7 @@ RSpec.describe 'Administration' do
     end
 
     it 'propose les mots « Catégorie de solution » sous leur nom, à la première étape comme dans « Changer de catégorie »' do
-      noms = ['Brique technique', 'API', 'Jeu de données', 'Portail de consultation', 'Logiciel métier']
+      noms = ['Brique technique', 'API', 'Jeu de données', 'Portail de consultation', 'Logiciel métier', 'Système d’information source']
       get '/admin/solutions/new'
       expect(response.parsed_body.css('input[name=categorie] + label').map { it.children.first.text.strip }).to eq(noms)
 
@@ -3354,7 +3355,8 @@ RSpec.describe 'Administration' do
 
       get "/admin/solutions/#{api_qf.id}/edit"
       expect(onglets).to eq([['Fiche', 'button', 'true'], ['API/jeu de données fournis (0)', 'button', 'false'], ['API/jeu de données intégrés (0)', 'button', 'false'],
-                             ['Solutions qu’elle intègre (0)', 'button', 'false'], ['Solutions qui l’intègrent (2)', 'button', 'false'], ['Recommandée dans (1)', 'button', 'false'], ['Historique', 'button', 'false']])
+                             ['Solutions qu’elle intègre (0)', 'button', 'false'], ['Solutions qui l’intègrent (2)', 'button', 'false'],
+                             ['Sources redistribuées (0)', 'button', 'false'], ['API qui la redistribuent (0)', 'button', 'false'], ['Recommandée dans (1)', 'button', 'false'], ['Historique', 'button', 'false']])
       expect(panneau('Fiche').at_css('input[name="solution[nom]"]')).to be_present
       expect(lignes_par_titre('API/jeu de données fournis')).to eq('API/jeu de données fournis' => [[nil, nil]])
       expect(lignes_par_titre('API/jeu de données intégrés')).to eq('API/jeu de données intégrés' => [[nil, nil]])

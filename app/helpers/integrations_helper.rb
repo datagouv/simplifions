@@ -11,12 +11,17 @@ module IntegrationsHelper
   def titre_groupe_donnees(bouquet) = bouquet || t('public.autres_donnees_utiles')
 
   ONGLETS_D_INTEGRATIONS = { fournies: 'api-fournies', integrees: 'api-integrees', solutions_integrees: 'solutions-integrees',
-                             integratrices: 'integratrices' }.freeze
+                             integratrices: 'integratrices', sources: 'sources', redistributrices: 'redistributrices' }.freeze
 
   def libelles_des_onglets_d_integrations(solution)
-    solution.nombres_d_integrations.to_h do |liste, nombre|
+    solution.nombres_d_integrations.merge(nombres_de_redistributions(solution)).to_h do |liste, nombre|
       [ONGLETS_D_INTEGRATIONS.fetch(liste), "#{t("admin.integrations_de_la_solution.#{liste}")} (#{nombre})"]
     end
+  end
+
+  def nombres_de_redistributions(solution)
+    { sources: (Integration.de_la_fiche(solution, :sources).size if solution.redistributrice_possible?),
+      redistributrices: (Integration.de_la_fiche(solution, :redistributrices).size unless solution.fiche?) }.compact
   end
 
   def ligne_vide(liste, solution_id)

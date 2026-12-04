@@ -11,7 +11,7 @@ RSpec.describe Grist::Import do
     result
     expect(Demarche.count).to eq(2)
     expect(Solution.count).to eq(26)
-    expect(Vocabulaire.count).to eq(9 + 5)
+    expect(Vocabulaire.count).to eq(9 + 6)
     expect(TypeActeur.count).to eq(5)
     expect(Organisation.count).to eq(4)
     expect(Recommandation.count).to eq(12)
@@ -20,7 +20,7 @@ RSpec.describe Grist::Import do
 
   it 'keeps the « Catégorie de solution » words Grist does not know, without reporting them as deleted' do
     result
-    expect(Vocabulaire.where(grist_id: nil).pluck(:nature)).to contain_exactly('brique_logicielle', 'api', 'base_de_donnees', 'site_de_consultation', 'logiciel_metier_cle_en_main')
+    expect(Vocabulaire.where(grist_id: nil).pluck(:nature)).to contain_exactly('brique_logicielle', 'api', 'base_de_donnees', 'site_de_consultation', 'logiciel_metier_cle_en_main', 'systeme_source')
     expect(result.report[:notes].grep(/\AVocabulaire :/)).to be_empty
   end
 

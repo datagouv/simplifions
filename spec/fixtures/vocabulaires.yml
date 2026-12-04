@@ -32,3 +32,10 @@ jeu_de_donnees:
   slug: jeu-de-donnees
   categorie: solution
   nature: base_de_donnees
+
+systeme_source:
+  id: 6
+  nom: Système d’information source
+  slug: systeme-d-information-source
+  categorie: solution
+  nature: systeme_source
