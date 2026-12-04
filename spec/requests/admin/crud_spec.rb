@@ -2470,6 +2470,21 @@ RSpec.describe 'Administration' do
       expect(Vocabulaire.categorie_usager.ranges).to eq([second, premier])
     end
 
+    it 'se rangent au clavier par le champ Position de leur fiche, sauf les catégories de solution' do
+      premier, second, troisieme = %w[Particuliers Entreprises Associations].map { Vocabulaire.create!(nom: it, slug: it.downcase, categorie: 'usager') }
+
+      get "/admin/vocabulaires/#{troisieme.id}/edit"
+      champ = response.parsed_body.at_css('input[name="vocabulaire[position]"]')
+      expect([champ['value'], champ['min'], champ['max']]).to eq(%w[3 1 3])
+
+      patch "/admin/vocabulaires/#{troisieme.id}", params: { vocabulaire: { nom: 'Associations', position: '1' } }
+      expect(response).to redirect_to("/admin/vocabulaires/#{troisieme.id}")
+      expect(Vocabulaire.categorie_usager.ranges).to eq([troisieme, premier, second])
+
+      get "/admin/vocabulaires/#{vocabulaires(:api).id}/edit"
+      expect(response.parsed_body.at_css('input[name="vocabulaire[position]"]')).to be_nil
+    end
+
     it 'ne rangent pas les catégories de solution, dont l’ordre est fixe' do
       avant = Vocabulaire.categorie_solution.ranges.to_a
       patch "/admin/vocabulaires/#{vocabulaires(:api).id}/position", params: { position: 1 }

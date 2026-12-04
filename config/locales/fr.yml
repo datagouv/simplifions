@@ -74,6 +74,7 @@ fr:
         description: "Ce que cela inclut"
       vocabulaire:
         categorie: "Catégorie"
+        position: "Position"
       recommandation:
         demarche: "Démarche"
         demarche_id: "Démarche"
@@ -111,6 +112,8 @@ fr:
         expose: "Fournie"
         consomme: "Intégrée"
     hints:
+      vocabulaire:
+        position: "1 = en tête de sa catégorie, dans les cases de l’admin comme sur le site. Se range aussi en glissant le mot sur la page Vocabulaires."
       demarche:
         titre_seo: "Titre affiché par les moteurs de recherche et au partage d’un lien. Vide : « Démarche - <nom> »."
         slug: "Laissé vide, il est tiré du nom à l’enregistrement. Ne plus le changer une fois la page publiée. Minuscules sans accent, chiffres et tirets, ex. : cantine-scolaire"

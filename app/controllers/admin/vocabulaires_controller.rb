@@ -23,7 +23,7 @@ class Admin::VocabulairesController < Admin::BaseController
   end
 
   def update
-    if @vocabulaire.update(vocabulaire_params)
+    if @vocabulaire.update(vocabulaire_params) && @vocabulaire.placer_en(params.dig(:vocabulaire, :position))
       redirige_vers_la_fiche(@vocabulaire)
     else
       render :edit, status: :unprocessable_content
