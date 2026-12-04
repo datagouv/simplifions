@@ -31,7 +31,19 @@ def fournisseuses_en_base(solution)
   Integration.fournisseuses_des_api_integrees_par(solution).par_libelle_admin_de(:integratrice).map { it.integratrice.libelle_admin }
 end
 
-def types_coches(page) = page.evaluate_script(%q([...document.querySelectorAll('input[name="solution[types_solution][]"]:checked')].map((c) => c.value)))
+def cases_des_types(page) = page.find('legend', text: 'Type de solution').find(:xpath, '..')
+
+def types_coches(page) = cases_des_types(page).all('input:checked', visible: :all).map { it.find(:xpath, '..').find('label', visible: :all)[:textContent].strip }
+
+def ajouter_un_type(page, nom)
+  page.visit('/admin/vocabulaires/new')
+  page.fill_in 'Nom', with: nom
+  page.fill_in 'Slug', with: nom.parameterize
+  page.select 'Type de solution', from: 'Catégorie'
+  page.click_button 'Enregistrer'
+  page.assert_text "« #{nom} » enregistré."
+  Verify.evidence(DOSSIER, page, 'nouveau-type', "base=#{Vocabulaire.categorie_type_solution.find_by!(nom:).slice(:nom, :categorie)}")
+end
 
 def types_en_base(solution) = ActiveRecord::Base.uncached { Solution.find(solution.id).types_solution }
 
@@ -70,24 +82,28 @@ def autre_cote(page, api, solution)
   Verify.evidence(DOSSIER, page, 'api-liee', "url=#{page.current_path} integratrices_page=#{integratrices.size} base=#{base.size} inclut_verif=true")
 end
 
-def neuf_types(page, solution)
+def libelles_des_types(page, solution)
   page.visit("/admin/solutions/#{solution.id}/edit")
-  libelles = page.all('#solution_types_solution .fr-label', visible: :all).map { |label| label[:textContent].strip }
-  raise "cases #{libelles}" unless libelles == Solution::TYPES_SOLUTION
+  libelles = cases_des_types(page).all('.fr-label', visible: :all).map { |label| label[:textContent].strip }
+  attendus = Vocabulaire.categorie_type_solution.order(:id).pluck(:nom)
+  raise "cases #{libelles} attendu #{attendus}" unless libelles == attendus
 
   libelles
 end
 
-def cocher_deux_types(page, libelles)
+def cocher_deux_types(page, libelles, nouveau)
   page.check 'Portail agent', allow_label_click: true
-  page.check "Hub d'échange", allow_label_click: true
-  page.find('#solution_types_solution input[value="Portail agent"]', visible: :all).execute_script('this.focus()')
+  page.check nouveau, allow_label_click: true
+  page.find_field('Portail agent', visible: :all).execute_script('this.focus()')
   page.send_keys(:tab)
-  focus = page.evaluate_script('document.activeElement.value')
+  aide = page.evaluate_script('document.activeElement.textContent').strip
+  page.send_keys(:tab)
+  focus = page.evaluate_script('document.activeElement.labels?.[0]?.textContent')&.strip
   suivant = libelles[libelles.index('Portail agent') + 1]
-  raise "Tab après Portail agent sur #{focus.inspect}, attendu #{suivant}" unless focus == suivant
+  raise "Tab après Portail agent sur #{aide.inspect} puis #{focus.inspect}, attendu sa fiche puis #{suivant}" unless
+    aide == 'Fiche de Portail agent (nouvel onglet)' && focus == suivant
 
-  Verify.evidence(DOSSIER, page, 'cases-cochees', "cases=#{libelles.size} cochees=#{types_coches(page)} tab_apres_portail_agent=#{focus}")
+  Verify.evidence(DOSSIER, page, 'cases-cochees', "cases=#{libelles.size} cochees=#{types_coches(page)} tab_apres_portail_agent=#{aide}|#{focus}")
 end
 
 def enregistrer_types(page, solution, etape, attendu)
@@ -107,6 +123,7 @@ end
 
 Verify.drive(__FILE__) do |page|
   nom = "Vérif verify-map #{Verify.browser}"
+  type = "#{nom} type"
   api = Solution.visibles.categorie_api.where(id: Integration.expose.parues.select(:integree_id)).joins(:integrations_comme_integree).distinct.order(:id).first
   demarche = Demarche.visibles.order(:id).first
   solution = creer_solution(nom, api, demarche)
@@ -116,11 +133,15 @@ Verify.drive(__FILE__) do |page|
                             'Recommandée dans' => [demarche.nom] })
   end
   Verify.check('Other side') { autre_cote(page, api, solution) }
+  Verify.check('New type') { ajouter_un_type(page, type) }
   Verify.check('Types') do
-    cocher_deux_types(page, neuf_types(page, solution))
-    enregistrer_types(page, solution, 'enregistre', ['Portail agent', "Hub d'échange"])
+    libelles = libelles_des_types(page, solution)
+    raise "nouveau mot pas en dernier : #{libelles}" unless libelles.last == type
+
+    cocher_deux_types(page, libelles, type)
+    enregistrer_types(page, solution, 'enregistre', ['Portail agent', type])
     page.uncheck 'Portail agent', allow_label_click: true
-    enregistrer_types(page, solution, 'decoche', ["Hub d'échange"])
+    enregistrer_types(page, solution, 'decoche', [type])
   end
   Verify.check('Proof') do
     etroit(page, solution)
@@ -128,4 +149,5 @@ Verify.drive(__FILE__) do |page|
   end
 ensure
   Solution.where(nom:).destroy_all
+  Vocabulaire.where(nom: type).destroy_all
 end

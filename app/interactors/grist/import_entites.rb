@@ -74,7 +74,7 @@ class Grist::ImportEntites < Grist::ImportStep
     each_record('Solutions') do |gid, fields|
       solution = synchronise(Solution, gid, solution_attributes(gid, fields)) || next
       solution.organisation_ids = ids('Operateurs', fields['Operateur'], gid)
-      solution.vocabulaire_ids = vocabulaire_ids(fields, gid)
+      solution.vocabulaire_ids = vocabulaire_ids(fields, gid) + solution.vocabulaires.categorie_type_solution.ids
       solution.type_acteur_ids = ids('Fournisseurs_de_services', fields['A_destination_de'], gid)
     end
   end
@@ -85,7 +85,6 @@ class Grist::ImportEntites < Grist::ImportStep
       permet: fields['Cette_solution_permet'], ne_permet_pas: fields['Cette_solution_ne_permet_pas'],
       legende_image: fields['Legende_de_l_image'], url_demande_acces: fields['URL_demande_d_acces'],
       uid_datagouv: fields['UID_datagouv'], categorie: categorie_solution(gid, fields['Categorie_de_solution']),
-      types_solution: types_solution(gid, fields['Type_de_solution']),
       visible: fields['Visible_sur_simplifions'] == true, modifie_le: time_at(fields['Modifie_le'])
     }
   end
@@ -100,13 +99,6 @@ class Grist::ImportEntites < Grist::ImportStep
         visible: fields['Visible_sur_simplifions'] == true, modifie_le: time_at(fields['Modifie_le'])
       })
     end
-  end
-
-  def types_solution(gid, valeurs)
-    types = list(valeurs)
-    ecartes = types - Solution::TYPES_SOLUTION
-    note("#{gid} — types de solution hors liste, écartés : #{ecartes.join(', ')}") if ecartes.any?
-    types - ecartes
   end
 
   def categorie_solution(gid, reflist)

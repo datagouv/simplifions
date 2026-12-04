@@ -18,5 +18,5 @@ class Grist::PruneDisparus < Grist::ImportStep
     note("#{model.name} : #{disparus.size} ligne(s) absente(s) du run (disparues ou en quarantaine) supprimée(s)")
   end
 
-  def purgeables(model) = model == Vocabulaire ? Vocabulaire.where(nature: nil) : model.all
+  def purgeables(model) = model == Vocabulaire ? Vocabulaire.where(nature: nil).where.not(categorie: 'type_solution') : model.all
 end

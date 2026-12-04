@@ -104,6 +104,7 @@ fr:
         usager: "Usager"
         type_simplification: "Type de simplification"
         solution: "Catégorie de solution"
+        type_solution: "Type de solution"
       recommandation/niveau:
         niveau_1: "Donnée utile (API ou jeu de données)"
         niveau_2: "Solution recommandée"
@@ -189,6 +190,9 @@ fr:
       recommandation_refusee: "La recommandation « %{libelle} » ne peut pas être publiée : %{erreurs}"
       categorie_de_solution: "« %{nom} » est une catégorie de solution : il se renomme mais ne se supprime pas."
       categorie_de_solution_fixe: "reste « Catégorie de solution » : ce mot est la catégorie de solutions"
+      type_api: "« %{nom} » repère les solutions de type API : il se renomme mais ne se supprime pas."
+      slug_du_type_api: "reste « api » : ce mot repère les solutions de type API"
+      categorie_du_type_api: "reste « Type de solution » : ce mot repère les solutions de type API"
       integration_refusee: "L’intégration « %{libelle} » ne peut pas être publiée : %{erreurs}"
       en_attente_ailleurs: "L’intégration attend dans le brouillon de « %{nom} » : elle se modifie depuis cette fiche"
   views:

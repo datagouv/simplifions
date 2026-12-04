@@ -94,7 +94,7 @@ class Recommandation < ApplicationRecord
   end
 
   def moyens_acces
-    solutions_integratrices.order(:nom)
+    solutions_integratrices.includes(:vocabulaires).order(:nom)
       .sort_by.with_index { |solution, rang_par_nom| [-integrees.fetch(solution.id, []).size, rang_par_nom] }
       .group_by(&:categorie)
   end

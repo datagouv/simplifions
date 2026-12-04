@@ -49,7 +49,7 @@ def modifier(page, ctx)
   Verify.evidence(DOSSIER, page, 'modifiee', "message=#{page.find('#message-recommandations').text} focus=#{focus} ordre_en_base=#{base['ordre']} brouillon=#{base['brouillon']['ordre']}")
 end
 
-def libelles_proposables = Solution.where(categorie: %w[api base_de_donnees]).or(Solution.where("'API' = ANY(types_solution)")).map { it.libelle_admin.squish }
+def libelles_proposables = Solution.where(categorie: %w[api base_de_donnees]).or(Solution.where(id: Vocabulaire.categorie_type_solution.find_by!(slug: 'api').solution_ids)).map { it.libelle_admin.squish }
 def options(dialog) = dialog.all('select[name="recommandation[solution_id]"] option').map(&:text).compact_blank
 
 def choix(page, ctx)
