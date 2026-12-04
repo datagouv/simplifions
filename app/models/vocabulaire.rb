@@ -39,6 +39,8 @@ class Vocabulaire < ApplicationRecord
   def rangees = Vocabulaire.where(categorie:).ranges.to_a
   def ranger_a(rang) = (update!(ordre: rang) unless ordre == rang)
   def deplacer_a(position) = rangeable? ? super : refuser_le_rangement
+  def position = (rang if persisted? && rangeable?)
+  def placer_en(position) = position.blank? || position.to_i == rang || deplacer_a(position.to_i)
 
   scope :proposables, -> { where(nature: [nil, *natures.keys - Solution::HORS_FICHES]) }
   def self.choix_des_natures = in_order_of(:nature, natures.keys).pluck(:nom, :nature)

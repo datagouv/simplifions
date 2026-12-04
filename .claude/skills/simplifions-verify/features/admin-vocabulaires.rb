@@ -39,15 +39,20 @@ def usagers_en_base = ActiveRecord::Base.uncached { Vocabulaire.categorie_usager
 def usagers_affiches(page) = page.all('#lignes-usager tr td:first-child a').map(&:text)
 
 def ranger_au_clavier(page, nom)
-  page.visit('/admin/vocabulaires')
   avant = usagers_en_base
-  page.find_button("Monter #{nom}").send_keys(:enter)
-  page.assert_selector '#message-vocabulaires .fr-valid-text', text: "« #{nom} » déplacé en position #{avant.size - 1}."
-  focus = page.evaluate_script('document.activeElement.title')
+  page.visit('/admin/vocabulaires')
+  page.find_link("Modifier #{nom}").send_keys(:enter)
+  page.fill_in 'Position', with: avant.size - 1
+  page.click_button 'Enregistrer'
+  page.assert_text "« #{nom} » enregistré."
   attendu = avant.dup.tap { it[-2], it[-1] = it[-1], it[-2] }
-  raise "focus=#{focus} base=#{usagers_en_base}" unless focus.end_with?(nom) && usagers_en_base == attendu && usagers_affiches(page) == attendu
+  raise "base=#{usagers_en_base}" unless usagers_en_base == attendu
 
-  Verify.evidence(DOSSIER, page, 'range-clavier', "focus=#{focus} ordre=#{usagers_en_base}")
+  page.visit('/admin/vocabulaires')
+  raise "liste=#{usagers_affiches(page)}" unless usagers_affiches(page) == attendu
+  raise 'flèches encore présentes' if page.has_css?('button[name=sens]', wait: 0)
+
+  Verify.evidence(DOSSIER, page, 'range-clavier', "ordre=#{usagers_en_base}")
 end
 
 def ranger_en_glissant(page, nom)

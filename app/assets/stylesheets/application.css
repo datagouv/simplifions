@@ -172,6 +172,22 @@ main > .fr-container-xl--fluid {
   cursor: grab;
 }
 
+.tableau-vocabulaires table {
+  table-layout: fixed;
+}
+
+.tableau-vocabulaires th:nth-child(1) {
+  width: 45%;
+}
+
+.tableau-vocabulaires th:nth-child(2) {
+  width: 35%;
+}
+
+.tableau-vocabulaires td:last-child {
+  text-align: right;
+}
+
 #lignes-fournies tr:first-child [value="monter"],
 #lignes-fournies tr:nth-last-child(2) [value="descendre"] {
   display: none;
