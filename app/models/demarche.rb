@@ -124,7 +124,11 @@ class Demarche < ApplicationRecord
     elements.group_by { |element| cartes.find { fournies[it].include?(yield(element)) } }
   end
 
-  def integrations_autorisees = Integration.where.not(type_integration: 'redistribue').where(integree_id: Integration.meme_donnee(recommandations.pluck(:solution_id)))
+  def integrations_autorisees
+    briques = integrations.where(integratrice: Solution.categorie_brique_logicielle).select(:integratrice_id)
+    Integration.where.not(type_integration: 'redistribue').where(integree_id: Integration.meme_donnee(recommandations.pluck(:solution_id))).or(Integration.where(integree_id: briques))
+  end
+
   def integrations_proposees = integrations_autorisees.or(Integration.where(id: integration_ids))
 
   private

@@ -49,7 +49,7 @@
                     <% integree = integrees_par_la_solution.include?(donnee.id)
                        chemin = chemins_de_la_solution[donnee.id]
                        statut = if chemin && !chemin.direct? then ' : obtenue' elsif integree then ' : intégrée' else ' : non intégrée' end %>
-                    <% apis_utilisees = chemin ? chemin.via.reject(&:categorie_systeme_source?) : []
+                    <% apis_utilisees = chemin ? chemin.via.select(&:redistributrice_possible?) : []
                        volet = [donnee, *apis_utilisees].any? { description_de_donnee?(it) }
                        ligne = capture do %>
                       <span aria-hidden="true" class="fr-icon--sm <%= integree ? 'fr-icon-checkbox-circle-fill icon-green' : 'fr-icon-close-line' %>"></span>
