@@ -62,7 +62,7 @@ Index for `simplifions-verify`. One file per user-facing feature; each holds the
 - [admin-fournisseurs-de-services.md](admin-fournisseurs-de-services.md) — fournisseurs de services (types d'acteurs): read page first, regroupements ticked from the public filters, memo hints.
 - [admin-homonymes.md](admin-homonymes.md) — two solutions with the same name show as `<nom> (<catégorie>)` in every admin select, checkbox list and list column.
 - [admin-pages-liees.md](admin-pages-liees.md) — admin text areas as tall as their content, `Voir la page publique`, `Voir la fiche` and `?` links to the linked rows, opened in a new tab.
-- [admin-saisie-solution.md](admin-saisie-solution.md) — a solution's types as checkboxes on a fixed list, one-line légende, image removal announced, linked démarches and intégrations shown with links.
+- [admin-saisie-solution.md](admin-saisie-solution.md) — a solution's types as checkboxes on the `Type de solution` words, one-line légende, image removal announced, linked démarches and intégrations shown with links.
 - [admin-colonne-actions.md](admin-colonne-actions.md) — the sticky `État et actions` column of admin forms: save from anywhere, publish or hide, Enter keeps the state, mobile layout.
 - [admin-historique.md](admin-historique.md) — a fiche's history page, linked from its column: author (admin, Import Grist, data.gouv), each changed field before → after.
 - [admin-pleine-largeur.md](admin-pleine-largeur.md) — after login, admin pages, header and footer as wide as the window from 1248 px, the previewed page and the public site at the public width, the fiche's side panel still sticky.

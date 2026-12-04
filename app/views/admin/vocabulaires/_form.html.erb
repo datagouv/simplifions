@@ -3,7 +3,7 @@
   <%= f.dsfr_text_field :nom %>
   <%= f.dsfr_text_field :slug %>
   <%= f.dsfr_select :categorie, options_traduites(Vocabulaire, :categorie) %>
-  <% if vocabulaire.proposable? %>
+  <% if vocabulaire.proposable? && !vocabulaire.categorie_type_solution? %>
     <%= render "admin/cases_filtrables", f: f, attribut: :demarche_ids, collection: Demarche.order(:nom), libelle: :nom, legende: "Démarches" %>
   <% end %>
   <% unless vocabulaire.categorie_solution? %>

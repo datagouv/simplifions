@@ -1,13 +1,12 @@
 # Saisie guidée d'une solution, éléments liés
 
-A solution's admin form offers its `Type de solution` as checkboxes on the fixed list `Solution::TYPES_SOLUTION` (9 values, a value outside it is refused), the `Légende de l’image` as a one-line text field, and the hint `L’image sera retirée à l’enregistrement.` under `Retirer l’image`. Its `API fournies`, `API intégrées` and `Solutions qui l’intègrent` tabs list its integrations as editable rows (see [admin-integrations-en-ligne.md](admin-integrations-en-ligne.md)); its `Recommandée dans` tab lists the démarches that recommend it.
+A solution's admin form offers its `Type de solution` as checkboxes on the vocabulary words of catégorie `Type de solution` (a word added in `Vocabulaires` shows up there), the `Légende de l’image` as a one-line text field, and the hint `L’image sera retirée à l’enregistrement.` under `Retirer l’image`. Its `API/jeu de données fournis`, `API/jeu de données intégrés` and `Solutions qui l’intègrent` tabs list its integrations as editable rows (see [admin-integrations-en-ligne.md](admin-integrations-en-ligne.md)); its `Recommandée dans` tab lists the démarches that recommend it.
 
 ## Sub-features
 
-- `saisie-solution-types` `Type de solution` as checkboxes on the 9 fixed values, saved as ticked.
-- `saisie-solution-type-refuse` a type outside the list is refused (spec only).
+- `saisie-solution-types` `Type de solution` as checkboxes on the `Type de solution` words, including one just added in `Vocabulaires`, saved as ticked.
 - `saisie-solution-image` `Légende de l’image` on one line, hint `L’image sera retirée à l’enregistrement.` under `Retirer l’image`.
-- `saisie-solution-liens` tabs `API intégrées`, `Solutions qui l’intègrent` and `Recommandée dans` list the linked rows, and the API lists the solution back.
+- `saisie-solution-liens` tabs `API/jeu de données intégrés`, `Solutions qui l’intègrent` and `Recommandée dans` list the linked rows, and the API lists the solution back.
 
 ## How to get to it (user POV)
 
@@ -17,11 +16,12 @@ A solution's admin form offers its `Type de solution` as checkboxes on the fixed
 
 Drive: `features/admin-saisie-solution.rb` (SKILL.md § Drive).
 
-Preconditions: logged in; the drive works on a solution it creates (`Vérif verify-map <browser>`, Brique technique, image + légende, first public organisation so it can be recommended) linked to the first visible API that has integratrices (consomme) and recommended by the first visible démarche; deleted in `ensure` with its links.
+Preconditions: logged in; the drive adds the word `Vérif verify-map <browser> type` (catégorie `Type de solution`) and works on a solution it creates (`Vérif verify-map <browser>`, Brique technique, image + légende, first public organisation so it can be recommended) linked to the first visible API that has integratrices (consomme) and recommended by the first visible démarche; both deleted in `ensure` with their links.
 
-- **Fiche.** Légende is `input[type=text]`; the retirer hint is shown; the `API intégrées` and `Recommandée dans` tabs list the API and the démarche.
+- **Fiche.** Légende is `input[type=text]`; the retirer hint is shown; the `API/jeu de données intégrés` and `Recommandée dans` tabs list the API and the démarche.
 - **Other side.** The API's edit page: its `Solutions qui l’intègrent` rows equal its integrations by intégratrice name and include the drive's solution.
-- **Types.** The 9 labels in order; tick `Portail agent` and `Hub d'échange`, Tab from `Portail agent` lands on the next box, `Enregistrer` → database has both; untick one, save → database has the other only.
+- **New type.** `Vocabulaires` → `Ajouter`, `Nom` `Vérif verify-map <browser> type`, `Catégorie` `Type de solution`, `Enregistrer` → `« … » enregistré.`
+- **Types.** The labels under `Type de solution` equal the `Type de solution` words in creation order, the new word last; tick `Portail agent` and the new word, Tab from `Portail agent` lands on its `?` link (`Fiche de Portail agent (nouvel onglet)`), then on the next box, `Enregistrer` → database has both; untick `Portail agent`, save → database has the new word only.
 - **Proof.** `tmp/verify/admin-saisie-solution/`, including `etroit-320`.
 
 ## Gotchas

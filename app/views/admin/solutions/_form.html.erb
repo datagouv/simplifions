@@ -55,20 +55,7 @@
         <%= render "admin/vocabulaires", f:, categories: %w[usager], legende: nil, legendes: { "usager" => "Pour simplifier les démarches de :" }, id: nil, largeur: "fr-col-12" %>
       </div>
     </div>
-    <fieldset class="fr-fieldset" id="<%= f.field_id(:types_solution) %>">
-      <legend class="fr-fieldset__legend">
-        <%= Solution.human_attribute_name(:types_solution) %>
-        <span class="fr-hint-text fr-text--regular"><%= t("activerecord.hints.solution.types_solution") %></span>
-      </legend>
-      <%= f.collection_check_boxes :types_solution, Solution::TYPES_SOLUTION, :itself, :itself do |b| %>
-        <div class="fr-fieldset__element fr-col-12 fr-col-md-4">
-          <div class="fr-checkbox-group">
-            <%= b.check_box %>
-            <%= b.label(class: "fr-label") %>
-          </div>
-        </div>
-      <% end %>
-    </fieldset>
+    <%= render "admin/vocabulaires", f:, categories: %w[type_solution], legende: nil, aides: { "type_solution" => t("activerecord.hints.solution.types_solution") }, id: nil %>
     <%= render "admin/vocabulaires", f:, categories: %w[type_simplification], legende: nil, id: nil %>
     <%= f.dsfr_text_area :permet, **champ_de_la_categorie(f, :permet) %>
     <%= f.dsfr_text_area :ne_permet_pas, **champ_de_la_categorie(f, :ne_permet_pas) %>
