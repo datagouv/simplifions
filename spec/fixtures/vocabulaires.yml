@@ -32,3 +32,27 @@ jeu_de_donnees:
   slug: jeu-de-donnees
   categorie: solution
   nature: base_de_donnees
+
+type_api:
+  id: 6
+  nom: API
+  slug: api
+  categorie: type_solution
+
+type_portail_agent:
+  id: 7
+  nom: Portail agent
+  slug: portail-agent
+  categorie: type_solution
+
+type_profil_acheteur:
+  id: 8
+  nom: Profil acheteur
+  slug: profil-acheteur
+  categorie: type_solution
+
+type_formulaire_en_ligne:
+  id: 9
+  nom: Formulaire en ligne
+  slug: formulaire-en-ligne
+  categorie: type_solution

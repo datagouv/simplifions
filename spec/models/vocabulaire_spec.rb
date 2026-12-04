@@ -19,6 +19,22 @@ RSpec.describe Vocabulaire do
     end
   end
 
+  describe 'type de solution « API »' do
+    let(:type_api) { vocabulaires(:type_api) }
+
+    it 'se renomme mais garde son slug et sa catégorie, dont dépendent les recommandations et les statistiques' do
+      expect(type_api.update(nom: 'Interface API')).to be(true)
+      expect(type_api.update(slug: 'interface-api', categorie: 'usager')).to be(false)
+      expect(type_api.errors.full_messages).to eq(['Slug reste « api » : ce mot repère les solutions de type API',
+                                                   'Catégorie reste « Type de solution » : ce mot repère les solutions de type API'])
+    end
+
+    it 'ne se supprime pas' do
+      expect(type_api.destroy).to be(false)
+      expect(type_api.errors.full_messages).to eq(['« API » repère les solutions de type API : il se renomme mais ne se supprime pas.'])
+    end
+  end
+
   describe '#libelle' do
     it 'affiche les libellés du site actuel pour les types de simplification, le nom sinon' do
       expect(described_class.new(nom: '💠💠 DLNUF', slug: 'dlnuf').libelle).to eq('Dites-le nous une fois')

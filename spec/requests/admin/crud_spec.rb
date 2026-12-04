@@ -487,7 +487,8 @@ RSpec.describe 'Administration' do
 
       get nouvelle_fiche('solutions')
       expect(groupes_de_vocabulaires('#formulaire-fiche')).to eq(
-        'Pour simplifier les démarches de :' => [particuliers.id], 'Type de simplification' => [proactivite.id, acces.id]
+        'Pour simplifier les démarches de :' => [particuliers.id], 'Type de solution' => vocabulaires(:type_api, :type_portail_agent, :type_profil_acheteur, :type_formulaire_en_ligne).map(&:id),
+        'Type de simplification' => [proactivite.id, acces.id]
       )
 
       get '/admin/demarches/new'
@@ -498,7 +499,7 @@ RSpec.describe 'Administration' do
 
     def groupes_de_vocabulaires(conteneur)
       response.parsed_body.at_css(conteneur).css('fieldset:has(input[name$="[vocabulaire_ids][]"])').to_h do |groupe|
-        [groupe.at_css('legend').text.strip, groupe.css('input[type=checkbox]').map { |case_a_cocher| case_a_cocher['value'].to_i }]
+        [groupe.at_css('legend').children.first.text.strip, groupe.css('input[type=checkbox]').map { |case_a_cocher| case_a_cocher['value'].to_i }]
       end
     end
 
@@ -730,7 +731,10 @@ RSpec.describe 'Administration' do
       categories = vocabulaires(:brique_technique, :logiciel_metier, :portail_de_consultation)
         .map { ["Fiche de #{it.nom} (nouvel onglet)", "/admin/vocabulaires/#{it.id}", '_blank', false] }
 
-      { "/admin/demarches/#{demarche.id}/edit" => attendus + categories, nouvelle_fiche('solutions') => attendus }.each do |chemin, liens|
+      types = vocabulaires(:type_api, :type_portail_agent, :type_profil_acheteur, :type_formulaire_en_ligne)
+        .map { ["Fiche de #{it.nom} (nouvel onglet)", "/admin/vocabulaires/#{it.id}", '_blank', false] }
+
+      { "/admin/demarches/#{demarche.id}/edit" => attendus + categories, nouvelle_fiche('solutions') => attendus + types }.each do |chemin, liens|
         get chemin
         expect(liens_vers_le_referentiel).to match_array(liens)
       end
@@ -860,8 +864,8 @@ RSpec.describe 'Administration' do
     it 'ne propose à recommander que des API, des jeux de données et des solutions de type API' do
       Solution.create!(nom: 'API QF', categorie: 'api')
       Solution.create!(nom: 'Base Sirene', categorie: 'base_de_donnees')
-      Solution.create!(nom: 'Bouquet API Entreprise', categorie: 'brique_logicielle', types_solution: ['Portail agent', 'API'])
-      Solution.create!(nom: 'Brique Formulaire', categorie: 'brique_logicielle', types_solution: ['Formulaire en ligne'])
+      Solution.create!(nom: 'Bouquet API Entreprise', categorie: 'brique_logicielle', vocabulaires: [vocabulaires(:type_portail_agent), vocabulaires(:type_api)])
+      Solution.create!(nom: 'Brique Formulaire', categorie: 'brique_logicielle', vocabulaires: [vocabulaires(:type_formulaire_en_ligne)])
       Solution.create!(nom: 'Logiciel Aides', categorie: 'logiciel_metier_cle_en_main')
       fiche
 
@@ -1618,7 +1622,7 @@ RSpec.describe 'Administration' do
         .to eq(['Brique technique', 'API', 'Jeu de données', 'Portail de consultation', 'Logiciel métier'])
       get '/admin/vocabulaires/new'
       expect(response.parsed_body.css('#vocabulaire_categorie option').map(&:text))
-        .to eq(['', 'Usager', 'Type de simplification', 'Catégorie de solution'])
+        .to eq(['', 'Usager', 'Type de simplification', 'Catégorie de solution', 'Type de solution'])
       get "/admin/integrations/#{integration.id}/edit"
       expect(response.parsed_body.at_css('#integration_type_integration option[selected]').text).to eq('Intégrée')
     end
@@ -1635,7 +1639,8 @@ RSpec.describe 'Administration' do
         end
       end
       get nouvelle_fiche('solutions')
-      expect(response.parsed_body.at_css('#solution_types_solution legend .fr-hint-text')).to be_present
+      type = response.parsed_body.css('legend').find { it.text.include?('Type de solution') }
+      expect(type.at_css('.fr-hint-text').text.strip).to eq('Affichés sous le nom de la solution')
     end
 
     it 'annonce les champs obligatoires et laisse le serveur signaler ceux qui manquent' do
@@ -1782,7 +1787,8 @@ RSpec.describe 'Administration' do
 
     it 'rend vide le slug laissé vide quand l’enregistrement est refusé' do
       sign_in admin
-      post '/admin/solutions', params: { solution: { nom: 'Bouquet', slug: '', types_solution: ['Inconnu'] } }
+      Solution.create!(nom: 'Autre bouquet', uid_datagouv: 'deja-pris')
+      post '/admin/solutions', params: { solution: { nom: 'Bouquet', slug: '', uid_datagouv: 'deja-pris' } }
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body.at_css('[name="solution[slug]"]')['value']).to be_blank
@@ -2195,32 +2201,16 @@ RSpec.describe 'Administration' do
   describe 'type de solution' do
     before { sign_in admin }
 
-    def cases_cochees(solution)
+    it 'propose en cases les mots de vocabulaire « Type de solution », y compris un mot ajouté, et enregistre ceux cochés' do
+      jeu = Vocabulaire.create!(nom: 'Jeu de données', slug: 'jeu-de-donnees-type', categorie: 'type_solution')
+      solution = Solution.create!(nom: 'Acheteza', vocabulaires: [vocabulaires(:type_portail_agent)])
+
       get "/admin/solutions/#{solution.id}/edit"
-      response.parsed_body.css('input[type=checkbox][name="solution[types_solution][]"][checked]').pluck('value')
-    end
+      type = response.parsed_body.css('fieldset').find { it.at_css('> legend')&.text&.include?('Type de solution') }
+      expect(type.css('.fr-label').map { it.text.strip }).to eq(['API', 'Portail agent', 'Profil acheteur', 'Formulaire en ligne', 'Jeu de données'])
 
-    it 'propose les types de la liste fixe en cases à cocher et enregistre ceux cochés' do
-      get nouvelle_fiche('solutions')
-      expect(response.parsed_body.css('input[type=checkbox][name="solution[types_solution][]"]').pluck('value'))
-        .to eq(Solution::TYPES_SOLUTION)
-
-      solution = Solution.create!(nom: 'Acheteza', types_solution: ['Portail agent'])
-      patch "/admin/solutions/#{solution.id}", params: { solution: { types_solution: ['', 'Profil acheteur', "Hub d'échange"] } }
-      expect(solution.reload.types_solution).to eq(['Profil acheteur', "Hub d'échange"])
-      expect(cases_cochees(solution)).to eq(['Profil acheteur', "Hub d'échange"])
-
-      patch "/admin/solutions/#{solution.id}", params: { solution: { types_solution: [''] } }
-      expect(solution.reload.types_solution).to eq([])
-    end
-
-    it 'refuse un type hors liste et le signale' do
-      solution = Solution.create!(nom: 'Acheteza')
-      patch "/admin/solutions/#{solution.id}", params: { solution: { types_solution: ['Logiciel'] } }
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body.at_css('.fr-alert--error a[href="#solution_types_solution"]').text)
-        .to eq('Type de solution doit être choisi dans la liste')
-      expect(response.parsed_body.at_css('fieldset#solution_types_solution')).to be_present
+      patch "/admin/solutions/#{solution.id}", params: { solution: { vocabulaire_ids: ['', jeu.id.to_s, vocabulaires(:type_api).id.to_s] } }
+      expect(solution.reload.types_solution).to eq(['API', 'Jeu de données'])
     end
   end
 

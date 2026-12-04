@@ -11,7 +11,7 @@ RSpec.describe Grist::Import do
     result
     expect(Demarche.count).to eq(2)
     expect(Solution.count).to eq(26)
-    expect(Vocabulaire.count).to eq(9 + 5)
+    expect(Vocabulaire.count).to eq(9 + 5 + 4)
     expect(TypeActeur.count).to eq(5)
     expect(Organisation.count).to eq(4)
     expect(Recommandation.count).to eq(12)
@@ -20,8 +20,15 @@ RSpec.describe Grist::Import do
 
   it 'keeps the « Catégorie de solution » words Grist does not know, without reporting them as deleted' do
     result
-    expect(Vocabulaire.where(grist_id: nil).pluck(:nature)).to contain_exactly('brique_logicielle', 'api', 'base_de_donnees', 'site_de_consultation', 'logiciel_metier_cle_en_main')
+    expect(Vocabulaire.categorie_solution.where(grist_id: nil).pluck(:nature)).to contain_exactly('brique_logicielle', 'api', 'base_de_donnees', 'site_de_consultation', 'logiciel_metier_cle_en_main')
     expect(result.report[:notes].grep(/\AVocabulaire :/)).to be_empty
+  end
+
+  it 'keeps the « Type de solution » words and their links to solutions, unknown to Grist' do
+    acheteza = Solution.create!(nom: 'Acheteza', grist_id: 'Solutions:32', vocabulaires: [vocabulaires(:type_profil_acheteur)])
+    result
+    expect(acheteza.reload.types_solution).to eq(['Profil acheteur'])
+    expect(Vocabulaire.categorie_type_solution.count).to eq(4)
   end
 
   it 'imports demarches with their vocabularies, keywords and snapshot slug' do
@@ -102,16 +109,7 @@ RSpec.describe Grist::Import do
     expect(api_qf).to have_attributes(categorie: 'api', france_connectee: true, slug: nil)
 
     expect(Solution.find_by!(grist_id: 'APIs_et_datasets:45').categorie).to eq('base_de_donnees')
-    expect(Solution.find_by!(grist_id: 'Solutions:32'))
-      .to have_attributes(categorie: 'logiciel_metier_cle_en_main', types_solution: ['Profil acheteur', 'Portail agent'])
-    expect(bouquet.types_solution).to eq([])
-  end
-
-  it 'écarte avec une note les types de solution hors de la liste fixe et importe la solution' do
-    stub_grist_champ('Solutions', 32, 'Type_de_solution', ['L', 'Profil acheteur', 'Logiciel', 'Inconnu'])
-
-    expect(result.report[:notes]).to include('Solutions:32 — types de solution hors liste, écartés : Logiciel, Inconnu')
-    expect(Solution.find_by!(grist_id: 'Solutions:32').types_solution).to eq(['Profil acheteur'])
+    expect(Solution.find_by!(grist_id: 'Solutions:32').categorie).to eq('logiciel_metier_cle_en_main')
   end
 
   it 'note les slugs d’un fournisseur de services absents des filtres du site, écartés' do

@@ -35,8 +35,8 @@ end
 
 def ouvrir_l_onglet(page, ctx)
   page.visit("/admin/solutions/#{ctx[:solution].id}/edit")
-  Verify.onglet(page, 'API fournies')
-  page.assert_selector '#onglet-api-fournies-panneau h2', text: 'API fournies'
+  Verify.onglet(page, 'API/jeu de données fournis')
+  page.assert_selector '#onglet-api-fournies-panneau h2', text: 'API/jeu de données fournis'
 end
 
 def onglet_dans_l_ordre(page, ctx)
@@ -45,7 +45,7 @@ def onglet_dans_l_ordre(page, ctx)
   raise "tableau #{lignes.first(5)} au lieu de #{ctx[:ids].first(5)}" unless lignes == ctx[:ids]
 
   titre = page.find('[role=tab][aria-selected=true]').text
-  raise "onglet #{titre}" unless titre == "API fournies (#{ctx[:ids].size})"
+  raise "onglet #{titre}" unless titre == "API/jeu de données fournis (#{ctx[:ids].size})"
   raise 'poignée manquante' unless page.all('#lignes-fournies [data-poignee]', visible: :all).size == ctx[:ids].size
 
   Verify.evidence(DOSSIER, page, 'onglet', "onglet=#{titre} lignes=#{lignes.size} premieres=#{lignes.first(3)} base=#{ctx[:ids].first(3)}")
@@ -132,7 +132,7 @@ def lecture_seule(page, ctx)
 
   page.click_link "Ranger les API fournies de #{ctx[:solution].libelle_admin}"
   page.assert_current_path(/\A\/admin\/solutions\/#{ctx[:solution].id}\/edit\?.*onglet=api-fournies/, url: false)
-  page.assert_selector '[role=tab][aria-selected=true]', text: /\AAPI fournies/
+  page.assert_selector '[role=tab][aria-selected=true]', text: /\AAPI\/jeu de données fournis/
   Verify.evidence(DOSSIER, page, 'lecture-seule', "ordre_affiche=2 url=#{page.current_path}")
 end
 

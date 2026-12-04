@@ -2,6 +2,7 @@ require 'net/http'
 
 class Solution < ApplicationRecord
   include Brouillonnable
+  include MotsHistorises
   include IntegrationsBrouillonnables
 
   has_paper_trail ignore: %i[modifie_le brouillon]
@@ -29,10 +30,6 @@ class Solution < ApplicationRecord
   has_one_attached :image
   TYPES_IMAGE = %w[image/png image/jpeg image/webp].freeze
   validate -> { errors.add(:image, :type_image) if attachment_changes['image'] && image.attached? && TYPES_IMAGE.exclude?(image.content_type) }
-
-  TYPES_SOLUTION = ['Portail usagers', 'Portail agent', 'Profil acheteur', 'API', 'Formulaire en ligne', 'Base de tiers',
-                    "Service d'authentification", "Hub d'échange", 'Annuaire en ligne'].freeze
-  validates :types_solution, inclusion: { in: TYPES_SOLUTION }
 
   DATAGOUV = %i[datagouv_titre datagouv_organisation datagouv_logo datagouv_organisation_badges datagouv_acces
                 datagouv_acces_acteurs_publics].freeze
@@ -67,6 +64,8 @@ class Solution < ApplicationRecord
   scope :franceconnectees, -> { visibles.categorie_api.where(france_connectee: true).sur_datagouv.includes(:organisations).order(:id) }
   def chapo = description_courte.to_s.lines.first&.strip
   def usagers = vocabulaires.select(&:categorie_usager?).map(&:nom)
+  def types_solution = vocabulaires.select(&:categorie_type_solution?).sort_by(&:id).map(&:nom)
+  def type_api? = vocabulaires.any? { it.categorie_type_solution? && it.slug == 'api' }
   def acteurs = types_acteurs.map(&:nom).sort
 
   scope :recherche, ->(q) { chaque_mot_dans("unaccent(concat_ws(' ', nom, description_courte)) ILIKE unaccent(:motif)", q) }
@@ -113,7 +112,7 @@ class Solution < ApplicationRecord
 
   scope :de_la_categorie, ->(categorie) { categories.key?(categorie) || categorie == 'sans_categorie' ? where(categorie: categories[categorie]) : all }
   scope :par_libelle_admin, -> { order(:nom, :categorie) }
-  scope :recommandables, ->(deja) { where(categorie: HORS_FICHES).or(where("'API' = ANY(types_solution)")).or(where(id: deja)) }
+  scope :recommandables, ->(deja) { where(categorie: HORS_FICHES).or(where(id: Vocabulaire.categorie_type_solution.where(slug: 'api').joins(:solutions).select('solutions.id'))).or(where(id: deja)) }
   def self.choix_admin = par_libelle_admin.map { [it.libelle_admin, it.id] }
   def libelle_admin = categorie ? "#{nom} (#{Vocabulaire.nom_de(categorie)})" : nom
 
@@ -188,10 +187,6 @@ class Solution < ApplicationRecord
 
   def ordre_des_demarches = @ordre_des_demarches ||= demarche_ids_recommandantes + demarche_ids_integres
   def demarches_simplifiables = Demarche.visibles.where(id: ordre_des_demarches).includes(:vocabulaires, :types_acteurs).sort_by { ordre_des_demarches.index(it.id) }
-
-  def types_solution=(valeur)
-    super(Array(valeur).compact_blank)
-  end
 
   private
 
