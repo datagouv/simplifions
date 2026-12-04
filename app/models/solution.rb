@@ -36,7 +36,7 @@ class Solution < ApplicationRecord
   before_save -> { assign_attributes(datagouv_vides) }, if: -> { uid_datagouv_changed? && uid_datagouv_was.present? }
 
   has_and_belongs_to_many :organisations, -> { order(:id) }
-  has_and_belongs_to_many :vocabulaires
+  has_and_belongs_to_many :vocabulaires, -> { ranges }
   has_and_belongs_to_many :types_acteurs, class_name: 'TypeActeur'
   has_many :recommandations, dependent: :destroy
   has_many :demarches_recommandantes, -> { distinct }, through: :recommandations, source: :demarche
@@ -64,7 +64,7 @@ class Solution < ApplicationRecord
   scope :franceconnectees, -> { visibles.categorie_api.where(france_connectee: true).sur_datagouv.includes(:organisations).order(:id) }
   def chapo = description_courte.to_s.lines.first&.strip
   def usagers = vocabulaires.select(&:categorie_usager?).map(&:nom)
-  def types_solution = vocabulaires.select(&:categorie_type_solution?).sort_by(&:id).map(&:nom)
+  def types_solution = vocabulaires.select(&:categorie_type_solution?).map(&:nom)
   def type_api? = vocabulaires.any? { it.categorie_type_solution? && it.slug == 'api' }
   def acteurs = types_acteurs.map(&:nom).sort
 

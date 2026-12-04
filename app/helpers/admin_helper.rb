@@ -112,4 +112,9 @@ module AdminHelper
     en_brouillon = demarche.brouillon['vocabulaire_ids'].compact_blank.map(&:to_i)
     champs + Vocabulaire.where(id: (demarche.vocabulaire_ids.to_set ^ en_brouillon).to_a).map { it.categorie_usager? ? 'publics' : 'vocabulaires' }
   end
+
+  def utilisations_du_vocabulaire(vocabulaire)
+    nombres = [t('admin.vocabulaires.demarches', count: vocabulaire.demarches.size), t('admin.vocabulaires.solutions', count: vocabulaire.nombre_de_solutions)]
+    nombres.compact_blank.join(' · ').presence || t('admin.vocabulaires.aucune_utilisation')
+  end
 end

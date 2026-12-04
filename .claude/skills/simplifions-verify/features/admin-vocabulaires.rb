@@ -3,10 +3,11 @@ require_relative '../harness'
 DOSSIER = 'admin-vocabulaires'.freeze
 
 def ajouter(page, nom, slug)
-  page.click_link 'Ajouter'
+  page.click_link 'Ajouter un usager'
+  raise "catégorie préremplie : #{page.find_field('Catégorie').value}" unless page.find_field('Catégorie').value == 'usager'
+
   page.fill_in 'Nom', with: nom
   page.fill_in 'Slug', with: slug
-  page.select 'Usager', from: 'Catégorie'
   page.click_button 'Enregistrer'
   page.assert_text "« #{nom} » enregistré."
   Vocabulaire.find_by!(nom:).tap do |ligne|
@@ -31,6 +32,41 @@ def renommer(page, ancien, nouveau)
   page.click_button 'Enregistrer'
   page.assert_text "« #{nouveau} » enregistré."
   page.assert_selector 'h1', text: nouveau unless nouveau == ancien
+end
+
+def usagers_en_base = ActiveRecord::Base.uncached { Vocabulaire.categorie_usager.ranges.pluck(:nom) }
+
+def usagers_affiches(page) = page.all('#lignes-usager tr td:first-child a').map(&:text)
+
+def ranger_au_clavier(page, nom)
+  page.visit('/admin/vocabulaires')
+  avant = usagers_en_base
+  page.find_button("Monter #{nom}").send_keys(:enter)
+  page.assert_selector '#message-vocabulaires .fr-valid-text', text: "« #{nom} » déplacé en position #{avant.size - 1}."
+  focus = page.evaluate_script('document.activeElement.title')
+  attendu = avant.dup.tap { it[-2], it[-1] = it[-1], it[-2] }
+  raise "focus=#{focus} base=#{usagers_en_base}" unless focus.end_with?(nom) && usagers_en_base == attendu && usagers_affiches(page) == attendu
+
+  Verify.evidence(DOSSIER, page, 'range-clavier', "focus=#{focus} ordre=#{usagers_en_base}")
+end
+
+def ranger_en_glissant(page, nom)
+  page.visit('/admin/vocabulaires')
+  methode = Verify.glisser(page, '#message-vocabulaires .fr-valid-text', "« #{nom} » déplacé en position 1.") do
+    page.visit('/admin/vocabulaires')
+    [page.find('#lignes-usager tr', text: nom).find('[data-poignee]'), page.first('#lignes-usager tr').find('[data-poignee]')]
+  end
+  raise "base=#{usagers_en_base}" unless usagers_en_base.first == nom
+
+  page.visit('/')
+  public = page.all('select[name="target-users"] option').map(&:text).compact_blank
+  raise "filtre public #{public}" unless public.index(nom) < public.index(usagers_en_base.second)
+
+  page.visit('/admin/vocabulaires')
+  categorie_fixe = page.all('section:has(#categorie-solution) [data-poignee]').size
+  raise "catégorie de solution rangeable (#{categorie_fixe})" unless categorie_fixe.zero?
+
+  Verify.evidence(DOSSIER, page, 'range-glisser', "methode=#{methode} ordre=#{usagers_en_base} filtre_accueil=#{public}")
 end
 
 def supprimer(page, nom)
@@ -103,6 +139,11 @@ Verify.drive(__FILE__) do |page|
     renommer(page, nom, "#{nom} modifié")
     Verify.evidence(DOSSIER, page, 'modifie', "url=#{page.current_path} nom_en_base=#{ActiveRecord::Base.uncached { ligne.reload.nom }} onglet=#{page.title}")
     renommer(page, "#{nom} modifié", nom)
+  end
+
+  Verify.check('Rank') do
+    ranger_au_clavier(page, nom)
+    ranger_en_glissant(page, nom)
   end
 
   Verify.check('Delete') { supprimer(page, nom) }

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -349,6 +349,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
     t.string "slug", null: false
     t.datetime "updated_at", null: false
     t.string "nature"
+    t.integer "ordre"
     t.index ["grist_id"], name: "index_vocabulaires_on_grist_id", unique: true
     t.index ["nature"], name: "index_vocabulaires_on_nature", unique: true
   end
