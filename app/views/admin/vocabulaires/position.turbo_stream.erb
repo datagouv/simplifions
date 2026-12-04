@@ -1,0 +1,14 @@
+<%= turbo_stream.update "message-vocabulaires" do %>
+  <% if @deplace %>
+    <p class="fr-valid-text fr-mb-2w"><%= t("admin.vocabulaires.deplace", nom: @vocabulaire.nom, position: @vocabulaire.rang) %></p>
+  <% else %>
+    <p class="fr-error-text fr-mb-2w"><%= t("admin.vocabulaires.non_deplace", erreurs: @vocabulaire.errors.full_messages.to_sentence) %></p>
+  <% end %>
+<% end %>
+<% if @deplace %>
+  <%= turbo_stream.update "lignes-#{@vocabulaire.categorie}" do %>
+    <% Vocabulaire.where(categorie: @vocabulaire.categorie).includes(:demarches, :solutions).ranges.each do |ligne| %>
+      <%= render "ligne", ligne:, rangeable: true %>
+    <% end %>
+  <% end %>
+<% end %>

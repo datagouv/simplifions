@@ -13,7 +13,7 @@ class Demarche < ApplicationRecord
   after_validation :oublier_le_slug_tire_si_refus
 
   has_many :recommandations, dependent: :destroy
-  has_and_belongs_to_many :vocabulaires
+  has_and_belongs_to_many :vocabulaires, -> { ranges }
   has_and_belongs_to_many :types_acteurs, class_name: 'TypeActeur'
   has_and_belongs_to_many :integrations, before_add: :ecarte_si_hors_regle
   validate { integrations_ecartees.each { errors.add(:base, :integration_hors_regle, libelle: it.libelle) } }

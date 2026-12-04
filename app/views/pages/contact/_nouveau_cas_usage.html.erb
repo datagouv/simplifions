@@ -4,7 +4,7 @@
 <%= render "pages/contact/ecrire", objet: "Proposition d'une nouvelle démarche", informations: [
       "Votre organisation et votre fonction",
       "La description de la démarche à simplifier",
-      ["Le public concerné", Vocabulaire.categorie_usager.order(:id).pluck(:nom)],
+      ["Le public concerné", Vocabulaire.categorie_usager.ranges.pluck(:nom)],
       ["Les types d'administrations concernées", TypeActeur.order(:id).pluck(:nom)],
       "Les API et jeux de données utiles (nom et URL sur Data.gouv.fr si possible)"
     ] %>
