@@ -6,7 +6,7 @@
 <% cartes = fiche.select(&:niveau_2?) %>
 <% donnees = donnees_par_carte(fiche) %>
 <% affichee = Demarche.find(demarche.id).appliquer_brouillon %>
-<% integrations = integrations_par_carte(affichee, cartes) %>
+<% integrations = affichee.integrations_par_carte(cartes) %>
 <% fenetres = [*cartes, nil].index_by { fenetre_des_donnees_utiles(it) } %>
 <% fenetre = params[:fenetre] if fenetres.key?(params[:fenetre]) %>
 <% source = fenetres[fenetre] %>

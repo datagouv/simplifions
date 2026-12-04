@@ -180,6 +180,7 @@ fr:
       solution_integree_elle_meme: "Une solution ne peut pas s’intégrer elle-même"
       pas_fournie: "Seule une API ou un jeu de données fourni se range"
       redistributrice_hors_categorie: "Seule une API ou un jeu de données redistribue une source"
+      redistribution_sans_statut: "Une source redistribuée n’a pas de statut"
       source_hors_categorie: "La source redistribuée est une API, un jeu de données ou un système d’information source"
       boucle_de_redistribution: "Boucle refusée : « %{source} » redistribue déjà « %{api} », directement ou non"
       systeme_source_publie: "Un système d’information source ne se publie pas : il sert seulement au calcul des données intégrées"

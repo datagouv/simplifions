@@ -82,6 +82,12 @@ RSpec.describe Integration do
 
       expect(redistribution(si_caf, quotient_familial).tap(&:validate).errors.full_messages).to eq(['Boucle refusée : « API Particulier · QF » redistribue déjà « SI CAF », directement ou non'])
     end
+
+    it 'refuse un statut, qu’on ne la prenne pas pour une intégration en production' do
+      redistribution = redistribution(quotient_familial, si_caf).tap { it.statut = Integration::STATUT_EN_PRODUCTION }
+
+      expect(redistribution.tap(&:validate).errors.full_messages).to eq(['Une source redistribuée n’a pas de statut'])
+    end
   end
 
   describe '#libelle' do

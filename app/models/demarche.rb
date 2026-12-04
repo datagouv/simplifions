@@ -110,10 +110,28 @@ class Demarche < ApplicationRecord
     elements.group_by { |element| cartes.find { fournies[it].include?(yield(element)) } }
   end
 
-  def integrations_autorisees = Integration.where.not(type_integration: 'redistribue').where(integree_id: Integration.meme_donnee(recommandations.pluck(:solution_id)))
+  def integrations_autorisees
+    briques = integrations.where(integratrice: Solution.categorie_brique_logicielle).select(:integratrice_id)
+    Integration.where.not(type_integration: 'redistribue').where(integree_id: Integration.meme_donnee(recommandations.pluck(:solution_id))).or(Integration.where(integree_id: briques))
+  end
+
   def integrations_proposees = integrations_autorisees.or(Integration.where(id: integration_ids))
 
+  def integrations_par_carte(cartes)
+    familles = cartes.index_with { Integration.meme_donnee(it.solution.fournies.map(&:id)) }
+    cochees = Integration.where(id: integration_ids).group_by(&:integratrice_id)
+    integrations_proposees.includes(:integree, integratrice: :organisations).order(:id)
+      .group_by { carte_de(it.integree_id, familles, cochees, Set.new) }
+  end
+
   private
+
+  def carte_de(solution_id, familles, cochees, vues)
+    carte = familles.find { |_carte, famille| famille.include?(solution_id) }&.first
+    return carte if carte || !vues.add?(solution_id)
+
+    cochees.fetch(solution_id, []).lazy.filter_map { carte_de(it.integree_id, familles, cochees, vues) }.first
+  end
 
   def cartes_telles_que_publiees
     utiles, cartes = recommandations_telles_que_publiees.partition(&:niveau_1?)

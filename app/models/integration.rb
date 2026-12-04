@@ -18,6 +18,7 @@ class Integration < ApplicationRecord
   validates :grist_id, uniqueness: true, allow_nil: true
   validates :type_integration, presence: true
   validates :statut, inclusion: { in: STATUTS }, allow_blank: true
+  validate { errors.add(:base, :redistribution_sans_statut) if redistribue? && statut.present? }
   validate { errors.add(:base, :solution_integree_elle_meme) if integratrice_id && integratrice_id == integree_id }
   validate { demarches_hors_regle.each { errors.add(:base, :demarche_hors_regle, nom: it.nom) } }
   validate :redistribution_entre_donnees, :redistribution_sans_boucle, if: :redistribue?
@@ -154,8 +155,20 @@ class Integration < ApplicationRecord
 
   def abandonner_avec_la_porteuse! = ajoutee_au_brouillon? ? destroy! : abandonner_brouillon!
 
-  def demarches_autorisees = Demarche.where(id: Recommandation.where(solution_id: Integration.meme_donnee([integree_id])).select(:demarche_id))
-  def autorisee_pour?(demarche) = !redistribue? && Integration.meme_donnee(Recommandation.where(demarche:).pluck(:solution_id)).include?(integree_id)
+  def demarches_autorisees
+    return Demarche.none if redistribue?
+
+    par_la_donnee = Demarche.where(id: Recommandation.where(solution_id: Integration.meme_donnee([integree_id])).select(:demarche_id))
+    return par_la_donnee unless integree&.categorie_brique_logicielle?
+
+    par_la_donnee.or(Demarche.where(id: Integration.where(integratrice: integree).joins(:demarches).select('demarches.id')))
+  end
+
+  def autorisee_pour?(demarche)
+    !redistribue? && (Integration.meme_donnee(Recommandation.where(demarche:).pluck(:solution_id)).include?(integree_id) || brique_de?(demarche))
+  end
+
+  def brique_de?(demarche) = integree&.categorie_brique_logicielle? && demarche.integrations.exists?(integratrice_id: integree_id)
   def demarches_proposees = demarches_autorisees.or(Demarche.where(id: demarche_ids))
 
   protected

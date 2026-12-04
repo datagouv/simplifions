@@ -42,6 +42,21 @@ RSpec.describe 'Sources redistribuées par une API' do
     expect(page.at_css('dialog#fenetre-integrations-rattachees-a-aucune-solution')).to be_nil
   end
 
+  it 'ne montre ni statut ni démarches sur la page d’une redistribution, et ne propose « Redistribuée » sur aucune autre' do
+    Recommandation.create!(demarche: Demarche.create!(nom: 'Tarification sociale'), solution: si_caf, niveau: :niveau_1)
+    redistribution = Integration.create!(integratrice: quotient_familial, integree: si_caf, type_integration: 'redistribue')
+    cdap = Solution.create!(nom: 'CDAP', categorie: 'site_de_consultation')
+    integration = Integration.create!(integratrice: cdap, integree: si_caf, type_integration: 'consomme')
+
+    get "/admin/integrations/#{redistribution.id}/edit"
+    expect(page.at_css('select[name="integration[statut]"]')).to be_nil
+    expect(page.at_css('input[name="integration[demarche_ids][]"]')).to be_nil
+
+    get "/admin/integrations/#{integration.id}/edit"
+    expect(page.css('select[name="integration[type_integration]"] option').map(&:text)).not_to include('Redistribuée')
+    expect(page.css('input[name="integration[demarche_ids][]"][type=checkbox]')).not_to be_empty
+  end
+
   it 'ne propose pas de publier un système d’information source, et refuse sa publication' do
     expect(fiche(si_caf).css('button').map { it.text.squish }).not_to include('Publier')
 

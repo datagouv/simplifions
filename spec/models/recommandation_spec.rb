@@ -141,7 +141,7 @@ RSpec.describe Recommandation do
   end
 
   describe '#couvertures' do
-    it 'compte par intégratrice les données utiles intégrées en production, toutes démarches confondues' do
+    it 'compte par intégratrice les données utiles intégrées en production et cochées pour la démarche' do
       cantine = Demarche.create!(nom: 'Cantine à 1€')
       autre_demarche = Demarche.create!(nom: 'Autre démarche')
       bouquet = Solution.create!(nom: 'Bouquet API Particulier', categorie: 'brique_logicielle', organisations: [Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')])
@@ -174,8 +174,8 @@ RSpec.describe Recommandation do
 
       reco = described_class.create!(demarche: cantine, solution: bouquet, niveau: :niveau_2)
 
-      expect(reco.couvertures).to eq(logiciel.id => [2, 2], portail.id => [1, 2], hors_utiles.id => [0, 2])
-      expect(reco.integrees).to match(logiciel.id => contain_exactly(api_qf.id, api_statut.id), portail.id => [api_qf.id])
+      expect(reco.couvertures).to eq(logiciel.id => [1, 2], portail.id => [1, 2], hors_utiles.id => [0, 2])
+      expect(reco.integrees).to match(logiciel.id => [api_qf.id], portail.id => [api_qf.id])
     end
 
     it 'est vide sans donnée utile attendue' do

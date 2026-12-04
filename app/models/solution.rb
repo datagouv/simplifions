@@ -180,12 +180,13 @@ class Solution < ApplicationRecord
   end
 
   def couvertures
-    paires_integrees.each_with_object({}) do |(integratrice_id, demarche, integree_id), couvertures|
-      y = y_par_demarche[demarche.id] || next
-      cellule = (couvertures[integratrice_id] ||= {})[demarche] ||= [0, y]
-      cellule[0] += 1 if paires_utiles.include?([demarche.id, integree_id])
+    listees = integratrices_visibles.ids
+    demarches_attendant_ses_donnees.each_with_object({}) do |demarche, couvertures|
+      Recommandation.new(demarche:, solution: self).couvertures.slice(*listees).each { |integratrice_id, couverture| (couvertures[integratrice_id] ||= {})[demarche] = couverture }
     end
   end
+
+  def demarches_attendant_ses_donnees = Demarche.visibles.where(id: Recommandation.niveau_1.parues.where(solution: fournies).select(:demarche_id)).order(:id)
 
   def demarche_ids_recommandantes = @demarche_ids_recommandantes ||= recommandations.visibles.order(:id).pluck(:demarche_id)
 
@@ -226,30 +227,12 @@ class Solution < ApplicationRecord
 
   def datagouv_vides = DATAGOUV.index_with(nil).merge(datagouv_organisation_badges: [])
 
-  def paires_utiles
-    @paires_utiles ||= Recommandation.niveau_1.parues.where(solution: fournies).pluck(:demarche_id, :solution_id).to_set
-  end
-
-  def y_par_demarche
-    @y_par_demarche ||= paires_utiles.map(&:first).tally
-  end
-
-  def paires_integrees
-    Integration.en_production.where(integree: fournies, integratrice: Solution.visibles)
-      .preload(:demarches).flat_map do |integration|
-        integration.demarches.select(&:visible?)
-          .map { |demarche| [integration.integratrice_id, demarche, integration.integree_id] }
-      end
-  end
-
   def demarche_ids_integres
-    integrees = integrations_comme_integratrice.en_production.joins(:demarches)
-      .pluck(Arel.sql('demarches.id'), :integree_id).to_set
-    Recommandation.visibles.preload(solution: :exposees)
-      .filter_map { |reco| reco.demarche_id if integre_pour?(reco, integrees) }
+    Recommandation.visibles.where(demarche_id: demarches_cochees_pour_elle_ou_ses_briques).order(:id).includes(:demarche, solution: :exposees)
+      .filter_map { |recommandation| recommandation.demarche_id if recommandation.integratrices.exists?(id) }
   end
 
-  def integre_pour?(reco, integrees)
-    reco.solution.fournies.any? { |donnee| integrees.include?([reco.demarche_id, donnee.id]) }
+  def demarches_cochees_pour_elle_ou_ses_briques
+    Integration.joins(:demarches).where(integratrice: [self, *consommees.categorie_brique_logicielle]).select('demarches.id')
   end
 end

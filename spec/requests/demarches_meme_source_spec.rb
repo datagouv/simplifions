@@ -45,6 +45,23 @@ RSpec.describe 'Cas d’usage : une même donnée obtenue par un autre chemin' d
       expect(ligne('API Entreprise', 'Annuaire des entreprises', 'Attestation fiscale')).to eq('Attestation fiscale : intégrée')
     end
 
+    it 'ne compte pas l’API Sirene de l’Insee quand son intégration n’est pas cochée pour la démarche' do
+      Integration.consomme.find_by!(integree: Solution.find_by!(nom: 'API Sirene (Insee)')).update!(demarches: [])
+
+      get demarche_path('marches-publics')
+
+      expect(carte('API Entreprise', 'Annuaire des entreprises').text(:all).squish).to include('1/2')
+    end
+
+    it 'donne sur la page du bouquet le score de la page de la démarche, à la solution qui intègre une de ses API' do
+      Solution.find_by!(nom: 'API Entreprise').update!(slug: 'api-entreprise', visible: true)
+
+      get solution_path('api-entreprise')
+
+      tuile = page.find('#solutions-integratices li', text: 'Annuaire des entreprises')
+      expect(tuile.find('.cas-usage-card', text: 'Marchés publics').text.squish).to include('2/2')
+    end
+
     it 'décrit dans le volet l’API recommandée, puis le chemin, puis l’API que la solution utilise vraiment' do
       volet = fenetre('API Entreprise', 'Annuaire des entreprises').find('li', text: 'API Entreprise · Sirene', visible: :all)
 
@@ -73,6 +90,22 @@ RSpec.describe 'Cas d’usage : une même donnée obtenue par un autre chemin' d
 
     it 's’affiche sous API Particulier, qu’il n’intègre pas, en disant qu’il passe par la source directement, partiellement' do
       expect(carte('API Particulier', 'CDAP').text(:all).squish).to include('Via la source directement (SI CAF)')
+    end
+
+    it 'montre la démarche sur la page du CDAP, avec le lien pour comparer les solutions' do
+      get solution_path('cdap')
+
+      cas_d_usage = page.find('#cas-usages-simplifiables').find(:xpath, '..')
+      expect(cas_d_usage).to have_text('Tarification sociale')
+      expect(cas_d_usage).to have_link('Comparer avec les autres solutions', href: '/demarches/tarification-sociale#solutions-integratrices')
+    end
+
+    it 'ne le liste pas sur la page d’API Particulier, dont il n’intègre aucune API' do
+      Solution.find_by!(nom: 'API Particulier').update!(slug: 'api-particulier', visible: true)
+
+      get solution_path('api-particulier')
+
+      expect(page).to have_no_css('#solutions-integratices', text: 'CDAP')
     end
 
     it 'montre le chemin sous la donnée volet fermé, et sous les informations de l’API recommandée volet ouvert' do
