@@ -143,7 +143,7 @@ RSpec.describe 'Liste à gauche de la fiche' do
       api_qf.update!(visible: true)
       get '/admin/solutions', params: { categorie_filtree: 'api' }
       expect(lignes).to eq(['API QF API Publiée', 'API Sirene API Masquée'])
-      expect(liste.css('select[name=categorie_filtree] option').map(&:text)).to eq(['Toutes', 'Brique technique', 'API', 'Jeu de données', 'Portail de consultation', 'Logiciel métier', 'Sans catégorie'])
+      expect(liste.css('select[name=categorie_filtree] option').map(&:text)).to eq(['Toutes', 'Brique technique', 'API', 'Jeu de données', 'Portail de consultation', 'Logiciel métier', 'Système d’information source', 'Sans catégorie'])
       expect(liste.at_css('select[name=categorie_filtree] option[selected]').text).to eq('API')
       expect(lignes_filtrees(categorie_filtree: 'api', etat: 'masquees', q: 'sirene')).to eq(['API Sirene API Masquée'])
       expect(lignes_filtrees(categorie_filtree: 'sans_categorie')).to eq(['API Bourses Masquée'])

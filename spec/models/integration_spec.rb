@@ -48,6 +48,42 @@ RSpec.describe Integration do
     expect(integration.errors.full_messages).to eq(['Une solution ne peut pas s’intégrer elle-même'])
   end
 
+  describe 'redistribution' do
+    let(:quotient_familial) { Solution.create!(nom: 'API Particulier · QF', categorie: 'api') }
+    let(:si_caf) { Solution.create!(nom: 'SI CAF', categorie: 'systeme_source') }
+
+    def redistribution(api, source) = described_class.new(integratrice: api, integree: source, type_integration: 'redistribue')
+
+    it 'laisse une API redistribuer plusieurs SI sources, comme le QF le SI CAF et le SI MSA' do
+      described_class.create!(integratrice: quotient_familial, integree: si_caf, type_integration: 'redistribue')
+      si_msa = Solution.create!(nom: 'SI MSA', categorie: 'systeme_source')
+
+      expect(redistribution(quotient_familial, si_msa)).to be_valid
+    end
+
+    it 'laisse une API redistribuer une autre API, comme l’endpoint Sirene de l’API Entreprise l’API Sirene de l’Insee' do
+      sirene_insee = Solution.create!(nom: 'API Sirene (Insee)', categorie: 'api')
+
+      expect(redistribution(api, sirene_insee)).to be_valid
+    end
+
+    it 'refuse qu’un logiciel redistribue, ou qu’une brique soit redistribuée' do
+      logiciel = Solution.create!(nom: 'CDAP', categorie: 'site_de_consultation')
+      brique = Solution.create!(nom: 'Pass marché', categorie: 'brique_logicielle')
+
+      expect(redistribution(logiciel, si_caf).tap(&:validate).errors.full_messages).to eq(['Seule une API ou un jeu de données redistribue une source'])
+      expect(redistribution(quotient_familial, brique).tap(&:validate).errors.full_messages).to eq(['La source redistribuée est une API, un jeu de données ou un système d’information source'])
+    end
+
+    it 'refuse une boucle, qui ferait tourner le calcul sans fin' do
+      described_class.create!(integratrice: quotient_familial, integree: api, type_integration: 'redistribue')
+      described_class.create!(integratrice: api, integree: si_caf, type_integration: 'redistribue')
+      si_caf.update!(categorie: 'api')
+
+      expect(redistribution(si_caf, quotient_familial).tap(&:validate).errors.full_messages).to eq(['Boucle refusée : « API Particulier · QF » redistribue déjà « SI CAF », directement ou non'])
+    end
+  end
+
   describe '#libelle' do
     it 'nomme la paire et le sens de l’intégration' do
       integration = described_class.new(integratrice: Solution.new(nom: 'Bouquet'), integree: Solution.new(nom: 'API QF', categorie: 'api'), type_integration: 'consomme')
