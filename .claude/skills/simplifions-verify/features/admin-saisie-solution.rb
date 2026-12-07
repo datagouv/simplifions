@@ -3,7 +3,8 @@ require_relative '../harness'
 DOSSIER = 'admin-saisie-solution'.freeze
 IMAGE = 'app/assets/images/articles/api-franceconnectees-donnees-personnelles.png'.freeze
 
-PANNEAUX = { 'API fournies' => 'api-fournies', 'API intégrées' => 'api-integrees', 'Solutions qui l’intègrent' => 'integratrices' }.freeze
+PANNEAUX = { 'API/jeu de données fournis' => 'api-fournies', 'API/jeu de données intégrés' => 'api-integrees',
+             'Solutions qui l’intègrent' => 'integratrices' }.freeze
 
 def integrations_liees(page)
   PANNEAUX.to_h do |onglet, panneau|
@@ -13,10 +14,19 @@ def integrations_liees(page)
   end
 end
 
+def solutions_integrees(page)
+  Verify.onglet(page, 'Solutions qu’elle intègre')
+  page.find('#onglet-solutions-integrees-panneau').all('li').map { it.text.split(' — via ').first }
+end
+
 def elements_lies(page)
-  lies = integrations_liees(page)
+  lies = integrations_liees(page).merge('Solutions qu’elle intègre' => solutions_integrees(page))
   Verify.onglet(page, 'Recommandée dans')
   lies.merge('Recommandée dans' => page.find('#onglet-recommandee-dans-panneau').all('a').map(&:text)).reject { |_, liens| liens.empty? }
+end
+
+def fournisseuses_en_base(solution)
+  Integration.fournisseuses_des_api_integrees_par(solution).par_libelle_admin_de(:integratrice).map { it.integratrice.libelle_admin }
 end
 
 def types_coches(page) = page.evaluate_script(%q([...document.querySelectorAll('input[name="solution[types_solution][]"]:checked')].map((c) => c.value)))
@@ -95,11 +105,14 @@ end
 
 Verify.drive(__FILE__) do |page|
   nom = "Vérif verify-map #{Verify.browser}"
-  api = Solution.visibles.categorie_api.joins(:integrations_comme_integree).distinct.order(:id).first
+  api = Solution.visibles.categorie_api.where(id: Integration.expose.parues.select(:integree_id)).joins(:integrations_comme_integree).distinct.order(:id).first
   demarche = Demarche.visibles.order(:id).first
   solution = creer_solution(nom, api, demarche)
   Verify.login(page)
-  Verify.check('Fiche') { fiche(page, solution, { 'API intégrées' => [api.libelle_admin], 'Recommandée dans' => [demarche.nom] }) }
+  Verify.check('Fiche') do
+    fiche(page, solution, { 'API/jeu de données intégrés' => [api.libelle_admin], 'Solutions qu’elle intègre' => fournisseuses_en_base(solution),
+                            'Recommandée dans' => [demarche.nom] })
+  end
   Verify.check('Other side') { autre_cote(page, api, solution) }
   Verify.check('Types') do
     cocher_deux_types(page, neuf_types(page, solution))

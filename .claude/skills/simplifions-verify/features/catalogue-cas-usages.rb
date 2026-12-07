@@ -54,16 +54,20 @@ def fiche_fournisseuse(page)
   Verify.evidence('catalogue-cas-usages', page, 'fiche-solution-fournisseuse', "fiche=#{fournisseuse.slug} solution_fournissant")
 end
 
-def hauteur_des_types(page)
-  page.current_window.resize_to(390, 844)
+def vers_les_solutions(page)
   page.visit('/demarches')
-  hauteur = ->(element) { page.evaluate_script('arguments[0].getBoundingClientRect().height', element).round }
-  tri = hauteur.call(page.find_field('Trier par :'))
-  types = page.find(:xpath, "//p[normalize-space()='Type']/following-sibling::ul[1]").all('a').map(&hauteur)
-  Verify.evidence('catalogue-cas-usages', page, 'type-390', "trier_par=#{tri} types=#{types}")
-  raise "types #{types} != trier par #{tri}" unless types.size == 2 && types.all?(tri)
-ensure
-  page.current_window.resize_to(1280, 1024)
+  page.click_link 'Solutions référencées'
+  page.assert_selector 'h1', exact_text: 'Solutions'
+  page.visit('/demarches?q=march%C3%A9s+publics')
+  en_base = Solution.catalogue('q' => 'marchés publics').count
+  raise 'aucune solution ne répond à « marchés publics »' unless en_base.positive?
+
+  page.assert_text(/Votre recherche correspond aussi à #{en_base} solutions? référencées?\./)
+  page.click_link(en_base == 1 ? 'Voir la solution' : "Voir les #{en_base} solutions")
+  page.assert_current_path(%r{\A/solutions\?q=march}, url: false)
+  raise "annoncé #{en_base}, affiché #{compte(page)}" unless compte(page) == en_base
+
+  Verify.evidence('catalogue-cas-usages', page, 'autre-catalogue', "solutions_annoncees=#{en_base} affichees=#{compte(page)} url=#{page.current_url[/\?.*/]}")
 end
 
 def aucun_resultat_au_clavier(page)
@@ -217,7 +221,7 @@ Verify.drive(__FILE__) do |page|
     Verify.evidence('catalogue-cas-usages', page, 'tri', "url=#{page.current_url[/\?.*/]} bouton_trier=cache")
   end
 
-  Verify.check('Type height') { hauteur_des_types(page) }
+  Verify.check('Other catalogue') { vers_les_solutions(page) }
   Verify.check('No result') { aucun_resultat_au_clavier(page) }
   Verify.check('Articles') { filtres_des_articles(page) }
   Verify.check('Without JavaScript') do

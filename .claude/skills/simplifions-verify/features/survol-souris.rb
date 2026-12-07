@@ -38,10 +38,9 @@ end
 
 def elements_survoles(page)
   carte = survoler(page, page.find('h3 a', match: :first))
-  type = survoler(page, page.find(:link, text: /\ASolutions\s+\d+\z/))
   page.visit("/demarches/#{Demarche.visibles.order(:nom).first.slug}")
   bouton = survoler(page, page.find(:link, text: /Proposer une modification\s+- nouvelle fenêtre\z/))
-  { carte:, type:, bouton: }
+  { carte:, bouton: }
 end
 
 def appareil(page) = page.evaluate_script("matchMedia('(hover: hover) and (pointer: fine)').matches") ? 'souris' : 'tactile'

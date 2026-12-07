@@ -12,7 +12,7 @@ The seven admin forms name their fields with the Grist words (`Identifiant data.
 ## How to get to it (user POV)
 
 - `/admin/recommandations/<id>/edit`: select `Type de recommandation` with its hint.
-- `/admin/solutions/<id>/edit`: select `Catégorie de solution`, then field `Identifiant data.gouv`.
+- `/admin/solutions/<id>/edit`: `Catégorie de solution : <nom>` as text (button `Changer de catégorie`), then field `Identifiant data.gouv`.
 - `/admin/integrations/<id>/edit`: `API ou jeu de données`, then `Solution`, then `Type d’intégration`.
 - `/admin/demarches/<id>/edit`: `Icône du titre`, `Nom`… (the state is no longer a field: see admin-colonne-actions.md).
 

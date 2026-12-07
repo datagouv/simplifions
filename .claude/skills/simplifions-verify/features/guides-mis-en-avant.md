@@ -25,7 +25,7 @@ Preconditions:
 - Read-only.
 
 - **Home.** Visit `/`: the H2 `Nos guides pour simplifier vos démarches`, three card links in the order of the home guides, each to `/articles/<slug>` with the article's `h1`; `Voir tous les articles` opens `/articles`.
-- **Communes, cas d'usages.** `/demarches`, click the tag `Communes et groupements (N)` under `Démarches gérées par :`: the URL holds `fournisseurs-de-service=communes`, the sentence `Vous êtes une mairie ou une petite collectivité ?` shows, its list item follows as many result cards as `min(3, results on the page)`, its card links to `/articles/guide-base-petites-collectivites`.
+- **Communes, cas d'usages.** `/demarches`, click the tag `Communes et groupements (N)` under `Démarches gérées par :`: the URL holds `fournisseurs-de-service=communes`, the sentence `Vous êtes une mairie ou une petite collectivité ?` shows, its list item follows as many result cards as `min(3, results on the page)` (the box « Votre recherche correspond aussi à … » of [catalogue-cas-usages.md](catalogue-cas-usages.md) may sit between them and is not a result), its card links to `/articles/guide-base-petites-collectivites`.
 - **Communes, solutions.** Same on `/solutions`.
 - **Other filter.** Same with the tag `Départements (N)`: no `Vous êtes une mairie` sentence.
 - **Sharing.** `/articles/guide-base-petites-collectivites`: `meta[property="og:image"]` ends with the article's image file name; the `application/ld+json` script parses to `@type` `Article`, `headline` = the article's `h1`, `datePublished` and `dateModified` = its YAML `published_on` and `updated_on`.
