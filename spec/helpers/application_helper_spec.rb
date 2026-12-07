@@ -51,6 +51,16 @@ RSpec.describe ApplicationHelper do
       expect(html).to include('<td>Comedec</td>')
     end
 
+    it 'rend un lien nu cliquable' do
+      html = helper.markdown('Voir https://datapass.api.gouv.fr')
+
+      expect(html).to include('<a href="https://datapass.api.gouv.fr">https://datapass.api.gouv.fr</a>')
+    end
+
+    it 'garde un retour à la ligne simple' do
+      expect(helper.markdown("Ligne 1\nLigne 2")).to include("Ligne 1<br>\nLigne 2")
+    end
+
     it 'rend un titre sans lien d’ancre vide' do
       html = helper.markdown("## Conditions d'accès")
 
