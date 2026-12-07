@@ -1,6 +1,7 @@
 require_relative '../harness'
 
 DOSSIER = 'admin-historique'.freeze
+ATTENTE_FICHE = 15
 ADMIN_EMAIL = Verify::ADMIN[:email]
 
 def evenements(demarche) = ActiveRecord::Base.uncached { demarche.versions.reload.map(&:event) }
@@ -33,7 +34,7 @@ end
 
 def renommee_par_l_admin(page, demarche, renommee)
   Verify.modifier_la_fiche(page, 'Nom' => renommee)
-  page.assert_text "« #{renommee} » enregistré."
+  page.assert_text "« #{renommee} » enregistré.", wait: ATTENTE_FICHE
   auteurs = ActiveRecord::Base.uncached { demarche.versions.reload.map(&:whodunnit) }
   raise "auteurs #{auteurs}" unless auteurs == ['Import Grist', Admin.find_by(email: ADMIN_EMAIL).id.to_s]
 
@@ -77,21 +78,22 @@ def brouillon(page, demarche, nom)
   demarche.update!(slug: "verif-verify-map-historique-#{Verify.browser}", visible: true)
   page.refresh
   Verify.modifier_la_fiche(page, 'Nom' => "#{nom} brouillon")
-  page.assert_text 'brouillon enregistré'
+  page.assert_text 'brouillon enregistré', wait: ATTENTE_FICHE
   premiere_version_de_l_historique(page, demarche, nom, ['brouillon', 'Modification en brouillon'])
 end
 
 def publication(page, demarche, nom)
   page.click_button 'Publier'
-  page.assert_no_selector Verify::BARRE_DEMARCHE, text: /Brouillon non publié/i
+  page.assert_no_selector Verify::BARRE_DEMARCHE, text: /Brouillon non publié/i, wait: ATTENTE_FICHE
   page.assert_selector 'h1', exact_text: "#{nom} brouillon"
   premiere_version_de_l_historique(page, demarche, nom, ['publication', 'Publication du brouillon'])
 end
 
 def abandon(page, demarche, nom)
   Verify.modifier_la_fiche(page, 'Nom' => nom)
+  page.assert_text 'brouillon enregistré', wait: ATTENTE_FICHE
   page.accept_confirm { page.click_button 'Abandonner le brouillon' }
-  page.assert_text 'abandonné'
+  page.assert_text 'abandonné', wait: ATTENTE_FICHE
   premiere_version_de_l_historique(page, demarche, nom, ['abandon', 'Abandon du brouillon'])
 end
 

@@ -35,3 +35,4 @@ The drive creates `Vérif verify-map <browser>` as `Import Grist`, created on 29
 
 - The dev database needs the `versions` migration (`bin/rails db:migrate`, new table only).
 - Cleanup deletes the drive's versions by hand: a destroyed row keeps its versions.
+- In development a démarche's admin page takes up to about 7 s to come back after `Publier` or `Enregistrer`: the steps after a submit wait up to 15 s for the new page.

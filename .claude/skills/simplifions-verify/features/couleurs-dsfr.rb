@@ -87,7 +87,7 @@ Verify.drive(__FILE__) do |page|
 
   Verify.check('Cas d’usage') do
     ouvrir_les_solutions_integratrices(page, demarche_aux_pastilles_variees)
-    ecarts += lire(page, 'cas-usage', CAS_USAGE, '#solutions-integratrices .integration-indicator')
+    ecarts += lire(page, 'cas-usage', CAS_USAGE, '#solutions-integratrices .integration-indicator__count')
   end
 
   Verify.check('Solution') do

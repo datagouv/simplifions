@@ -3,6 +3,7 @@ require_relative '../harness'
 DOSSIER = 'guides-mis-en-avant'.freeze
 GUIDE = 'guide-base-petites-collectivites'.freeze
 PHRASE = 'Vous êtes une mairie ou une petite collectivité ?'.freeze
+RESULTAT = "li[not(.//p[contains(., '#{PHRASE}')]) and not(.//p[contains(., 'Votre recherche correspond aussi')])]".freeze
 
 def guides_de_l_accueil(page)
   page.visit('/')
@@ -26,8 +27,8 @@ def guide_des_communes(page, chemin)
   filtrer(page, chemin, 'Communes et groupements')
   page.assert_text PHRASE
   liste = page.find(:xpath, "//li[.//p[contains(., '#{PHRASE}')]]/..")
-  resultats = liste.all(:xpath, './li').size - 1
-  avant = liste.all(:xpath, "./li[.//p[contains(., '#{PHRASE}')]]/preceding-sibling::li").size
+  resultats = liste.all(:xpath, "./#{RESULTAT}").size
+  avant = liste.all(:xpath, "./li[.//p[contains(., '#{PHRASE}')]]/preceding-sibling::#{RESULTAT}").size
   liste.assert_selector :link, Article.find(GUIDE).h1, href: "/articles/#{GUIDE}"
   raise "guide après #{avant} résultats sur #{resultats}" unless avant == [resultats, 3].min
 
