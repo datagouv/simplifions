@@ -70,10 +70,11 @@ Login path: footer link `Espace administrateur` → `/admin/connexion`, fields `
   docker compose run --rm -e VERIFY_BROWSER=firefox web bin/rails runner .claude/skills/simplifions-verify/features/admin-vocabulaires.rb
   ```
 
-- The whole map, one feature after another in one container (`/simplifions-verify`'s maintain procedure), Chrome then Firefox, never both at once: drives in the two browsers pick the same catalogue rows and break each other's counts.
+- The whole map, one feature after another in one container (`/simplifions-verify`'s maintain procedure), in Firefox, then in Chrome the drives whose feature touches JavaScript or CSS, never both at once: drives in the two browsers pick the same catalogue rows and break each other's counts.
 
   ```sh
-  docker compose run --rm -e VERIFY_BROWSER=chrome web sh -c 'for f in .claude/skills/simplifions-verify/features/*.rb; do bin/rails runner "$f"; done'
+  docker compose run --rm -e VERIFY_BROWSER=firefox web sh -c 'for f in .claude/skills/simplifions-verify/features/*.rb; do bin/rails runner "$f"; done'
+  docker compose run --rm -e VERIFY_BROWSER=chrome web sh -c 'for f in <the drives whose feature touches JavaScript or CSS>; do bin/rails runner "$f"; done'
   ```
 
 - A new or one-off drive: a scratch script under `tmp/verify/` that starts with `require Rails.root.join('.claude/skills/simplifions-verify/harness.rb')` and `page = Verify.session`, run with `docker compose run --rm -e VERIFY_BROWSER=firefox web bin/rails runner tmp/verify/<file>.rb`, so read-backs use Active Record directly.
