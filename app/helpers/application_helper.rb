@@ -1,4 +1,8 @@
 module ApplicationHelper
+  MARKDOWN = Commonmarker.new(options: {
+    render: { unsafe: true, hardbreaks: true },
+    extension: { table: true, strikethrough: true, autolink: true, tasklist: true, shortcodes: true }
+  })
   MARKDOWN_TAGS = (Rails::HTML5::SafeListSanitizer.allowed_tags + %w[details summary table thead tbody tr th td]).freeze
   EVENEMENTS = { 'create' => 'Création', 'update' => 'Modification', 'destroy' => 'Suppression', 'brouillon' => 'Modification en brouillon',
                  'publication' => 'Publication du brouillon', 'abandon' => 'Abandon du brouillon' }.freeze
@@ -102,8 +106,7 @@ module ApplicationHelper
   def markdown(texte)
     return '' if texte.blank?
 
-    html = Commonmarker.to_html(texte, options: { render: { unsafe: true }, extension: { header_ids: nil } })
-    sanitize(html, tags: MARKDOWN_TAGS)
+    sanitize(MARKDOWN.to_html(texte), tags: MARKDOWN_TAGS)
   end
 
   private
