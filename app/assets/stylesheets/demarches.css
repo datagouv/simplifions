@@ -443,6 +443,10 @@ body:has(.bouton-proposer-modification) {
   cursor: pointer;
 }
 
+li > .donnees-integrees > summary {
+  align-items: baseline;
+}
+
 .donnees-integrees > summary::-webkit-details-marker {
   display: none;
 }
