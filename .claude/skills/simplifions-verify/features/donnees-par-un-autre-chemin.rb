@@ -195,6 +195,18 @@ def page_du_bouquet(page, ctx)
   Verify.evidence(DOSSIER, page, 'page-bouquet', "tuile_du_site=#{tuile.inspect} portail=absent")
 end
 
+def onglet_des_solutions(page, ctx)
+  Verify.login(page)
+  page.visit("/admin/solutions/#{ctx[:logiciel].id}/edit")
+  page.assert_selector('[role=tab]', text: 'API et données intégrées (0)')
+  page.assert_selector('[role=tab]', text: 'Solutions qu’elle intègre (1)')
+  Verify.onglet(page, 'Solutions qu’elle intègre')
+  panneau = page.find('.fr-tabs__panel--selected')
+  raise "onglet #{panneau.text.squish.inspect}" unless panneau.has_select?(selected: ctx[:brique].libelle_admin)
+
+  Verify.evidence(DOSSIER, page, 'admin-solutions-integrees', "brique_dans='Solutions qu’elle intègre (1)' api_et_donnees='(0)'")
+end
+
 def page_de_la_redistribution(page, ctx)
   redistribution = lu { Integration.redistribue.find_by!(integratrice: ctx[:api_a], integree: ctx[:source]) }
   Verify.login(page)
@@ -226,6 +238,7 @@ Verify.drive(__FILE__) do |page|
   Verify.check('Logiciel page') { page_du_logiciel(page, ctx) }
   Verify.check('Bouquet page') { page_du_bouquet(page, ctx) }
   Verify.check('Admin sources') { ajouter_une_source(page, ctx) }
+  Verify.check('Admin solutions tab') { onglet_des_solutions(page, ctx) }
   Verify.check('Redistribution page') { page_de_la_redistribution(page, ctx) }
   Verify.check('Proof') { preuve(page, ctx) }
 ensure

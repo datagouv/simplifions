@@ -1,7 +1,7 @@
 require_relative '../harness'
 
 DOSSIER = 'admin-onglets'.freeze
-ONGLETS = ['Fiche', 'API/jeu de données fournis', 'API/jeu de données intégrés', 'Solutions qu’elle intègre', 'Solutions qui l’intègrent',
+ONGLETS = ['Fiche', 'API/jeu de données fournis', 'API et données intégrées', 'Solutions qu’elle intègre', 'Solutions qui l’intègrent',
            'Recommandée dans', 'Historique'].freeze
 ATTENTE_ENREGISTREMENT = 15
 

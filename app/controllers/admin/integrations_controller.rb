@@ -51,7 +51,7 @@ class Admin::IntegrationsController < Admin::BaseController
     { alert: t('admin.non_deplacee', erreurs: @integration.errors.full_messages.to_sentence) }
   end
 
-  def liste_de(valeur) = valeur.presence_in(%w[fournies integrees integratrices sources redistributrices])&.to_sym
+  def liste_de(valeur) = valeur.presence_in(%w[fournies integrees solutions integratrices sources redistributrices])&.to_sym
   def lire_la_liste = (@liste = liste_de(params.expect(:liste)) || :integrees if params[:ligne])
 
   def solution_de_la_fiche = (@solution_de_la_fiche ||= @integration.fiche_de(@liste, params[:fiche]) if @liste)

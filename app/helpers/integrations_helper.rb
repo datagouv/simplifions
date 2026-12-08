@@ -77,6 +77,13 @@ module IntegrationsHelper
     Integration.new("#{Integration.colonne_fixe(liste)}_id": solution_id, type_integration: Integration::TYPE_DE_LISTE[liste.to_s])
   end
 
+  def choix_de_solutions_de_la_liste(liste, fiche)
+    liste = liste.to_s
+    return choix_de_solutions unless fiche&.fiche? && liste.in?(%w[integrees solutions])
+
+    (@choix_par_liste ||= {})[liste] ||= (liste == 'solutions' ? Solution.fiches : Solution.where(categorie: Solution::HORS_FICHES)).choix_admin
+  end
+
   def lignes_d_integrations(solution, liste) = [*Integration.de_la_fiche(solution, liste), ligne_vide(liste, solution.id)]
 
   def sens_du_focus(sens, rang, nombre)

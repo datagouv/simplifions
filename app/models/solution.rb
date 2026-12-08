@@ -132,10 +132,12 @@ class Solution < ApplicationRecord
     {
       fournies: Integration.de_la_fiche(self, :fournies).size,
       integrees: Integration.de_la_fiche(self, :integrees).size,
-      solutions_integrees: Integration.fournisseuses_des_api_integrees_par(self).count,
+      solutions_integrees: (nombre_de_solutions_integrees if fiche?),
       integratrices: Integration.de_la_fiche(self, :integratrices).size + integrations_de_ses_api.distinct.count
-    }
+    }.compact
   end
+
+  def nombre_de_solutions_integrees = Integration.de_la_fiche(self, :solutions).size + Integration.fournisseuses_des_api_integrees_par(self).count
 
   def integratrices_visibles = Solution.visibles.where(id: Integration.en_production.where(integree: fournies).select(:integratrice_id))
 

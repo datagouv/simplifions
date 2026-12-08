@@ -421,7 +421,7 @@ def panneau_sans_brouillon(page, etape, chemin, attendu)
   Verify.evidence(DOSSIER, page, "sans-brouillon-#{etape}", "phrase=#{dit}")
 end
 
-ONGLETS_D_INTEGRATIONS = { 'api-fournies' => 'API/jeu de données fournis', 'api-integrees' => 'API/jeu de données intégrés', 'integratrices' => 'Solutions qui l’intègrent' }.freeze
+ONGLETS_D_INTEGRATIONS = { 'api-fournies' => 'API/jeu de données fournis', 'api-integrees' => 'API et données intégrées', 'integratrices' => 'Solutions qui l’intègrent' }.freeze
 
 def phrase_des_onglets_d_integrations(page, solution)
   page.visit("/admin/solutions/#{solution.id}/edit")

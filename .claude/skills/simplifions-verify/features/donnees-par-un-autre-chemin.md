@@ -1,6 +1,6 @@
 # Une donnée obtenue par un autre chemin
 
-On a cas d'usage page, a solution gets the point of a useful datum it does not integrate itself when it integrates an API that redistributes the same source, the source itself (a « Système d'information source »), or a brique logicielle whose integrations are checked for this démarche. Its card says the path when it integrates none of the card's APIs (« Via la source directement (…) », « Via <brique> » with a link, a long name cut with a DSFR tooltip). In the window, the row says « via … » under its name while folded; unfolded, the recommended API's details come first, then, on a light grey block, « La solution … récupère … » and the details of the API really used. The comparison table repeats « via … » under the check. The same count reaches the other pages: a logiciel's page lists the démarche under « Cas d'usages simplifiables », with « Comparer avec les autres solutions », even when it gets the data only through a brique or a source; a bouquet's page lists only the solutions integrating one of its APIs directly, each démarche tile giving the cas d'usage page's score. Only integrations checked for the démarche count. In the admin, an API's fiche declares what it redistributes in the tab `Sources redistribuées`; the source's fiche lists `API qui la redistribuent`; a source has no `Publier` button; a redistribution's own page offers neither status nor démarches.
+On a cas d'usage page, a solution gets the point of a useful datum it does not integrate itself when it integrates an API that redistributes the same source, the source itself (a « Système d'information source »), or a brique logicielle whose integrations are checked for this démarche. Its card says the path when it integrates none of the card's APIs (« Via la source directement (…) », « Via <brique> » with a link, a long name cut with a DSFR tooltip). In the window, the row says « via … » under its name while folded; unfolded, the recommended API's details come first, then, on a light grey block, « La solution … récupère … » and the details of the API really used. The comparison table repeats « via … » under the check. The same count reaches the other pages: a logiciel's page lists the démarche under « Cas d'usages simplifiables », with « Comparer avec les autres solutions », even when it gets the data only through a brique or a source; a bouquet's page lists only the solutions integrating one of its APIs directly, each démarche tile giving the cas d'usage page's score. Only integrations checked for the démarche count. In the admin, an API's fiche declares what it redistributes in the tab `Sources redistribuées`; the source's fiche lists `API qui la redistribuent`; a source has no `Publier` button; a redistribution's own page offers neither status nor démarches. A solution's fiche adds APIs, datasets and sources in `API et données intégrées`, briques, logiciels and portals in `Solutions qu’elle intègre`, which also lists, read-only, the solutions providing its APIs (« Via leurs API »).
 
 ## Sub-features
 
@@ -11,6 +11,7 @@ On a cas d'usage page, a solution gets the point of a useful datum it does not i
 - `chemin-tableau` the comparison table writes « via … » under the check.
 - `chemin-page-logiciel` a logiciel's page lists the démarche it reaches through a brique, with the link to compare.
 - `chemin-page-bouquet` a bouquet's page lists a solution integrating one of its APIs with the cas d'usage page's score, not a solution reaching it only through a source.
+- `chemin-admin-solutions` a logiciel's brique sits in `Solutions qu’elle intègre`, not in `API et données intégrées`.
 - `chemin-admin-redistribution` a redistribution's page offers neither status nor démarches.
 - `chemin-admin-sources` an API's tab `Sources redistribuées` adds a source row by row; the source's tab `API qui la redistribuent` lists the API; a source fiche has no `Publier`.
 
@@ -18,7 +19,7 @@ On a cas d'usage page, a solution gets the point of a useful datum it does not i
 
 - `/demarches/<slug>`, unfold a « Via … » accordion, read the cards, click the eye; tab `Solutions ayant intégré ces données`, view `Tableau comparatif`.
 - `/solutions/<logiciel slug>`, section « Cas d'usages simplifiables »; `/solutions/<bouquet slug>`, section « Solutions intégrant … ».
-- Admin: `Solutions` → an API → tab `Sources redistribuées`; a source → tab `API qui la redistribuent`; a redistribution row → `Modifier`.
+- Admin: `Solutions` → an API → tab `Sources redistribuées`; a source → tab `API qui la redistribuent`; a logiciel → tab `Solutions qu’elle intègre`; a redistribution row → `Modifier`.
 
 ## Driving it with Capybara
 
@@ -34,6 +35,7 @@ Preconditions: one public organisation in the catalogue. The drive makes its own
 - **Logiciel page.** The logiciel's page: « Cas d'usages simplifiables » names the démarche and has the link `Comparer avec les autres solutions`.
 - **Bouquet page.** The bouquet's page: under « Solutions intégrant … », the site's tile for the démarche reads `2/2`; the portal is not listed.
 - **Admin sources.** Logged in, the first API's fiche, tab `Sources redistribuées (1)`: add a second source on the empty row; the tab reads `Sources redistribuées (2)` and the database holds two `redistribue` rows for the API; the source's fiche has the tab `API qui la redistribuent (1)` and no `Publier` button.
+- **Admin solutions tab.** Logged in, the logiciel's fiche: tab `API et données intégrées (0)`; tab `Solutions qu’elle intègre (1)` holds a row with the brique selected.
 - **Redistribution page.** The first API → source redistribution's `Modifier` page: type `Redistribuée` written out, no `Statut` field, no démarche to check.
 - **Proof.** Read-back of `Recommandation#couvertures` and of the chemins of the portal and the logiciel, `tmp/verify/donnees-par-un-autre-chemin/`.
 

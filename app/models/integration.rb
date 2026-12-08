@@ -7,7 +7,7 @@ class Integration < ApplicationRecord
   STATUT_EN_PRODUCTION = '✅ en production'.freeze
   STATUTS = ['💡 en prospection', '🚧 Intéressé si évolution', '⏳En attente de développement', '⚙️ en développement',
              '📦 en recette', STATUT_EN_PRODUCTION].freeze
-  TYPE_DE_LISTE = { 'fournies' => 'expose', 'integrees' => 'consomme', 'sources' => 'redistribue', 'redistributrices' => 'redistribue' }.freeze
+  TYPE_DE_LISTE = { 'fournies' => 'expose', 'integrees' => 'consomme', 'solutions' => 'consomme', 'sources' => 'redistribue', 'redistributrices' => 'redistribue' }.freeze
 
   belongs_to :integratrice, class_name: 'Solution'
   belongs_to :integree, class_name: 'Solution'
@@ -111,8 +111,11 @@ class Integration < ApplicationRecord
 
   def de_la_liste?(liste)
     type_attendu = TYPE_DE_LISTE[liste.to_s]
-    type_attendu ? type_attendu == type_integration : !redistribue?
+    type_attendu ? type_attendu == type_integration && cible_de_la_liste?(liste) : !redistribue?
   end
+
+  def cible_de_la_liste?(liste) = !consomme? || entre_deux_fiches? == (liste.to_s == 'solutions')
+  def entre_deux_fiches? = integree.present? && integratrice.present? && integree.fiche? && integratrice.fiche?
 
   scope :dans_l_ordre_de, ->(liste) { liste.to_s == 'fournies' ? dans_l_ordre_public : par_libelle_admin_de(colonne_mobile(liste)) }
 

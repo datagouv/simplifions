@@ -30,8 +30,8 @@
               <% if rangee %>
                 <span class="poignee fr-icon-drag-move-2-line" aria-hidden="true" title="Glisser pour déplacer" data-poignee></span>
               <% end %>
-              <%= f.label solution, "#{Integration.human_attribute_name(solution)} de #{nom} (obligatoire)", class: "fr-sr-only" %>
-              <%= f.select solution, choix_de_solutions, { include_blank: true }, class: "fr-select", form: formulaire, aria: { required: true, **invalide } %>
+              <%= f.label solution, "#{liste.to_s == "solutions" ? t("admin.colonnes_des_integrations.solutions") : Integration.human_attribute_name(solution)} de #{nom} (obligatoire)", class: "fr-sr-only" %>
+              <%= f.select solution, choix_de_solutions_de_la_liste(liste, ligne.solution_fixe(liste)), { include_blank: true }, class: "fr-select", form: formulaire, aria: { required: true, **invalide } %>
             </div>
             <div>
               <% if liste == :integratrices %>
