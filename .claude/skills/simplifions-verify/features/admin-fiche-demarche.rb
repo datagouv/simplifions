@@ -29,9 +29,7 @@ def choisir_les_integrations(page, demarche, cible)
   carte = page.find("#recommandation_#{demarche.recommandations.first.id}")
   carte.assert_text 'Intégrations (0)'
   dialog = Verify.fenetre(page, "Ajouter une intégration à #{cible.integree.libelle_admin}")
-  liste = Verify.liste_filtrable(dialog, 'Intégrations')
-  Verify.filtrer(liste, I18n.transliterate(cible.libelle).scan(/[[:alnum:]]+/).join(' ')) if liste.has_css?('[data-liste-filtrable-target=filtre]', wait: 0)
-  dialog.find("label[for=demarche_integration_ids_#{cible.id}]").click
+  Verify.cocher_l_integration(dialog, cible)
   dialog.click_button 'Enregistrer'
   verifier_les_integrations(page, demarche, cible)
 end
@@ -43,7 +41,9 @@ def verifier_les_integrations(page, demarche, cible)
   carte = page.find("#recommandation_#{demarche.recommandations.first.id}")
   page.scroll_to(carte, align: :center)
   texte = carte.text.squish
-  raise "carte : #{texte}" unless texte.include?("Intégrations (1) #{cible.libelle.squish}")
+  categorie = cible.integratrice.categorie.presence_in(Solution::CATEGORIES_INTEGRATRICES)
+  resume = "#{categorie ? Vocabulaire.nom_de(categorie) : 'Autres'} (1) : #{cible.integratrice.nom}"
+  raise "carte : #{texte}" unless texte.include?("Intégrations (1) #{resume}")
 
   integrations = lu(demarche).integration_ids
   raise "intégrations en base : #{integrations}" unless integrations == [cible.id]
@@ -69,7 +69,7 @@ Verify.drive(__FILE__) do |page|
   demarche = Demarche.create!(nom:, cree_le: Time.current, modifie_le: Time.current)
   api = Integration.group(:integree_id).order(count_all: :desc).count.keys.first
   Recommandation.create!(demarche:, solution_id: api, niveau: :niveau_2)
-  cible = Integration.where(integree_id: api).order(:id).last
+  cible = Integration.where(integree_id: api).en_production.order(:id).last
 
   Verify.check('Reach the fiche') { atteindre(page, nom) }
   Verify.check('Save a field') { enregistrer_un_champ(page, demarche) }

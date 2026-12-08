@@ -3641,7 +3641,7 @@ RSpec.describe 'Administration' do
     end
 
     delegate :dom_id, to: :'ActionView::RecordIdentifier'
-    def integrations_de(carte) = response.parsed_body.at_css("li##{dom_id(carte)}").css('.integrations-de-la-carte li').map { it.text.squish }
+    def integratrices_de(carte) = response.parsed_body.at_css("li##{dom_id(carte)}").css('.integratrices-par-categorie li').map { it.text.squish }
     def cases_de(id) = fenetre(id).css('input[type=checkbox]').pluck('value').map(&:to_i)
 
     def brique_exposant(nom, *apis)
@@ -3669,7 +3669,7 @@ RSpec.describe 'Administration' do
       fiche
 
       expect(page.at_css("li##{dom_id(a)}").css('h4').map { it.text.squish }).to eq(['Données utiles (1)', 'Intégrations (1)'])
-      expect([integrations_de(a), integrations_de(b)]).to eq([[cochee.libelle], []])
+      expect([integratrices_de(a), integratrices_de(b)]).to eq([['Autres (1) : Logiciel'], []])
       bouton = page.at_css("li##{dom_id(a)} button[aria-controls='fenetre-integrations-#{dom_id(a)}']")
       expect(bouton.text.squish).to eq('Ajouter une intégration à Brique A (Brique technique)')
       expect([cases_de("integrations-#{dom_id(a)}"), cases_de("integrations-#{dom_id(b)}")]).to eq([[Integration.find_by!(integratrice: a.solution).id, cochee.id, libre.id], [de_y.id]])
@@ -3681,7 +3681,25 @@ RSpec.describe 'Administration' do
       expect(response).to redirect_to("/admin/demarches/#{demarche.id}/edit")
       expect(demarche.reload.integrations).to eq([cochee])
       fiche
-      expect(integrations_de(a)).to eq([cochee.libelle, libre.libelle])
+      expect(integratrices_de(a)).to eq(['Autres (2) : Logiciel, Portail'])
+    end
+
+    it 'résume sur la carte les intégrations cochées par catégorie de solution intégratrice, chaque solution nommée une fois' do
+      api = Solution.create!(nom: 'API Entreprise', categorie: 'api')
+      carte = Recommandation.create!(demarche:, solution: api, niveau: :niveau_2, ordre: 1)
+      integratrice = ->(nom, categorie) { Solution.create!(nom:, categorie:) }
+      cochees = [
+        integratrice.call('Marco', 'logiciel_metier_cle_en_main'), integratrice.call('Atexo', 'logiciel_metier_cle_en_main'),
+        integratrice.call('Place', 'site_de_consultation'), integratrice.call('Mes Docs', 'brique_logicielle'), integratrice.call('Bouquet', nil)
+      ].map { Integration.create!(integratrice: it, integree: api, type_integration: 'consomme') }
+      cochees << Integration.create!(integratrice: cochees.first.integratrice, integree: api, type_integration: 'expose')
+      demarche.integrations << cochees.reject(&:expose?)
+      fiche
+
+      expect(page.at_css("li##{dom_id(carte)}").css('h4').map { it.text.squish }).to eq(['Intégrations (5)'])
+      expect(integratrices_de(carte)).to eq(
+        ['Logiciel métier (2) : Atexo, Marco', 'Brique technique (1) : Mes Docs', 'Portail de consultation (1) : Place', 'Autres (1) : Bouquet']
+      )
     end
 
     it 'rend chaque intégration cochée une seule fois dans le formulaire, carte retirée et intégration hors carte comprises, et les garde à l’enregistrement d’un autre bloc' do
@@ -3702,10 +3720,10 @@ RSpec.describe 'Administration' do
       expect(formulaire.css('input[type=hidden][name="demarche[integration_ids][]"]').size).to eq(1)
       expect(page.css('[id]:not([type=hidden])').pluck('id').tally.select { |_, nombre| nombre > 1 }).to be_empty
       expect(cases_de("integrations-#{dom_id(seconde)}")).to be_empty
-      expect(integrations_de(retiree)).to eq([de_z.libelle])
+      expect(integratrices_de(retiree)).to eq(['Autres (1) : Portail'])
       expect(page.at_css("li##{dom_id(retiree)}").text).not_to include('Ajouter une intégration')
       orphelines = page.at_css('#rattachees-a-aucune-solution')
-      expect(orphelines.css('.integrations-de-la-carte li').map { it.text.squish }).to eq([hors_carte.libelle])
+      expect(orphelines.css('.integratrices-par-categorie li').map { it.text.squish }).to eq(['Autres (1) : Guichet'])
       expect(orphelines.at_css("button[aria-controls='fenetre-integrations-rattachees-a-aucune-solution']")).to be_present
 
       parametres = champs_envoyes.each_with_object({}) { |(nom, valeur), h| nom.end_with?('[]') ? (h[nom] ||= []) << valeur : h[nom] = valeur }

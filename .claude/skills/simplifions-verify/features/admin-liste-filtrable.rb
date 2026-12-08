@@ -15,6 +15,11 @@ def preparer(nom)
   [demarche, integrations]
 end
 
+def proposees(demarche)
+  carte = demarche.recommandations.first
+  ActiveRecord::Base.uncached { Demarche.find(demarche.id).integrations_par_carte([carte]).fetch(carte, []) }
+end
+
 def champ(groupe) = Verify.champ_de_filtre(groupe)[:id]
 def compte(groupe) = groupe.find('[aria-live=polite]').text
 def nb_visibles(groupe) = Verify.cases_affichees(groupe).size
@@ -41,7 +46,8 @@ def groupes_de_vocabulaires(page, demarche)
   raise "groupes de vocabulaires #{categories}" unless categories == GROUPES
 
   aides = groupes.sum { Verify.liens_d_aide(it).size }
-  raise "#{aides} « ? » pour #{Vocabulaire.proposables.count} vocabulaires proposables" unless aides == Vocabulaire.proposables.count
+  proposables = Vocabulaire.proposables.where(categorie: %w[usager solution type_simplification]).count
+  raise "#{aides} « ? » pour #{proposables} vocabulaires proposables" unless aides == proposables
 
   categories
 end
@@ -65,6 +71,9 @@ end
 def traversee_au_clavier(page, groupe)
   page.execute_script("document.querySelector('dialog[open] .fr-btn--close').focus()")
   page.send_keys :tab
+  raise 'Tab n’entre pas sur « Seulement en production »' unless Verify.focus_sur(page) == Verify.case_en_production(groupe)[:id]
+
+  page.send_keys :tab
   raise 'Tab n’entre pas dans le filtre' unless Verify.focus_sur(page) == champ(groupe)
   raise 'Tab a ouvert la liste' unless nb_visibles(groupe) == 2
 
@@ -72,6 +81,24 @@ def traversee_au_clavier(page, groupe)
   raise "#{tabs} Tab pour traverser la liste" unless tabs == 6
 
   Verify.evidence(DOSSIER, page, 'traversee-au-clavier', "tabs_du_filtre_a_la_suite=#{tabs} visibles=2")
+end
+
+def seulement_en_production(page, groupe, demarche)
+  production = Verify.case_en_production(groupe)
+  raise 'case « en production » absente ou décochée' unless production&.checked?
+
+  integrations = proposees(demarche)
+  attendues = integrations.count { it.id.in?(demarche.integration_ids) || it.statut == Integration::STATUT_EN_PRODUCTION }
+  raise 'toutes les intégrations sont en production : rien à prouver' if attendues == integrations.size
+
+  Verify.champ_de_filtre(groupe).click
+  raise "en production seulement : #{nb_visibles(groupe)} cases, #{attendues} attendues" unless nb_visibles(groupe) == attendues
+
+  Verify.evidence(DOSSIER, page, 'seulement-en-production', "visibles=#{attendues} total=#{integrations.size}")
+  groupe.find("label[for='#{production[:id]}']").click
+  raise "case décochée : #{nb_visibles(groupe)} cases sur #{integrations.size}" unless nb_visibles(groupe) == integrations.size
+
+  groupe.click_button 'Effacer le filtre des intégrations'
 end
 
 def tous_au_clic(page, groupe, total, sans_cadre)
@@ -97,7 +124,7 @@ def fleche_bas_puis_sortie(page, groupe, total, sans_cadre)
   page.send_keys :down
   raise 'flèche bas n’ouvre pas' unless nb_visibles(groupe) == total
 
-  page.send_keys %i[shift tab]
+  2.times { page.send_keys %i[shift tab] }
   raise "sortie : #{nb_visibles(groupe)} cases" unless referme?(page, groupe, sans_cadre)
 
   Verify.evidence(DOSSIER, page, 'fleche-bas-puis-sortie-referme', "visibles=#{nb_visibles(groupe)}")
@@ -229,7 +256,7 @@ end
 Verify.drive(__FILE__) do |page|
   nom = "Vérif verify-map #{Verify.browser}"
   demarche, integrations = preparer(nom)
-  total = integrations.size
+  total = proposees(demarche).size
   Verify.login(page)
   Verify.check('Short list') { Verify.evidence(DOSSIER, page, 'courte-liste-entiere', liste_courte(page)) }
   categories = Verify.check('Groups') { groupes_de_vocabulaires(page, demarche) }
@@ -239,6 +266,7 @@ Verify.drive(__FILE__) do |page|
     end
   end
   Verify.check('Tab passes through') { traversee_au_clavier(page, groupe) }
+  Verify.check('Production only') { seulement_en_production(page, groupe, demarche) }
   sans_cadre = fond(page, groupe)
   Verify.check('Click shows all, framed') { tous_au_clic(page, groupe, total, sans_cadre) }
   Verify.check('Cross') { croix(page, groupe, sans_cadre) }

@@ -94,6 +94,15 @@ module IntegrationsHelper
     (@choix_par_liste ||= {})[liste] ||= (liste == 'solutions' ? Solution.fiches : Solution.where(categorie: Solution::HORS_FICHES)).choix_admin
   end
 
+  def integrations_par_categorie_et_solution(integrations)
+    ordre = Solution::CATEGORIES_INTEGRATRICES
+    par_solution = integrations.sort_by { I18n.transliterate(it.integratrice.nom).downcase }.group_by(&:integratrice)
+    par_solution.group_by { |solution, _| solution.categorie.presence_in(ordre) }.sort_by { |categorie, _| ordre.index(categorie) || ordre.size }
+      .to_h.transform_values(&:to_h)
+  end
+
+  def libelle_de_categorie_integratrice(categorie) = categorie ? Vocabulaire.nom_de(categorie) : 'Autres'
+
   def lignes_d_integrations(solution, liste) = [*Integration.de_la_fiche(solution, liste), ligne_vide(liste, solution.id)]
 
   def sens_du_focus(sens, rang, nombre)

@@ -5,6 +5,14 @@
 <% cochees = f.object.public_send(attribut) %>
 <%= tag.fieldset id: local_assigns[:id], class: "fr-fieldset", tabindex: (-1 unless courte), data: ({ controller: "liste-filtrable", action: "focusout->liste-filtrable#quitter" } unless courte) do %>
   <legend class="<%= courte ? "fr-fieldset__legend" : "fr-sr-only" %>"><%= legende %></legend>
+  <% if local_assigns[:en_production] && !courte %>
+    <div class="fr-fieldset__element fr-mb-1w">
+      <div class="fr-checkbox-group fr-checkbox-group--sm">
+        <input type="checkbox" id="<%= filtre %>-en-production" checked data-liste-filtrable-target="production" data-action="liste-filtrable#filtrer">
+        <label class="fr-label" for="<%= filtre %>-en-production">Seulement les intégrations « <%= Integration::STATUT_EN_PRODUCTION %> »</label>
+      </div>
+    </div>
+  <% end %>
   <% unless courte %>
     <div class="fr-fieldset__element fr-mb-0">
       <div class="fr-input-group fr-mb-0">
@@ -26,7 +34,7 @@
     <% end %>
     <div class="fr-grid-row" id="<%= local_assigns[:filtre] ? "#{filtre}-cases" : f.field_id(attribut, :cases) %>">
       <%= f.collection_check_boxes attribut, collection, :id, libelle, include_hidden: local_assigns.fetch(:champ_vide, true) do |b| %>
-        <%= render "admin/case_filtrable", b:, courte:, cochee: cochees.include?(b.value), **local_assigns.slice(:mots_cles, :referentiel, :largeur) %>
+        <%= render "admin/case_filtrable", b:, courte:, cochee: cochees.include?(b.value), **local_assigns.slice(:mots_cles, :referentiel, :largeur, :en_production) %>
       <% end %>
     </div>
   <% end %>

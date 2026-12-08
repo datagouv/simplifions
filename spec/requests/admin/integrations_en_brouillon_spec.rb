@@ -367,11 +367,11 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
 
     it 'marque « Ajoutée au brouillon » sur la carte de la démarche la ligne ajoutée au brouillon d’une solution' do
       post '/admin/integrations', params: { integration: { integratrice_id: zeta.id, integree_id: api_qf.id, type_integration: 'consomme', statut: Integration::STATUT_EN_PRODUCTION, demarche_ids: [demarche.id] } }
-      integrations_de_la_carte = -> { get("/admin/demarches/#{demarche.id}/edit").then { page.css('.integrations-de-la-carte li').map { it.text.squish } } }
-      expect(integrations_de_la_carte.call).to eq(['Acheteza (Logiciel métier) → API QF (API) (intégrée)', 'Zeta (Logiciel métier) → API QF (API) (intégrée) Ajoutée au brouillon'])
+      integrations_de_la_carte = -> { get("/admin/demarches/#{demarche.id}/edit").then { page.css('.integratrices-par-categorie li').map { it.text.squish } } }
+      expect(integrations_de_la_carte.call).to eq(['Logiciel métier (2) : Acheteza, Zeta Ajoutée au brouillon'])
 
       publier(zeta)
-      expect(integrations_de_la_carte.call).to eq(['Acheteza (Logiciel métier) → API QF (API) (intégrée)', 'Zeta (Logiciel métier) → API QF (API) (intégrée)'])
+      expect(integrations_de_la_carte.call).to eq(['Logiciel métier (2) : Acheteza, Zeta'])
     end
 
     it 'garde hors du site les changements de la ligne ajoutée' do
