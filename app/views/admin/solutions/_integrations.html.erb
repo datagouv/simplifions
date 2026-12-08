@@ -13,3 +13,11 @@
     <% end %>
   </table>
 </div></div></div></div>
+<% vide = lignes.last %>
+<template id="modele-<%= liste %>">
+  <%= fields model: vide, namespace: "modele-#{liste}" do |f| %>
+    <%= f.collection_radio_buttons Integration.colonne_mobile(liste).then { :"#{it}_id" }, solutions_de_la_liste(liste, vide.solution_fixe(liste)), :id, libelle_du_choix, include_hidden: false do |b| %>
+      <%= render "admin/option_filtrable", b: %>
+    <% end %>
+  <% end %>
+</template>

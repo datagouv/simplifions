@@ -9,21 +9,63 @@ def integrations(ctx) = lu { Integration.where(integratrice: ctx[:solution], int
 
 def preparer(nom)
   solution = Solution.create!(nom:, categorie: 'logiciel_metier_cle_en_main')
-  api, autre_api = ["#{nom} api", "#{nom} autre api"].map { Solution.create!(nom: it, categorie: 'api') }
+  api, autre_api = ["#{nom} api", "#{nom} autre api"].map { Solution.create!(nom: it, categorie: 'api', datagouv_organisation: "#{nom} fournisseur") }
   ou_elle_figure, autre = ["#{nom} où elle figure", "#{nom} autre"].map { Demarche.create!(nom: it) }
   [[ou_elle_figure, api], [autre, api], [ou_elle_figure, autre_api]].each { |demarche, cible| Recommandation.create!(demarche:, solution: cible, niveau: :niveau_2) }
   Integration.create!(integratrice: solution, integree: autre_api, type_integration: 'consomme', demarches: [ou_elle_figure])
+  Integration.create!(integratrice: solution, integree: Solution.create!(nom: "#{nom} d'espace  api ", categorie: 'api'), type_integration: 'consomme')
   { solution:, api:, autre_api:, ou_elle_figure:, autre: }
 end
 
 def ajouter_l_api(page, ctx)
   page.visit("/admin/solutions/#{ctx[:solution].id}/edit")
   Verify.onglet(page, 'API et données intégrées')
-  page.select ctx[:api].libelle_admin, from: "API ou jeu de données de #{INTEGRE} (obligatoire)"
+  Verify.choisir(page, "API ou jeu de données de #{INTEGRE} (obligatoire)", ctx[:api].libelle_admin)
   page.click_button "Ajouter #{INTEGRE}"
 end
 
 def cases(dialog) = dialog.all('.fr-checkbox-group').map { [it.find('label').text(:all).squish, it.find('input', visible: :all).checked?] }
+
+def aucune_liste_ouverte(page, moment)
+  ouvertes = page.all('.liste-deroulante', visible: true).size
+  raise "#{ouvertes} liste(s) ouverte(s) #{moment}" unless ouvertes.zero?
+end
+
+def listes_fermees(page, ctx)
+  page.visit("/admin/solutions/#{ctx[:solution].id}/edit")
+  2.times do |passage|
+    %w[API/jeu\ de\ données\ fournis API\ et\ données\ intégrées].each do |onglet|
+      Verify.onglet(page, onglet)
+      aucune_liste_ouverte(page, "en arrivant sur « #{onglet} »#{' après rechargement' if passage == 1}")
+    end
+    page.refresh
+  end
+  Verify.evidence(DOSSIER, page, 'listes-fermees', 'listes_ouvertes=0 au chargement et après rechargement')
+end
+
+def proposition_avec_le_fournisseur(page, ctx)
+  page.visit("/admin/solutions/#{ctx[:solution].id}/edit")
+  Verify.onglet(page, 'API et données intégrées')
+  groupe = page.find(:fieldset, "API ou jeu de données de #{INTEGRE} (obligatoire)", visible: :all)
+  hauteur = -> { page.evaluate_script("document.querySelector('tr#integrees_integration button[id^=enregistrer_]').getBoundingClientRect().top + window.scrollY") }
+  avant = hauteur.call
+  Verify.filtrer(groupe, ctx[:api].datagouv_organisation)
+  raise "la liste ouverte décale la ligne (#{avant} puis #{hauteur.call})" unless hauteur.call == avant
+  affichees = groupe.all('[data-choix-filtrable-target=element]:not(.fr-hidden) label').map { it.text(:all).squish }
+  raise "filtre sur le fournisseur : #{affichees}" unless affichees.include?(ctx[:api].libelle_admin) && affichees.include?(ctx[:autre_api].libelle_admin)
+
+  groupe.all('label').find { it.text(:all).squish == ctx[:api].libelle_admin }.click
+  coche = page.find("tr#integrees_integration input[name='integration[integree_id]']:checked", visible: :all).value
+  raise "choix coché #{coche.inspect}" unless coche == ctx[:api].id.to_s
+
+  saisie = groupe.find('[data-choix-filtrable-target=filtre]').value
+  raise "champ après le choix #{saisie.inspect}, liste ouverte" unless saisie == ctx[:api].libelle_admin && groupe.has_no_css?('[data-liste-filtrable-target=element]:not(.fr-hidden) label', wait: 2)
+
+  statut = page.find_field("Statut de #{INTEGRE}").value
+  raise "statut pré-rempli #{statut.inspect}" unless statut == Integration::STATUT_EN_PRODUCTION
+
+  Verify.evidence(DOSSIER, page, 'proposition-avec-le-fournisseur', "filtre=#{ctx[:api].datagouv_organisation} affichees=#{affichees.size} coche=#{coche}")
+end
 
 def fenetre(page, ctx)
   ajouter_l_api(page, ctx)
@@ -61,6 +103,7 @@ def cocher_et_enregistrer(page, ctx, dialog)
   20.times { break if (demarches = lu { integrations(ctx).sole.demarche_ids.sort }) == attendues || !sleep(0.25) }
   raise "démarches en base #{demarches}" unless demarches == attendues
   ligne_ajoutee(page, ctx).find('a', text: 'Démarches (1)')
+  aucune_liste_ouverte(page, 'après la mise à jour de la ligne')
   raise 'Enregistrer de la ligne actif sans changement' unless ligne_ajoutee(page, ctx).has_css?('button[id^=enregistrer_][aria-disabled=true]')
 
   Verify.evidence(DOSSIER, page, 'demarches-cochees', "demarche_ids=#{demarches}")
@@ -69,7 +112,7 @@ end
 def doublon_refuse(page, ctx)
   ajouter_l_api(page, ctx)
   ligne = page.find('tr', text: 'Déjà dans la liste')
-  raise 'liste de la ligne sans état d’erreur' unless ligne.has_css?('.fr-select-group--error select', visible: :all)
+  raise 'liste de la ligne sans état d’erreur' unless ligne.has_css?('fieldset.fr-fieldset--error')
   raise 'fenêtre ouverte malgré le refus' if page.has_css?('dialog[open]', wait: 1)
 
   nombre = integrations(ctx).size
@@ -82,6 +125,8 @@ Verify.drive(__FILE__) do |page|
   nom = "Vérif verify-map #{Verify.browser}"
   ctx = preparer(nom)
   Verify.login(page)
+  Verify.check('Lists closed') { listes_fermees(page, ctx) }
+  Verify.check('Provider in the choices') { proposition_avec_le_fournisseur(page, ctx) }
   dialog = Verify.check('Window') { fenetre(page, ctx) }
   dialog = Verify.check('Later, then reopen') { plus_tard_puis_rouvrir(page, ctx, dialog) }
   Verify.check('Check and save') { cocher_et_enregistrer(page, ctx, dialog) }

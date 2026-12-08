@@ -87,12 +87,20 @@ module IntegrationsHelper
     Integration.new("#{Integration.colonne_fixe(liste)}_id": solution_id, type_integration: Integration::TYPE_DE_LISTE[liste.to_s])
   end
 
-  def choix_de_solutions_de_la_liste(liste, fiche)
-    liste = liste.to_s
-    return choix_de_solutions unless fiche&.fiche? && liste.in?(%w[integrees solutions])
-
-    (@choix_par_liste ||= {})[liste] ||= (liste == 'solutions' ? Solution.fiches : Solution.where(categorie: Solution::HORS_FICHES)).choix_admin
+  def solutions_de_la_liste(liste, fiche)
+    cle = fiche&.fiche? && liste.to_s.in?(%w[integrees solutions]) ? liste.to_s : 'toutes'
+    solutions = { 'integrees' => Solution.where(categorie: Solution::HORS_FICHES), 'solutions' => Solution.fiches }.fetch(cle, Solution.all)
+    (@solutions_par_liste ||= {})[cle] ||= solutions.par_libelle_admin.includes(:organisations).to_a
   end
+
+  def nom_du_choix(solution) = [solution.nom.squish, ("(#{categories_de_solution[solution.categorie]})" if solution.categorie)].compact.join(' ')
+  def libelle_du_choix = ->(solution) { safe_join([solution.nom, (badge_de_categorie(solution.categorie) if solution.categorie)].compact) }
+
+  def badge_de_categorie(categorie)
+    safe_join([tag.span(' (', class: 'fr-sr-only'), tag.span(categories_de_solution[categorie], class: 'fr-badge fr-badge--sm fr-badge--no-icon fr-ml-1w'), tag.span(')', class: 'fr-sr-only')])
+  end
+
+  def categories_de_solution = @categories_de_solution ||= Vocabulaire.where.not(nature: nil).pluck(:nature, :nom).to_h
 
   def integrations_par_categorie_et_solution(integrations)
     ordre = Solution::CATEGORIES_INTEGRATRICES
@@ -105,7 +113,7 @@ module IntegrationsHelper
     integration.demarches_proposees.sort_by { [deja.include?(it.id) ? 0 : 1, I18n.transliterate(it.nom).downcase] }
   end
 
-  def libelle_de_categorie_integratrice(categorie) = categorie ? Vocabulaire.nom_de(categorie) : 'Autres'
+  def libelle_de_categorie_integratrice(categorie) = categorie ? categories_de_solution[categorie] : 'Autres'
 
   def lignes_d_integrations(solution, liste) = [*Integration.de_la_fiche(solution, liste), ligne_vide(liste, solution.id)]
 

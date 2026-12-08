@@ -159,6 +159,8 @@ class Solution < ApplicationRecord
       .group_by(&:categorie).slice(*CATEGORIES_INTEGRATRICES)
   end
 
+  def noms_du_fournisseur = [datagouv_organisation, *organisations.flat_map { [it.nom, it.nom_long] }].compact_blank
+
   def producteur = datagouv_organisation.presence || organisations.first&.then { |orga| orga.nom_long.presence || orga.nom }
 
   def organisation_de_datagouv = (Organisation.du_nom(datagouv_organisation).order(:id).first if datagouv_organisation.present?)

@@ -4,6 +4,13 @@
   <% integrations_de_ses_api = Integration.where(id: en_base.integrations_de_ses_api.select(:id)).par_libelle_admin_de(:integratrice).preload(:integratrice, :integree).load %>
   <% integrations_des_fournisseurs = Integration.fournisseuses_des_api_integrees_par(en_base).par_libelle_admin_de(:integratrice).preload(:integratrice, :integree).load %>
 <% end %>
+<% if listes %>
+  <div id="formulaires-integrations">
+    <% listes.each do |liste, lignes| %>
+      <%= render partial: "admin/integrations/formulaire_de_ligne", collection: lignes, as: :ligne, locals: { liste: } %>
+    <% end %>
+  </div>
+<% end %>
 <%= form_with model: [:admin, solution], id: "formulaire-fiche", html: { novalidate: true }, data: surveille_les_modifications(solution) do |f| %>
   <%= render "admin/erreurs", f: f %>
   <% fiche = capture do %>
@@ -91,10 +98,3 @@
   <% end %>
 <% end %>
 <%= render "admin/organisations/fenetre", organisation: Organisation.new(nom: organisation_absente_de_la_liste(solution)) %>
-<% if listes %>
-  <div id="formulaires-integrations">
-    <% listes.each do |liste, lignes| %>
-      <%= render partial: "admin/integrations/formulaire_de_ligne", collection: lignes, as: :ligne, locals: { liste: } %>
-    <% end %>
-  </div>
-<% end %>

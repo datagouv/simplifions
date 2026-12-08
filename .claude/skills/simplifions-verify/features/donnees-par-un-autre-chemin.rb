@@ -175,7 +175,7 @@ end
 
 def ajouter_la_ligne_de_source(page, source)
   ligne = 'la nouvelle ligne de « Sources redistribuées »'
-  page.select source.libelle_admin, from: "API ou jeu de données de #{ligne} (obligatoire)"
+  Verify.choisir(page, "API ou jeu de données de #{ligne} (obligatoire)", source.libelle_admin)
   page.click_button "Ajouter #{ligne}"
   page.assert_selector('#onglet-sources', text: 'Sources redistribuées (2)')
 end
@@ -268,7 +268,7 @@ def onglet_des_solutions(page, ctx)
   page.assert_selector('[role=tab]', text: 'Solutions qu’elle intègre (1)')
   Verify.onglet(page, 'Solutions qu’elle intègre')
   panneau = page.find('.fr-tabs__panel--selected')
-  raise "onglet #{panneau.text.squish.inspect}" unless panneau.has_select?(selected: ctx[:brique].libelle_admin)
+  raise "onglet #{panneau.text.squish.inspect}" unless panneau.has_checked_field?(ctx[:brique].libelle_admin, visible: :all)
 
   Verify.evidence(DOSSIER, page, 'admin-solutions-integrees', "brique_dans='Solutions qu’elle intègre (1)' api_et_donnees='(1) : son API en direct'")
 end

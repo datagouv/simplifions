@@ -146,8 +146,41 @@ main > .fr-container-xl--fluid {
   width: 3.5rem;
 }
 
+.lignes-modifiables .fr-input-wrap--addon > .fr-input {
+  width: 100%;
+}
+
 .ligne-integration {
   container-type: inline-size;
+}
+
+.ligne-integration .fr-fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+.ligne-integration .fr-fieldset__element {
+  padding-inline: 0;
+}
+
+.fr-table__container:has(.lignes-integrations) {
+  overflow: visible;
+}
+
+.fr-tabs:has(.liste-deroulante:not(.fr-hidden)) {
+  overflow: visible;
+}
+
+.liste-deroulante {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  max-height: 20rem;
+  overflow-y: auto;
+  background-color: var(--background-default-grey);
+  box-shadow: var(--overlap-shadow);
 }
 
 .champs-de-la-ligne {
@@ -158,7 +191,7 @@ main > .fr-container-xl--fluid {
 
 @container (min-width: 30rem) {
   .champs-de-la-ligne {
-    grid-template-columns: 7fr 5fr;
+    grid-template-columns: 1fr 12rem;
   }
 }
 

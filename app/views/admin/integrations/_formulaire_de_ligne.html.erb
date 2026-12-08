@@ -1,6 +1,6 @@
 <%# locals: (ligne:, liste:) -%>
 <% id = ligne.persisted? ? dom_id(ligne) : dom_id(Integration, liste) %>
-<%= form_with model: [:admin, ligne], id: "formulaire_#{id}", data: { enregistre_sur_place: true } do |f| %>
+<%= form_with model: [:admin, ligne], id: "formulaire_#{id}", html: { autocomplete: "off" }, data: { enregistre_sur_place: true } do |f| %>
   <%= hidden_field_tag :ligne, 1, id: nil %>
   <%= hidden_field_tag :liste, liste, id: nil %>
   <%= f.hidden_field :"#{Integration.colonne_fixe(liste)}_id", id: nil if ligne.new_record? %>

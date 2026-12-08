@@ -299,7 +299,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
     it 'garde hors du site la ligne ajoutée, « Ajoutée au brouillon » sur la fiche de sa solution seulement, jusqu’à la publication' do
       ajoutee = ajouter('integrees', integratrice_id: acheteza.id, integree_id: api_impot.id, statut: Integration::STATUT_EN_PRODUCTION)
       expect(flux('message-integrations').text.squish).to eq('« Acheteza (Logiciel métier) → API Impôt (API) (intégrée) » : brouillon enregistré, non publié.')
-      expect(ligne_de_la_fiche(acheteza, ajoutee).at_css('.fr-badge').text.squish).to eq('Ajoutée au brouillon')
+      expect(ligne_de_la_fiche(acheteza, ajoutee).at_css('p.fr-badge').text.squish).to eq('Ajoutée au brouillon')
       expect(onglet(acheteza, 'api-integrees')).to eq('API et données intégrées (2)')
       expect(ligne_de_la_fiche(api_impot, ajoutee)).to be_nil
       expect(onglet(api_impot, 'integratrices')).to eq('Solutions qui l’intègrent (0)')
@@ -347,7 +347,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
 
     it 'garde la ligne ajoutée hors des API fournies et des solutions intégratrices sur le site' do
       fournie = ajouter('fournies', integratrice_id: bouquet.id, integree_id: api_impot.id)
-      expect(fiche(bouquet).at_css("#onglet-api-fournies-panneau tr##{ActionView::RecordIdentifier.dom_id(fournie)} .fr-badge").text.squish).to eq('Ajoutée au brouillon')
+      expect(fiche(bouquet).at_css("#onglet-api-fournies-panneau tr##{ActionView::RecordIdentifier.dom_id(fournie)} p.fr-badge").text.squish).to eq('Ajoutée au brouillon')
       ajouter('integrees', integratrice_id: zeta.id, integree_id: api_qf.id, statut: Integration::STATUT_EN_PRODUCTION)
       expect(page_publique('bouquet')).to include('Acheteza')
       expect(page_publique('bouquet')).not_to include('dataservices/impot1', 'Zeta')
@@ -440,7 +440,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
       ajoutee = ajouter('integrees', integratrice_id: acheteza.id, integree_id: api_impot.id)
       patch "/admin/integrations/#{ajoutee.id}", params: { ligne: 1, liste: 'integrees', integration: { statut: Integration::STATUT_EN_PRODUCTION } }
       expect(ajoutee.reload.statut).to eq(Integration::STATUT_EN_PRODUCTION)
-      expect(ligne_de_la_fiche(acheteza, ajoutee).at_css('.fr-badge').text.squish).to eq('Ajoutée au brouillon')
+      expect(ligne_de_la_fiche(acheteza, ajoutee).at_css('p.fr-badge').text.squish).to eq('Ajoutée au brouillon')
       expect(page_publique('acheteza')).not_to include('dataservices/impot1')
     end
 
@@ -464,7 +464,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
   describe 'changement depuis la fiche de la solution masquée, l’autre publiée' do
     before { api_qf.update!(visible: false) }
 
-    def badge_sur_la_fiche(solution) = ligne_de_la_fiche(solution).at_css('.fr-badge')&.text&.squish
+    def badge_sur_la_fiche(solution) = ligne_de_la_fiche(solution).at_css('p.fr-badge')&.text&.squish
 
     it 'met le retrait dans le brouillon de la solution publiée, dont la fiche le montre et l’abandon le défait' do
       delete "/admin/integrations/#{integration.id}", params: { ligne: 1, liste: 'integratrices' }
@@ -521,7 +521,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
         expect(flux('onglet-integratrices').text.squish).to eq('Solutions qui l’intègrent (1)')
 
         expect(ligne_de_la_fiche(api_qf, ajoutee)).to be_nil
-        expect(ligne_de_la_fiche(zeta, ajoutee).at_css('.fr-badge').text.squish).to eq('Ajoutée au brouillon')
+        expect(ligne_de_la_fiche(zeta, ajoutee).at_css('p.fr-badge').text.squish).to eq('Ajoutée au brouillon')
       end
 
       it 'garde sur la fiche masquée, en attente dans le brouillon de la solution publiée, la ligne entre deux solutions masquées dont l’autre côté devient celle-ci' do
@@ -534,7 +534,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
         expect(ligne_de_la_fiche(api_qf).text.squish).to include('En attente dans le brouillon de Zeta (Logiciel métier)')
 
         sur_zeta = ligne_de_la_fiche(zeta)
-        expect(sur_zeta.at_css('.fr-badge').text.squish).to eq('Ajoutée au brouillon')
+        expect(sur_zeta.at_css('p.fr-badge').text.squish).to eq('Ajoutée au brouillon')
         expect(sur_zeta.css('select')).not_to be_empty
         expect(sur_zeta.css('[title^=Monter]')).to be_empty
         expect(confirmation_de_suppression(zeta)).not_to include(I18n.t('admin.suppression.immediate'))
@@ -652,7 +652,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
       expect(fournie.brouillon).to include('integratrice_id' => zeta.id.to_s, 'porteuse_id' => zeta.id)
       expect(fournie.brouillon).not_to have_key('ajoutee')
       expect(get('/solutions/zeta').then { response.body }).not_to include('Acheteza')
-      expect(fiche(zeta).at_css("#onglet-api-fournies-panneau tr##{ActionView::RecordIdentifier.dom_id(fournie)} .fr-badge").text.squish).to eq('Ajoutée au brouillon')
+      expect(fiche(zeta).at_css("#onglet-api-fournies-panneau tr##{ActionView::RecordIdentifier.dom_id(fournie)} p.fr-badge").text.squish).to eq('Ajoutée au brouillon')
 
       get "/admin/historique/integrations/#{fournie.id}"
       expect(response).to have_http_status(:ok)
@@ -761,7 +761,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
       expect(w.reload.brouillon).to include('integratrice_id' => autre.id.to_s, 'porteuse_id' => acheteza.id)
 
       ligne = ligne_de_la_fiche(acheteza, w)
-      expect(ligne.at_css('.fr-badge')).to be_nil
+      expect(ligne.at_css('p.fr-badge')).to be_nil
       expect(ligne.css('[title^=Monter]')).not_to be_empty
     end
 

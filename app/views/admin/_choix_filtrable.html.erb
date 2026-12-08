@@ -1,0 +1,24 @@
+<%# locals: (f:, attribut:, choisie:, legende:, libelle_du_filtre:, id:, modele:, espace:, formulaire:, en_erreur: false, decrit_par: nil) -%>
+<% filtre = f.field_id(attribut, :filtre) %>
+<%= tag.fieldset id:, class: class_names("fr-fieldset", "fr-fieldset--error" => en_erreur), aria: { describedby: decrit_par }, tabindex: -1,
+      data: { controller: "choix-filtrable", action: "focusout->choix-filtrable#quitter keydown->choix-filtrable#noterLeClavier pointerdown->choix-filtrable#noterLaSouris keydown.esc->choix-filtrable#echapper turbo:morph-element->choix-filtrable#remettreLeChoix",
+              choix_filtrable_modele_value: modele, choix_filtrable_espace_value: espace, choix_filtrable_formulaire_value: formulaire } do %>
+  <legend class="fr-sr-only"><%= legende %></legend>
+  <div class="fr-fieldset__element fr-mb-0">
+    <div class="fr-input-group fr-mb-0">
+      <label class="fr-sr-only" for="<%= filtre %>"><%= libelle_du_filtre %></label>
+      <div class="fr-input-wrap fr-input-wrap--addon">
+        <input type="text" id="<%= filtre %>" class="fr-input" autocomplete="off" value="<%= nom_du_choix(choisie) if choisie %>" data-choix-filtrable-target="filtre"
+               data-action="click->choix-filtrable#ouvrir keydown.down->choix-filtrable#ouvrir input->choix-filtrable#saisir keydown.enter->choix-filtrable#filtrer:prevent">
+        <button type="button" class="fr-btn fr-btn--tertiary fr-icon-close-line" title="Effacer le filtre des choix" data-action="choix-filtrable#effacer">Effacer le filtre des choix</button>
+      </div>
+    </div>
+  </div>
+  <div class="fr-fieldset__element fr-pt-1w fr-pb-1w fr-hidden liste-deroulante" data-choix-filtrable-target="resultats">
+    <div class="fr-grid-row" id="<%= f.field_id(attribut, :cases) %>">
+      <%= f.collection_radio_buttons attribut, Array(choisie), :id, libelle_du_choix, include_hidden: false do |b| %>
+        <%= render "admin/option_filtrable", b:, attributs: { form: formulaire } %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

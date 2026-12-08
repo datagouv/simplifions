@@ -8,7 +8,7 @@
 <% champs_en_erreur = ligne.errors.attribute_names %>
 <% solution = :"#{Integration.colonne_mobile(liste)}_id" %>
 <% rangee = ligne.rangee_dans?(liste) %>
-<%= tag.tr id:, class: ("retiree" if ligne.retiree?), data: { **({ deplacement: dom_id(ligne, :deplacement) } if rangee), **({ controller: "ligne-modifiee", action: "change->ligne-modifiee#verifier turbo:morph-element->ligne-modifiee#verifier" } if ligne.persisted? && ligne.errors.none?) } do %>
+<%= tag.tr id:, class: ("retiree" if ligne.retiree?), data: { **({ deplacement: dom_id(ligne, :deplacement) } if rangee), **({ controller: "ligne-modifiee", action: "change->ligne-modifiee#verifier turbo:morph-element->ligne-modifiee#verifier" } if ligne.persisted? && ligne.errors.none?), **({ controller: "statut-par-defaut", action: "change->statut-par-defaut#preremplir", statut_par_defaut_statut_value: Integration::STATUT_EN_PRODUCTION } if ligne.new_record?) } do %>
   <td>
     <% if ligne.retiree? %>
       <p class="fr-mb-1w"><s class="fr-text-mention--grey"><%= ligne.public_send(Integration.colonne_mobile(liste)).libelle_admin %></s></p>
@@ -31,10 +31,12 @@
               <% if rangee %>
                 <span class="poignee fr-icon-drag-move-2-line" aria-hidden="true" title="Glisser pour déplacer" data-poignee></span>
               <% end %>
-              <%= f.label solution, "#{liste.to_s == "solutions" ? t("admin.colonnes_des_integrations.solutions") : Integration.human_attribute_name(solution)} de #{nom} (obligatoire)", class: "fr-sr-only" %>
-              <%= tag.div class: class_names("fr-select-group fr-col fr-mb-0", "fr-select-group--error" => (champs_en_erreur - %i[statut type_integration]).any?) do %>
-                <%= f.select solution, choix_de_solutions_de_la_liste(liste, ligne.solution_fixe(liste)), { include_blank: true }, class: "fr-select", form: formulaire, aria: { required: true, **invalide } %>
-              <% end %>
+              <% champ = liste.to_s == "solutions" ? t("admin.colonnes_des_integrations.solutions") : Integration.human_attribute_name(solution) %>
+              <div class="fr-col">
+                <%= render "admin/choix_filtrable", f:, attribut: solution, choisie: solutions_de_la_liste(liste, ligne.solution_fixe(liste)).find { it.id == ligne.public_send(solution) },
+                      legende: "#{champ} de #{nom} (obligatoire)", libelle_du_filtre: champ, id: f.field_id(solution, :choix), modele: "modele-#{liste}", espace: id, formulaire:,
+                      en_erreur: (champs_en_erreur - %i[statut type_integration]).any?, decrit_par: invalide[:describedby] %>
+              </div>
             </div>
             <div>
               <% if liste == :integratrices %>
@@ -46,7 +48,7 @@
               <% unless ligne.redistribue? %>
                 <%= tag.div class: class_names("fr-select-group fr-mb-1w", "fr-select-group--error" => champs_en_erreur.include?(:statut)) do %>
                   <%= f.label :statut, class: "fr-label" do %>Statut<span class="fr-sr-only"> de <%= nom %></span><% end %>
-                  <%= f.select :statut, Integration::STATUTS, { include_blank: true }, class: "fr-select", form: formulaire, aria: invalide %>
+                  <%= f.select :statut, Integration::STATUTS, { include_blank: true }, class: "fr-select", form: formulaire, aria: invalide, data: { statut_par_defaut_target: "statut" } %>
                 <% end %>
               <% end %>
             </div>
