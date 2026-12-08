@@ -1,0 +1,13 @@
+<%# locals: (ligne:, rangeable:) -%>
+<%= tag.tr data: ({ deplacement: dom_id(ligne, :deplacement) } if rangeable) do %>
+  <td>
+    <div class="ligne-rangee">
+      <% if rangeable %>
+        <span class="poignee fr-icon-drag-move-2-line" aria-hidden="true" title="Glisser pour déplacer" data-poignee></span>
+      <% end %>
+      <%= link_to ligne.nom, admin_vocabulaire_path(ligne) %>
+    </div>
+  </td>
+  <td><%= utilisations_du_vocabulaire(ligne) %></td>
+  <td><%= link_to edit_admin_vocabulaire_path(ligne), class: "fr-link fr-link--sm" do %>Modifier<span class="fr-sr-only"> <%= ligne.nom %></span><% end %></td>
+<% end %>

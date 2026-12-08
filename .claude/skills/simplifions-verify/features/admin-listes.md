@@ -1,6 +1,6 @@
 # Chercher et lire les listes de l'admin
 
-Démarches and solutions are not tables: the list stays on the left in a `Liste des démarches` (`Liste des solutions`) navigation, the open fiche or the prompt « Choisissez une démarche dans la liste » on the right (`admin-liste-et-fiche`). The other admin lists have a DSFR search bar, 50 rows per page with the site's pagination (organisations: every row on one page, so Ctrl+F finds one), and the row's name as the link to its edit page (no `Modifier` button); fournisseurs de services and vocabulaires link to their read page instead. Recommandations also show `Visible` (badge `Oui` / `Non`) and `Modifié le` (Paris date).
+Démarches and solutions are not tables: the list stays on the left in a `Liste des démarches` (`Liste des solutions`) navigation, the open fiche or the prompt « Choisissez une démarche dans la liste » on the right (`admin-liste-et-fiche`). The other admin lists have a DSFR search bar, 50 rows per page with the site's pagination (organisations and vocabulaires: every row on one page, so Ctrl+F finds one; vocabulaires grouped by catégorie, see `admin-vocabulaires.md`), and the row's name as the link to its edit page (no `Modifier` button); fournisseurs de services and vocabulaires link to their read page instead. Recommandations also show `Visible` (badge `Oui` / `Non`) and `Modifié le` (Paris date).
 
 ## Sub-features
 

@@ -349,6 +349,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_160000) do
     t.string "slug", null: false
     t.datetime "updated_at", null: false
     t.string "nature"
+    t.integer "ordre"
     t.index ["grist_id"], name: "index_vocabulaires_on_grist_id", unique: true
     t.index ["nature"], name: "index_vocabulaires_on_nature", unique: true
   end

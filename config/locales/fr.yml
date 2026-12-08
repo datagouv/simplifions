@@ -74,6 +74,7 @@ fr:
         description: "Ce que cela inclut"
       vocabulaire:
         categorie: "Catégorie"
+        position: "Position"
       recommandation:
         demarche: "Démarche"
         demarche_id: "Démarche"
@@ -113,6 +114,8 @@ fr:
         consomme: "Intégrée"
         redistribue: "Redistribuée"
     hints:
+      vocabulaire:
+        position: "1 = en tête de sa catégorie, dans les cases de l’admin comme sur le site. Se range aussi en glissant le mot sur la page Vocabulaires."
       demarche:
         titre_seo: "Titre affiché par les moteurs de recherche et au partage d’un lien. Vide : « Démarche - <nom> »."
         slug: "Laissé vide, il est tiré du nom à l’enregistrement. Ne plus le changer une fois la page publiée. Minuscules sans accent, chiffres et tirets, ex. : cantine-scolaire"
@@ -189,6 +192,7 @@ fr:
       integration_hors_regle: "L’intégration « %{libelle} » porte sur une API ou un jeu de données que la démarche ne recommande pas"
       recommandation_refusee: "La recommandation « %{libelle} » ne peut pas être publiée : %{erreurs}"
       categorie_de_solution: "« %{nom} » est une catégorie de solution : il se renomme mais ne se supprime pas."
+      ordre_fixe: "« %{nom} » est une catégorie de solution : son ordre est fixe."
       categorie_de_solution_fixe: "reste « Catégorie de solution » : ce mot est la catégorie de solutions"
       type_api: "« %{nom} » repère les solutions de type API : il se renomme mais ne se supprime pas."
       slug_du_type_api: "reste « api » : ce mot repère les solutions de type API"
@@ -310,6 +314,27 @@ fr:
     non_deplacee: "Intégration non déplacée : %{erreurs}"
     recommandation_non_deplacee: "Recommandation non déplacée : %{erreurs}"
     rafraichissement_lance: "Rafraîchissement lancé."
+    vocabulaires:
+      ajouter:
+        usager: "Ajouter un usager"
+        type_simplification: "Ajouter un type de simplification"
+        type_solution: "Ajouter un type de solution"
+      aides:
+        usager: "Publics des démarches et des solutions ; filtre « Démarches à destination des » du site."
+        type_simplification: "Tags des démarches et des solutions ; filtre « Type de simplification » du site."
+        solution: "Liste fixe : se choisit dans la fiche solution et sert au filtre « Solution recherchée ». Ses mots se renomment, ne s’ajoutent pas et gardent leur ordre."
+        type_solution: "Cases de la fiche solution, affichés sous son nom sur le site."
+      demarches:
+        zero: ""
+        one: "1 démarche"
+        other: "%{count} démarches"
+      solutions:
+        zero: ""
+        one: "1 solution"
+        other: "%{count} solutions"
+      aucune_utilisation: "Aucune utilisation"
+      deplace: "« %{nom} » déplacé en position %{position}."
+      non_deplace: "Mot non déplacé : %{erreurs}"
     suppression:
       immediate: "La suppression est immédiate, même pendant un brouillon : « Abandonner le brouillon » ne la remet pas."
       recommandations:

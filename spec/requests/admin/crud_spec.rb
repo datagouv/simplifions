@@ -260,19 +260,19 @@ RSpec.describe 'Administration' do
     before { sign_in admin }
 
     it 'montre 50 lignes par page et garde la recherche d’une page à l’autre' do
-      Vocabulaire.create!(Array.new(60) { |n| { nom: "Aides #{n}", slug: "aides-#{n}", categorie: 'usager' } } + [{ nom: 'Autre', slug: 'autre', categorie: 'usager' }])
+      TypeActeur.create!(Array.new(60) { |n| { nom: "Aides #{n}" } } + [{ nom: 'Autre' }])
 
-      get '/admin/vocabulaires', params: { q: 'aides' }
+      get '/admin/types_acteurs', params: { q: 'aides' }
       expect(response.parsed_body.css('tbody tr').size).to eq(50)
-      expect(response.parsed_body.at_css('.fr-pagination a[title="Page 2"]')['href']).to eq('/admin/vocabulaires?page=2&q=aides')
+      expect(response.parsed_body.at_css('.fr-pagination a[title="Page 2"]')['href']).to eq('/admin/types_acteurs?page=2&q=aides')
 
-      get '/admin/vocabulaires', params: { q: 'aides', page: 2 }
+      get '/admin/types_acteurs', params: { q: 'aides', page: 2 }
       expect(response.parsed_body.css('tbody tr').size).to eq(10)
 
-      get '/admin/vocabulaires', params: { q: 'aides', foo: 'bar', params: { q: 'autre' } }
-      expect(response.parsed_body.at_css('.fr-pagination a[title="Page 2"]')['href']).to eq('/admin/vocabulaires?page=2&q=aides')
+      get '/admin/types_acteurs', params: { q: 'aides', foo: 'bar', params: { q: 'autre' } }
+      expect(response.parsed_body.at_css('.fr-pagination a[title="Page 2"]')['href']).to eq('/admin/types_acteurs?page=2&q=aides')
 
-      get '/admin/vocabulaires', params: { page: ['2'] }
+      get '/admin/types_acteurs', params: { page: ['2'] }
       expect(response.parsed_body.css('tbody tr').size).to eq(50)
     end
 
@@ -2413,6 +2413,89 @@ RSpec.describe 'Administration' do
 
   describe 'vocabulaires' do
     before { sign_in admin }
+
+    def mots_de_la_section(section) = section.css('tbody tr').map { it.css('td').first(2).map { |cellule| cellule.text.squish } }
+
+    def sections_de_la_liste
+      response.parsed_body.css('section').map { [it.at_css('h2').text.strip, it.at_css('a.fr-btn')&.text&.strip, mots_de_la_section(it)] }
+    end
+
+    it 'se rangent par catégorie, chacune avec son bouton d’ajout, et disent où sert chaque mot' do
+      Vocabulaire.create!(nom: 'Particuliers', slug: 'particuliers', categorie: 'usager',
+        demarches: [Demarche.create!(nom: 'Aides'), Demarche.create!(nom: 'Bourses')], solutions: [Solution.create!(nom: 'Bouquet')])
+      Solution.create!(nom: 'Acheteza', categorie: 'logiciel_metier_cle_en_main')
+
+      get '/admin/vocabulaires'
+      sections = sections_de_la_liste
+      expect(sections.map(&:first)).to eq(['Usager (1)', 'Catégorie de solution (6)', 'Type de solution (4)'])
+      expect(sections.map(&:second)).to eq(['Ajouter un usager', nil, 'Ajouter un type de solution'])
+      expect(sections[0].last).to eq([['Particuliers', '2 démarches · 1 solution']])
+      expect(sections[1].last.first(2)).to eq([['Brique technique', 'Aucune utilisation'], ['Logiciel métier', '1 solution']])
+      expect(response.parsed_body.css('.fr-pagination')).to be_empty
+
+      get '/admin/vocabulaires', params: { q: 'portail' }
+      expect(sections_de_la_liste.map(&:first)).to eq(['Catégorie de solution (1)', 'Type de solution (1)'])
+    end
+
+    it 'préremplissent la catégorie du bouton d’ajout, et ignorent une catégorie inconnue' do
+      get '/admin/vocabulaires/new', params: { categorie: 'type_solution' }
+      expect(response.parsed_body.at_css('#vocabulaire_categorie option[selected]').text).to eq('Type de solution')
+
+      get '/admin/vocabulaires/new', params: { categorie: 'inconnue' }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.at_css('#vocabulaire_categorie option[selected]')).to be_nil
+    end
+
+    it 'se rangent dans leur catégorie, et l’ordre choisi suit dans les cases et les filtres' do
+      particuliers, entreprises, associations = %w[Particuliers Entreprises Associations].map { Vocabulaire.create!(nom: it, slug: it.downcase, categorie: 'usager') }
+
+      patch "/admin/vocabulaires/#{associations.id}/position", params: { position: 1 }
+      expect(response).to redirect_to('/admin/vocabulaires#categorie-usager')
+      expect(flash[:notice]).to eq('« Associations » déplacé en position 1.')
+      patch "/admin/vocabulaires/#{particuliers.id}/position", params: { position: 3 }
+      expect(Vocabulaire.categorie_usager.ranges).to eq([associations, entreprises, particuliers])
+
+      get '/admin/demarches/new'
+      expect(response.parsed_body.css('input[name="demarche[vocabulaire_ids][]"] + label').map(&:text).first(3)).to eq(%w[Associations Entreprises Particuliers])
+      expect(Vocabulaire.categorie_usager.choix.map(&:first)).to eq(%w[Associations Entreprises Particuliers])
+      expect(Demarche.create!(nom: 'Aides', vocabulaires: [particuliers, associations]).reload.usagers).to eq(%w[Associations Particuliers])
+    end
+
+    it 'se rangent en glissant, sur place, et le disent' do
+      premier, second = %w[Particuliers Entreprises].map { Vocabulaire.create!(nom: it, slug: it.downcase, categorie: 'usager') }
+
+      patch "/admin/vocabulaires/#{second.id}/position", params: { position: 1 }, as: :turbo_stream
+      flux = Nokogiri::HTML5.fragment(response.body).css('turbo-stream')
+      expect(flux.find { it['target'] == 'message-vocabulaires' }.text.squish).to eq('« Entreprises » déplacé en position 1.')
+      expect(flux.find { it['target'] == 'lignes-usager' }.css('td:first-child a').map(&:text)).to eq(%w[Entreprises Particuliers])
+      expect(Vocabulaire.categorie_usager.ranges).to eq([second, premier])
+    end
+
+    it 'se rangent au clavier par le champ Position de leur fiche, sauf les catégories de solution' do
+      premier, second, troisieme = %w[Particuliers Entreprises Associations].map { Vocabulaire.create!(nom: it, slug: it.downcase, categorie: 'usager') }
+
+      get "/admin/vocabulaires/#{troisieme.id}/edit"
+      champ = response.parsed_body.at_css('input[name="vocabulaire[position]"]')
+      expect([champ['value'], champ['min'], champ['max']]).to eq(%w[3 1 3])
+
+      patch "/admin/vocabulaires/#{troisieme.id}", params: { vocabulaire: { nom: 'Associations', position: '1' } }
+      expect(response).to redirect_to("/admin/vocabulaires/#{troisieme.id}")
+      expect(Vocabulaire.categorie_usager.ranges).to eq([troisieme, premier, second])
+
+      get "/admin/vocabulaires/#{vocabulaires(:api).id}/edit"
+      expect(response.parsed_body.at_css('input[name="vocabulaire[position]"]')).to be_nil
+    end
+
+    it 'ne rangent pas les catégories de solution, dont l’ordre est fixe' do
+      avant = Vocabulaire.categorie_solution.ranges.to_a
+      patch "/admin/vocabulaires/#{vocabulaires(:api).id}/position", params: { position: 1 }
+      expect(flash[:alert]).to eq('Mot non déplacé : « API » est une catégorie de solution : son ordre est fixe.')
+      expect(Vocabulaire.categorie_solution.ranges.to_a).to eq(avant)
+
+      get '/admin/vocabulaires'
+      solutions = response.parsed_body.at_css('section:has(#categorie-solution)')
+      expect(solutions.css('[data-poignee]')).to be_empty
+    end
 
     it 'se consultent avant de se modifier' do
       usager = Vocabulaire.create!(nom: 'Particuliers', slug: 'particuliers', categorie: 'usager',

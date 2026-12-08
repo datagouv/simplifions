@@ -1,27 +1,53 @@
 <%= render "entete_page", titre: "Vocabulaires" %>
 
 <div class="<%= conteneur_de_page %> fr-mb-6w">
-  <h1>Vocabulaires</h1>
-  <%= link_to "Ajouter", new_admin_vocabulaire_path, class: "fr-btn fr-mb-3w" %>
-  <%= render layout: "recherche", locals: { total: @vocabulaires.total_count } do %>
-    <div class="fr-table">
-      <table>
-        <thead>
-          <tr>
-            <th>Id</th>
-            <th>Nom</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% @vocabulaires.each do |ligne| %>
-            <tr>
-              <td><%= ligne.id %></td>
-              <td><%= link_to ligne.nom, admin_vocabulaire_path(ligne) %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
+  <div class="fr-grid-row fr-grid-row--center">
+    <div class="fr-col-12 fr-col-lg-8">
+      <h1>Vocabulaires</h1>
+      <%= render layout: "recherche", locals: { total: @vocabulaires.size } do %>
+        <div id="message-vocabulaires" role="status"></div>
+        <% par_categorie = @vocabulaires.group_by(&:categorie) %>
+        <% Vocabulaire.categories.keys.each do |categorie| %>
+          <% mots = par_categorie[categorie] %>
+          <% next unless mots %>
+          <% titre = "#{Vocabulaire.human_attribute_name("categorie.#{categorie}")} (#{mots.size})" %>
+          <section class="fr-mt-5w" aria-labelledby="categorie-<%= categorie %>">
+            <div class="fr-grid-row fr-grid-row--middle fr-grid-row--gutters">
+              <h2 class="fr-h4 fr-col-12 fr-col-md-6 fr-mb-0" id="categorie-<%= categorie %>"><%= titre %></h2>
+              <% if Vocabulaire.ajoutable_dans?(categorie) %>
+                <div class="fr-col-12 fr-col-md-6">
+                  <ul class="fr-btns-group fr-btns-group--sm fr-btns-group--inline-md fr-btns-group--right fr-btns-group--icon-left fr-mb-n2w">
+                    <li><%= link_to t("admin.vocabulaires.ajouter.#{categorie}"), new_admin_vocabulaire_path(categorie:), class: "fr-btn fr-btn--secondary fr-icon-add-line" %></li>
+                  </ul>
+                </div>
+              <% end %>
+            </div>
+            <p class="fr-text--sm fr-text-mention--grey fr-mt-1w fr-mb-2w"><%= t("admin.vocabulaires.aides.#{categorie}") %></p>
+            <div class="fr-table fr-table--no-caption fr-table--multiline tableau-vocabulaires fr-mb-0"><div class="fr-table__wrapper"><div class="fr-table__container"><div class="fr-table__content">
+              <table aria-labelledby="categorie-<%= categorie %>">
+                <thead>
+                  <tr>
+                    <th scope="col">Nom</th>
+                    <th scope="col">Utilisé par</th>
+                    <th scope="col"><span class="fr-sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <% rangeable = mots.first.rangeable? && params[:q].blank? %>
+                <%= tag.tbody id: "lignes-#{categorie}", data: ({ controller: "rangement" } if rangeable) do %>
+                  <% mots.each do |ligne| %>
+                    <%= render "ligne", ligne:, rangeable: %>
+                  <% end %>
+                <% end %>
+              </table>
+            </div></div></div></div>
+            <% mots.select { rangeable }.each do |ligne| %>
+              <%= form_with url: position_admin_vocabulaire_path(ligne), method: :patch, id: dom_id(ligne, :deplacement) do %>
+                <%= tag.button type: "submit", name: "position", hidden: true %>
+              <% end %>
+            <% end %>
+          </section>
+        <% end %>
+      <% end %>
     </div>
-  <% end %>
-  <%= pagination @vocabulaires, %w[q] %>
+  </div>
 </div>
