@@ -61,13 +61,14 @@
                   <% utiles.each do |donnee| %>
                     <td headers="<%= ligne %> <%= prefixe %>-groupe-<%= index %> <%= prefixe %>-donnee-<%= donnee.id %>" class="fr-cell--center">
                       <% chemin = chemins[donnee.id] %>
-                      <% if chemin && !chemin.direct? %>
+                      <% if chemin&.obtenue? %>
                         <span aria-hidden="true" class="fr-icon-checkbox-circle-fill fr-icon--sm icon-green"></span>
                         <span class="fr-sr-only">Obtenue</span>
                         <%= ligne_du_chemin(chemin, prefixe: "#{ligne}-#{donnee.id}") %>
                       <% elsif integrees.include?(donnee.id) %>
                         <span aria-hidden="true" class="fr-icon-checkbox-circle-fill fr-icon--sm icon-green"></span>
                         <span class="fr-sr-only">Intégrée</span>
+                        <%= ligne_du_chemin(chemin, prefixe: "#{ligne}-#{donnee.id}") %>
                       <% else %>
                         <span aria-hidden="true" class="fr-icon-subtract-line fr-icon--sm fr-text-mention--grey"></span>
                         <span class="fr-sr-only">Non intégrée</span>

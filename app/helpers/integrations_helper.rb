@@ -15,7 +15,7 @@ module IntegrationsHelper
   def description_de_donnee?(donnee) = DataserviceCardComponent.badge(donnee).present? || donnee.producteur.present? || donnee.uid_datagouv.present?
 
   def ligne_du_chemin(chemin, prefixe:, classe: nil, avec_liens: true)
-    return if chemin.nil? || chemin.direct?
+    return unless chemin&.par_une_brique?
 
     tag.span(mention_du_chemin(chemin, prefixe:, avec_liens:), class: ['mention-du-chemin fr-text--xs fr-text-mention--grey fr-mb-0', classe])
   end
@@ -27,16 +27,26 @@ module IntegrationsHelper
 
   def debut_de_la_phrase_du_chemin(chemin, solution, prefixe)
     sources, autres = chemin.via.partition(&:categorie_systeme_source?)
-    debut = "La solution #{solution.nom} récupère "
+    debut = sujet_de_la_phrase_du_chemin(chemin, solution)
     return safe_join([debut, 'ces informations via ', safe_join(autres.map { nom_de_chemin(it, prefixe:) }, ', ')]) if autres.any?
 
     "#{debut}les informations de cette API, en étant branchée à la source directement (#{sources.map(&:nom).join(', ')})"
   end
 
+  def sujet_de_la_phrase_du_chemin(chemin, solution)
+    return "La solution #{solution.nom} récupère " unless chemin.en_direct
+
+    "La solution #{solution.nom} intègre #{designation_definie(chemin.en_direct)} « #{chemin.en_direct.nom} » en direct, et récupère aussi "
+  end
+
+  def designation(solution) = solution.categorie_base_de_donnees? ? 'jeu de données' : 'API'
+  def designation_definie(solution) = solution.categorie_base_de_donnees? ? 'le jeu de données' : "l'API"
+
   def partiel_du_chemin(chemin) = (" · partiel : sans #{chemin.manquantes.map(&:nom).join(', ')}" if chemin.partiel?)
 
   def mention_du_chemin(chemin, prefixe:, avec_liens:)
-    safe_join(['via ', noms_des_chemins(chemin.via, prefixe:, avec_liens:), partiel_du_chemin(chemin)].compact)
+    debut = chemin.en_direct ? "#{designation(chemin.en_direct)} « #{chemin.en_direct.nom} » et via " : 'via '
+    safe_join([debut, noms_des_chemins(chemin.via, prefixe:, avec_liens:), partiel_du_chemin(chemin)].compact)
   end
 
   def noms_des_chemins(solutions, prefixe:, avec_liens: true)

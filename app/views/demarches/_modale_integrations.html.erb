@@ -48,7 +48,7 @@
                   <% utiles.each do |donnee| %>
                     <% integree = integrees_par_la_solution.include?(donnee.id)
                        chemin = chemins_de_la_solution[donnee.id]
-                       statut = if chemin && !chemin.direct? then ' : obtenue' elsif integree then ' : intégrée' else ' : non intégrée' end %>
+                       statut = if chemin&.obtenue? then ' : obtenue' elsif integree then ' : intégrée' else ' : non intégrée' end %>
                     <% apis_utilisees = chemin ? chemin.via.select(&:redistributrice_possible?) : []
                        volet = [donnee, *apis_utilisees].any? { description_de_donnee?(it) }
                        ligne = capture do %>
@@ -64,7 +64,7 @@
                           </summary>
                           <div class="fr-ml-3w fr-mt-1v fr-mb-1w">
                             <%= render 'demarches/description_de_la_donnee', donnee: %>
-                            <% if chemin && !chemin.direct? %>
+                            <% if chemin&.par_une_brique? %>
                               <div class="fr-background-alt--grey fr-p-1w fr-mt-1w">
                                 <%= phrase_du_chemin(chemin, solution:, prefixe: "#{modale_id}-#{donnee.id}-volet", suivie_de_l_api: apis_utilisees.any?) %>
                                 <% apis_utilisees.each do |api| %>

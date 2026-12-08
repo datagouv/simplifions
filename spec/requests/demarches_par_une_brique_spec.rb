@@ -54,6 +54,81 @@ RSpec.describe 'Cas d’usage : une donnée obtenue par une brique logicielle' d
     expect(page.find('.reco-card', text: /Via «\s+API Entreprise\s+»/)).to have_no_text('Profil acheteur X')
   end
 
+  describe 'logiciel intégrant aussi l’API en direct' do
+    it 'dit sur la carte et dans la fenêtre qu’il l’intègre et qu’il l’obtient aussi par Pass marché, là où les deux sont cochés' do
+      integre(profil_acheteur, attestation, demarches: [marches])
+
+      get demarche_path('marches-publics')
+
+      expect(carte('Profil acheteur X').text(:all).squish).to include('1/1').and include('API « API Entreprise » et via Pass marché')
+      expect(carte('Profil acheteur X').find('a', text: 'Pass marché', visible: :all)[:href]).to eq('/solutions/pass-marche')
+      expect(fenetre('Profil acheteur X').find('li', text: 'Attestation fiscale', visible: :all).text(:all).squish)
+        .to eq('Attestation fiscale : intégrée API « API Entreprise » et via Pass marché')
+    end
+
+    it 'nomme Pass marché, avec un lien, dans le volet déplié de la ligne' do
+      attestation.update!(organisations: [dinum])
+      integre(profil_acheteur, attestation, demarches: [marches])
+
+      get demarche_path('marches-publics')
+
+      volet = fenetre('Profil acheteur X').find('summary', text: 'Attestation fiscale', visible: :all).find(:xpath, '..')
+      expect(volet.find('summary', visible: :all).text(:all).squish).to include('intégrée API « API Entreprise » et via Pass marché')
+      expect(volet).to have_link('Pass marché', href: '/solutions/pass-marche', visible: :all)
+      expect(volet.text(:all).squish)
+        .to include('La solution Profil acheteur X intègre l\'API « API Entreprise » en direct, et récupère aussi ces informations via Pass marché')
+    end
+
+    it 'le dit aussi sous la coche du tableau comparatif' do
+      integre(profil_acheteur, attestation, demarches: [marches])
+      kbis = Solution.create!(nom: 'Extrait Kbis', categorie: 'api')
+      Integration.create!(integratrice: Solution.find_by!(nom: 'API Entreprise'), integree: kbis, type_integration: 'expose')
+      Recommandation.create!(demarche: marches, solution: kbis, niveau: :niveau_1, visible: true)
+      autre = Solution.create!(nom: 'Profil acheteur Y', categorie: 'logiciel_metier_cle_en_main', slug: 'profil-acheteur-y', visible: true)
+      integre(autre, kbis, demarches: [marches])
+
+      get demarche_path('marches-publics')
+
+      cellule = page.find('table tbody tr', text: 'Profil acheteur X', visible: :all).find("td[headers$='-donnee-#{attestation.id}']", visible: :all)
+      expect(cellule.text(:all).squish).to eq('Intégrée API « API Entreprise » et via Pass marché')
+      expect(cellule.find('a', text: 'Pass marché', visible: :all)[:href]).to eq('/solutions/pass-marche')
+    end
+
+    it 'nomme Pass marché sur la carte quand une autre API du bouquet arrive en direct' do
+      kbis = Solution.create!(nom: 'Extrait Kbis', categorie: 'api')
+      Integration.create!(integratrice: Solution.find_by!(nom: 'API Entreprise'), integree: kbis, type_integration: 'expose')
+      Recommandation.create!(demarche: marches, solution: kbis, niveau: :niveau_1, visible: true)
+      integre(profil_acheteur, kbis, demarches: [marches])
+
+      get demarche_path('marches-publics')
+
+      expect(carte('Profil acheteur X').text(:all).squish).to include('2/2').and include('API « API Entreprise » et via Pass marché')
+    end
+
+    it 'parle de jeu de données, sur la carte comme dans la fenêtre, pour un jeu de données recommandé' do
+      base = Solution.create!(nom: 'Base des marchés', categorie: 'base_de_donnees')
+      recommandation = Recommandation.create!(demarche: marches, solution: base, niveau: :niveau_2, visible: true, ordre: 2)
+      integre(pass_marche, base, demarches: [marches])
+      integre(profil_acheteur, base, demarches: [marches])
+
+      get demarche_path('marches-publics')
+
+      carte = page.find("##{ActionView::RecordIdentifier.dom_id(recommandation)}").find('.solution-integratrice-card', text: 'Profil acheteur X', visible: :all)
+      fenetre = page.find("dialog.fr-modal##{carte.find('button.solution-integratrice-card__oeil', visible: :all)['aria-controls']}", visible: :all)
+      expect(carte.text(:all).squish).to include('jeu de données « Base des marchés » et via Pass marché')
+      expect(fenetre.find('li', text: 'Base des marchés', visible: :all).text(:all).squish).to include('intégrée jeu de données « Base des marchés » et via Pass marché')
+    end
+
+    it 'ne parle pas de Pass marché sur une démarche où seule l’intégration en direct est cochée' do
+      integre(profil_acheteur, attestation, demarches: [aides])
+
+      get demarche_path('aides-publiques')
+
+      expect(carte('Profil acheteur X').text(:all).squish).to include('1/1').and include('API intégrée')
+      expect(carte('Profil acheteur X').text(:all)).not_to include('Pass marché')
+    end
+  end
+
   it 'suit une brique dans une brique, chaque maillon coché pour la démarche' do
     connecteur = Solution.create!(nom: 'Connecteur', categorie: 'brique_logicielle', slug: 'connecteur', visible: true)
     autre_api = Solution.create!(nom: 'Attestation sociale', categorie: 'api')
