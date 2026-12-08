@@ -3,7 +3,17 @@
   <div class="fr-col-12 fr-col-sm-3"><%= f.dsfr_text_field :icone %></div>
   <div class="fr-col-12 fr-col-sm-9"><%= f.dsfr_text_field :nom %></div>
 </div>
-<%= f.dsfr_text_field :titre_seo %>
+<% message_trop_long = f.field_id(:titre_seo, :trop_long) %>
+<% maximum = Demarche::LONGUEUR_CONSEILLEE_DU_TITRE_SEO %>
+<% trop_long = f.object.titre_seo_trop_long? %>
+<%= f.dsfr_text_field :titre_seo, input_group_options: { data: { controller: "longueur-conseillee", longueur_conseillee_maximum_value: maximum } },
+      data: { longueur_conseillee_target: "champ", action: "longueur-conseillee#mesurer" }, aria: { describedby: (message_trop_long if trop_long) } do %>
+  <div class="fr-messages-group" aria-live="polite">
+    <%= tag.p "Plus de #{maximum} caractères : les moteurs de recherche coupent le titre au-delà.", id: message_trop_long,
+          class: class_names("fr-message fr-message--warning", "fr-hidden" => !trop_long),
+          data: { longueur_conseillee_target: "message" } %>
+  </div>
+<% end %>
 <%= render "admin/slug", f: %>
 <%= f.dsfr_text_area :description_courte %>
 <div class="fr-grid-row fr-grid-row--gutters">
