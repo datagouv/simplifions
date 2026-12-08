@@ -57,8 +57,11 @@ class Recommandation < ApplicationRecord
 
   validate :ne_recommande_pas_de_solution_privee
 
-  Chemin = Data.define(:via, :manquantes) do
-    def direct? = via.empty?
+  Chemin = Data.define(:via, :manquantes, :en_direct) do
+    def initialize(via:, manquantes:, en_direct: nil) = super
+    def direct? = via.empty? || en_direct.present?
+    def par_une_brique? = via.any?
+    def obtenue? = par_une_brique? && !direct?
     def partiel? = manquantes.any?
   end
 
@@ -175,10 +178,15 @@ class Recommandation < ApplicationRecord
   def chemins_vers_les_donnees(obtentions) = donnees_attendues.to_h { [it.id, chemin_vers(it, obtentions)] }.compact
 
   def chemin_vers(donnee, obtentions)
-    return Chemin.new(via: [], manquantes: []) if obtentions.include?(Obtention.new(donnee:, brique: nil))
+    return chemin_direct(donnee, obtentions) if obtentions.include?(Obtention.new(donnee:, brique: nil))
 
     trouvees = obtentions.select { meme_source?(it.donnee, donnee) }
     Chemin.new(via: trouvees.map(&:chemin).uniq, manquantes: sources_manquantes(donnee, trouvees.map(&:donnee))) if trouvees.any?
+  end
+
+  def chemin_direct(donnee, obtentions)
+    briques = obtentions.select { it.brique && meme_source?(it.donnee, donnee) }.map(&:brique).uniq
+    Chemin.new(via: briques, manquantes: [], en_direct: (solution if briques.any?))
   end
 
   def meme_source?(une, autre) = feuilles[une.id].intersect?(feuilles[autre.id])

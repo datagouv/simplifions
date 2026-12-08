@@ -550,7 +550,7 @@ RSpec.describe 'Solutions' do
     def api(nom) = Solution.create!(nom:, categorie: 'api', visible: true, uid_datagouv: nom.parameterize)
     def integre(integratrice, integree) = Integration.create!(integratrice:, integree:, type_integration: 'consomme', statut: '✅ en production')
 
-    it 'montre ce que le logiciel obtient par Pass marché dans une tuile de la brique, liste repliée, sans répéter ce qu’il intègre lui-même' do
+    it 'montre ce que le logiciel obtient par Pass marché dans une tuile de la brique, liste repliée, y compris ce qu’il intègre aussi en direct' do
       logiciel = Solution.create!(nom: 'Profil acheteur', categorie: 'logiciel_metier_cle_en_main', slug: 'profil-acheteur', visible: true)
       pass_marche = Solution.create!(nom: 'Pass marché', categorie: 'brique_logicielle', slug: 'pass-marche', visible: true,
         vocabulaires: [vocabulaires(:type_api), Vocabulaire.create!(nom: "Hub d'échange", slug: 'hub-d-echange', categorie: 'type_solution')],
@@ -568,8 +568,8 @@ RSpec.describe 'Solutions' do
       expect(tuile.at_css('h3 a')['href']).to eq('/solutions/pass-marche')
       expect(tuile.text.squish).to include('Solution publique | DINUM').and include("API · Hub d'échange")
       bouton = tuile.at_css('button.fr-accordion__btn')
-      expect([bouton.text.squish, bouton['aria-expanded']]).to eq(['L’API utilisable par « Profil acheteur » via « Pass marché »', 'false'])
-      expect(tuile.at_css("##{bouton['aria-controls']}.fr-collapse").css('h5').map { it.text.squish }).to eq(['Attestation fiscale'])
+      expect([bouton.text.squish, bouton['aria-expanded']]).to eq(['2 API utilisables par « Profil acheteur » via « Pass marché »', 'false'])
+      expect(tuile.at_css("##{bouton['aria-controls']}.fr-collapse").css('h5').map { it.text.squish }).to eq(['API Sirene', 'Attestation fiscale'])
       expect(tuile.at_css('a.fr-link').text.squish).to eq('Voir la fiche Pass marché')
       expect(tuile.at_css('a.fr-link')['href']).to eq('/solutions/pass-marche')
     end

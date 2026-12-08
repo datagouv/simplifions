@@ -50,8 +50,19 @@ def creer_le_chemin_par_la_brique(ctx)
   ctx[:brique] = visible('brique de dématérialisation des marchés', 'brique_logicielle')
   integre(ctx[:brique], ctx[:api_b], demarches: [ctx[:demarche]])
   integre(ctx[:brique], ctx[:api_c] = api_publiee_de_la_brique)
+  creer_les_logiciels(ctx)
+end
+
+def creer_les_logiciels(ctx)
   ctx[:logiciel] = visible('logiciel', 'logiciel_metier_cle_en_main')
-  integre(ctx[:logiciel], ctx[:brique])
+  [ctx[:brique], ctx[:api_c]].each { integre(ctx[:logiciel], it) }
+  creer_le_logiciel_en_double(ctx)
+end
+
+def creer_le_logiciel_en_double(ctx)
+  ctx[:double] = visible('éditeur en double', 'logiciel_metier_cle_en_main')
+  integre(ctx[:double], ctx[:api_b], demarches: [ctx[:demarche]])
+  integre(ctx[:double], ctx[:brique])
   ctx
 end
 
@@ -98,6 +109,16 @@ def carte_de_la_brique(page, ctx)
   Verify.evidence(DOSSIER, page, 'carte-brique', "lien=#{lien.text.inspect} aria_label=#{lien['aria-label'].inspect} infobulle=#{infobulle.inspect}")
 end
 
+def en_direct_et_via(ctx) = "API « #{ctx[:bouquet].nom} » et via"
+
+def carte_en_double(page, ctx)
+  carte = carte_deployee(page, ctx, ctx[:double].nom)
+  texte = carte.text.squish
+  raise "carte en double : #{texte}" unless texte.include?(en_direct_et_via(ctx)) && carte.has_link?(href: "/solutions/#{ctx[:brique].slug}")
+
+  Verify.evidence(DOSSIER, page, 'carte-en-double', "carte=#{texte.inspect}")
+end
+
 def ligne_de_l_api(page, ctx)
   oeil = carte_deployee(page, ctx, ctx[:portail].nom).find('button.solution-integratrice-card__oeil')
   oeil.click
@@ -141,7 +162,15 @@ def cellule_du_tableau(page, ctx)
   mention = ligne.find('.mention-du-chemin').text.squish
   raise "cellule #{mention.inspect}" unless mention == via_la_source(ctx)
 
-  Verify.evidence(DOSSIER, page, 'tableau', "ligne=#{ligne.text.squish.inspect}")
+  double = cellule_en_double(page, ctx)
+  Verify.evidence(DOSSIER, page, 'tableau', "ligne=#{ligne.text.squish.inspect} cellule_en_double=#{double.inspect}")
+end
+
+def cellule_en_double(page, ctx)
+  double = page.find('table tr', text: ctx[:double].nom).find('.mention-du-chemin').text.squish
+  raise "cellule en double #{double.inspect}" unless double.start_with?(en_direct_et_via(ctx))
+
+  double
 end
 
 def ajouter_la_ligne_de_source(page, source)
@@ -207,11 +236,19 @@ def deplier_les_donnees(page, tuile, ctx)
   bouton.text.squish
 end
 
+def premiere_carte(page, ctx)
+  directe = section_des_donnees(page).first('h3').text.squish
+  raise "première carte #{directe.inspect}" unless directe == ctx[:api_c].nom
+
+  directe
+end
+
 def donnees_du_logiciel(page, ctx)
   page.visit("/solutions/#{ctx[:logiciel].slug}")
+  directe = premiere_carte(page, ctx)
   tuile = tuile_de_la_brique(page, ctx[:brique])
   libelle = deplier_les_donnees(page, tuile, ctx)
-  Verify.evidence(DOSSIER, page, 'donnees-logiciel', "accordeon=#{libelle.inspect} replie_au_depart=oui carte_apres_depliage=oui")
+  Verify.evidence(DOSSIER, page, 'donnees-logiciel', "premiere_carte=#{directe.inspect} accordeon=#{libelle.inspect} replie_au_depart=oui carte_apres_depliage=oui")
 end
 
 def page_du_bouquet(page, ctx)
@@ -227,13 +264,13 @@ end
 def onglet_des_solutions(page, ctx)
   Verify.login(page)
   page.visit("/admin/solutions/#{ctx[:logiciel].id}/edit")
-  page.assert_selector('[role=tab]', text: 'API et données intégrées (0)')
+  page.assert_selector('[role=tab]', text: 'API et données intégrées (1)')
   page.assert_selector('[role=tab]', text: 'Solutions qu’elle intègre (1)')
   Verify.onglet(page, 'Solutions qu’elle intègre')
   panneau = page.find('.fr-tabs__panel--selected')
   raise "onglet #{panneau.text.squish.inspect}" unless panneau.has_select?(selected: ctx[:brique].libelle_admin)
 
-  Verify.evidence(DOSSIER, page, 'admin-solutions-integrees', "brique_dans='Solutions qu’elle intègre (1)' api_et_donnees='(0)'")
+  Verify.evidence(DOSSIER, page, 'admin-solutions-integrees', "brique_dans='Solutions qu’elle intègre (1)' api_et_donnees='(1) : son API en direct'")
 end
 
 def page_de_la_redistribution(page, ctx)
@@ -261,6 +298,7 @@ Verify.drive(__FILE__) do |page|
   ctx = creer_le_cas
   Verify.check('Source card') { carte_de_la_source(page, ctx) }
   Verify.check('Brique card') { carte_de_la_brique(page, ctx) }
+  Verify.check('Double card') { carte_en_double(page, ctx) }
   ligne = Verify.check('Folded row') { ligne_repliee(page, ctx) }
   Verify.check('Unfolded row') { ligne_depliee(page, ctx, ligne) }
   Verify.check('Table') { cellule_du_tableau(page, ctx) }

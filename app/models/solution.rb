@@ -130,7 +130,7 @@ class Solution < ApplicationRecord
   def donnees_par_les_briques = consommees.categorie_brique_logicielle.includes(:organisations).order(:nom).index_with { donnees_obtenues_par(it) }.compact_blank
 
   def donnees_obtenues_par(brique)
-    Solution.where(id: obtenues_par(brique, Set[id])).where.not(id: consommees.select(:id)).visibles.sur_datagouv.includes(:organisations).order(:nom).to_a
+    Solution.where(id: obtenues_par(brique, Set[id])).visibles.sur_datagouv.includes(:organisations).order(:nom).to_a
   end
 
   def nombres_d_integrations
