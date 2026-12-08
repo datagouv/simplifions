@@ -1,5 +1,5 @@
 <%# locals: (f:, cartes:) -%>
-<% proposees = integrations_par_carte(f.object, cartes) %>
+<% proposees = f.object.integrations_par_carte(cartes) %>
 <% autorisees = f.object.integrations_autorisees.ids %>
 <div id="fenetres-des-integrations">
   <%= hidden_field_tag "demarche[integration_ids][]", "", id: nil %>

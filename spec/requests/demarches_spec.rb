@@ -675,13 +675,13 @@ RSpec.describe 'Demarches' do
       expect(response.body.scan('Aucune solution référencée').size).to eq(2)
     end
 
-    it 'rend chaque intégratrice en carte : titre vers la fiche, types de solution, données utiles intégrées toutes démarches confondues' do
+    it 'rend chaque intégratrice en carte : titre vers la fiche, types de solution, données utiles intégrées et cochées pour la démarche' do
       carte = Capybara.string(response.body).find('#donnees-disponibles .solution-integratrice-card', text: 'Acheteza')
 
       expect(carte).to have_link('Acheteza', href: '/solutions/acheteza')
       expect(carte).to have_link('Voir la fiche Acheteza', href: '/solutions/acheteza')
       expect(carte).to have_text('Profil acheteur • Portail agent')
-      expect(carte).to have_css('.indicator--green', text: '2/2')
+      expect(carte).to have_css('.indicator--yellow', text: '1/2')
       expect(carte).to have_text('API « Bouquet API Particulier »')
       expect(carte[:class]).not_to include('fr-enlarge-link')
     end

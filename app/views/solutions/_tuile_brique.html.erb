@@ -1,0 +1,28 @@
+<%# locals: (brique:, donnees:, zone:) -%>
+<% repli = "donnees-via-#{brique.id}" %>
+<div class="solution-integratrice-card fr-background-alt--grey fr-pb-3w fr-mt-2w" <%= tag.attributes(data: matomo_zone(zone, brique.nom)) %>>
+  <div class="fr-mb-2w">
+    <h3 class="fr-h5 fr-mb-1w">Via la brique logicielle « <%= link_to_if brique.page_publique?, brique.nom, solution_path(brique.slug), data: matomo_fiche_solution(brique) %> »</h3>
+    <%= render "badge_operateur", solution: brique %>
+  </div>
+  <% if brique.types_solution.any? %>
+    <p class="fr-text--sm"><%= brique.types_solution.join(" · ") %></p>
+  <% end %>
+  <section class="fr-accordion">
+    <h4 class="fr-accordion__title">
+      <button type="button" class="fr-accordion__btn" aria-expanded="false" aria-controls="<%= repli %>"><%= donnees_de_la_brique(donnees, @solution, brique) %></button>
+    </h4>
+    <div class="fr-collapse" id="<%= repli %>">
+      <ul class="fr-grid-row fr-grid-row--gutters list-none fr-pt-2w">
+        <% donnees.each do |donnee| %>
+          <li class="fr-col-12 fr-py-0 fr-mb-2w"><%= render DataserviceCardComponent.new(donnee, heading: "h5") %></li>
+        <% end %>
+      </ul>
+    </div>
+  </section>
+  <% if brique.page_publique? %>
+    <div class="fr-grid-row fr-grid-row--right fr-mt-2w">
+      <%= link_to solution_path(brique.slug), class: "fr-link fr-icon-arrow-right-line fr-link--icon-right", data: matomo_fiche_solution(brique) do %>Voir la fiche<span class="fr-sr-only"> <%= brique.nom %></span><% end %>
+    </div>
+  <% end %>
+</div>

@@ -18,21 +18,7 @@ class Demarche < ApplicationRecord
   validate { integrations_ecartees.each { errors.add(:base, :integration_hors_regle, libelle: it.libelle) } }
 
   scope :visibles, -> { where(visible: true) }
-  INTEGREE_ATTENDUE_PAR_LA_RECOMMANDATION = <<~SQL.squish.freeze
-    (integrations.integree_id = recommandations.solution_id AND recommandations.solution_id IN (SELECT id FROM solutions WHERE categorie IN (:hors_fiches)))
-    OR integrations.integree_id IN (SELECT exposees.integree_id FROM integrations exposees
-      WHERE exposees.type_integration = 'expose' AND exposees.integratrice_id = recommandations.solution_id AND exposees.id IN (:integrations_parues)
-      AND exposees.integree_id IN (SELECT utiles.solution_id FROM recommandations utiles
-        WHERE utiles.demarche_id = recommandations.demarche_id AND utiles.id IN (:utiles_parues)))
-  SQL
-  scope :avec_solutions_integratrices, lambda {
-    integrations = Integration.consomme.en_production.joins(:demarches)
-      .where(integratrice_id: Solution.visibles.where(categorie: Solution::CATEGORIES_INTEGRATRICES).select(:id))
-      .joins('INNER JOIN recommandations ON recommandations.demarche_id = demarches_integrations.demarche_id')
-      .merge(Recommandation.visibles.niveau_2)
-      .where(INTEGREE_ATTENDUE_PAR_LA_RECOMMANDATION, hors_fiches: Solution::HORS_FICHES, utiles_parues: Recommandation.niveau_1.parues.select(:id), integrations_parues: Integration.parues.select(:id))
-    where(id: integrations.select('demarches_integrations.demarche_id'))
-  }
+  def self.avec_solutions_integratrices = select { it.integratrices_par_categorie.any? }
   scope :en_brouillon, -> { where.not(brouillon: nil).or(where(id: Recommandation.en_brouillon.select(:demarche_id))) }
   def page_publique? = visible? && slug.present?
   def titre = "#{icone} #{nom}".strip
@@ -100,6 +86,7 @@ class Demarche < ApplicationRecord
   def couverture_du_groupe(recommandations, solution) = recommandations.map { it.couverture(solution.id) }.transpose.map(&:sum)
 
   def integrees_par(solution) = recommandations_publiees.flat_map { it.integrees.fetch(solution.id, []) }.to_set
+  def chemins_de(solution) = recommandations_publiees.map { it.chemins.fetch(solution.id, {}) }.reduce({}) { |chemins, autres| autres.merge(chemins) }
 
   def couverture(solution)
     integrees = integrees_par(solution)
@@ -123,10 +110,28 @@ class Demarche < ApplicationRecord
     elements.group_by { |element| cartes.find { fournies[it].include?(yield(element)) } }
   end
 
-  def integrations_autorisees = Integration.where(integree_id: recommandations.select(:solution_id))
+  def integrations_autorisees
+    briques = integrations.where(integratrice: Solution.categorie_brique_logicielle).select(:integratrice_id)
+    Integration.where.not(type_integration: 'redistribue').where(integree_id: Integration.meme_donnee(recommandations.pluck(:solution_id))).or(Integration.where(integree_id: briques))
+  end
+
   def integrations_proposees = integrations_autorisees.or(Integration.where(id: integration_ids))
 
+  def integrations_par_carte(cartes)
+    familles = cartes.index_with { Integration.meme_donnee(it.solution.fournies.map(&:id)) }
+    cochees = Integration.where(id: integration_ids).group_by(&:integratrice_id)
+    integrations_proposees.includes(:integree, integratrice: :organisations).order(:id)
+      .group_by { carte_de(it.integree_id, familles, cochees, Set.new) }
+  end
+
   private
+
+  def carte_de(solution_id, familles, cochees, vues)
+    carte = familles.find { |_carte, famille| famille.include?(solution_id) }&.first
+    return carte if carte || !vues.add?(solution_id)
+
+    cochees.fetch(solution_id, []).lazy.filter_map { carte_de(it.integree_id, familles, cochees, vues) }.first
+  end
 
   def cartes_telles_que_publiees
     utiles, cartes = recommandations_telles_que_publiees.partition(&:niveau_1?)

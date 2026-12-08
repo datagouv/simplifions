@@ -56,10 +56,12 @@ class Solution < ApplicationRecord
   has_many :consommees, -> { merge(Integration.consomme.en_production) },
     through: :integrations_comme_integratrice, source: :integree
 
-  HORS_FICHES = %w[api base_de_donnees].freeze
+  CATEGORIES_DE_DONNEES = %w[api base_de_donnees].freeze
+  HORS_FICHES = [*CATEGORIES_DE_DONNEES, 'systeme_source'].freeze
   enum :categorie,
-    %w[brique_logicielle api base_de_donnees site_de_consultation logiciel_metier_cle_en_main].index_with(&:itself),
+    %w[brique_logicielle api base_de_donnees site_de_consultation logiciel_metier_cle_en_main systeme_source].index_with(&:itself),
     prefix: true
+  validate { errors.add(:base, :systeme_source_publie) if categorie_systeme_source? && visible? }
 
   scope :visibles, -> { where(visible: true) }
   scope :sur_datagouv, -> { where.not(uid_datagouv: [nil, '']) }
@@ -86,6 +88,7 @@ class Solution < ApplicationRecord
   end
 
   def fiche? = HORS_FICHES.exclude?(categorie)
+  def redistributrice_possible? = CATEGORIES_DE_DONNEES.include?(categorie)
   def page_publique? = visible? && slug.present?
 
   def champ_masque?(champ)
@@ -113,7 +116,7 @@ class Solution < ApplicationRecord
 
   scope :de_la_categorie, ->(categorie) { categories.key?(categorie) || categorie == 'sans_categorie' ? where(categorie: categories[categorie]) : all }
   scope :par_libelle_admin, -> { order(:nom, :categorie) }
-  scope :recommandables, ->(deja) { where(categorie: HORS_FICHES).or(where("'API' = ANY(types_solution)")).or(where(id: deja)) }
+  scope :recommandables, ->(deja) { where(categorie: CATEGORIES_DE_DONNEES).or(where("'API' = ANY(types_solution)")).or(where(id: deja)) }
   def self.choix_admin = par_libelle_admin.map { [it.libelle_admin, it.id] }
   def libelle_admin = categorie ? "#{nom} (#{Vocabulaire.nom_de(categorie)})" : nom
 
@@ -125,14 +128,22 @@ class Solution < ApplicationRecord
 
   def api_fournies_dans_l_ordre = exposees.order(Integration.ordre_public)
 
+  def donnees_par_les_briques = consommees.categorie_brique_logicielle.includes(:organisations).order(:nom).index_with { donnees_obtenues_par(it) }.compact_blank
+
+  def donnees_obtenues_par(brique)
+    Solution.where(id: obtenues_par(brique, Set[id])).where.not(id: consommees.select(:id)).visibles.sur_datagouv.includes(:organisations).order(:nom).to_a
+  end
+
   def nombres_d_integrations
     {
       fournies: Integration.de_la_fiche(self, :fournies).size,
       integrees: Integration.de_la_fiche(self, :integrees).size,
-      solutions_integrees: Integration.fournisseuses_des_api_integrees_par(self).count,
+      solutions_integrees: (nombre_de_solutions_integrees if fiche?),
       integratrices: Integration.de_la_fiche(self, :integratrices).size + integrations_de_ses_api.distinct.count
-    }
+    }.compact
   end
+
+  def nombre_de_solutions_integrees = Integration.de_la_fiche(self, :solutions).size + Integration.fournisseuses_des_api_integrees_par(self).count
 
   def integratrices_visibles = Solution.visibles.where(id: Integration.en_production.where(integree: fournies).select(:integratrice_id))
 
@@ -177,12 +188,13 @@ class Solution < ApplicationRecord
   end
 
   def couvertures
-    paires_integrees.each_with_object({}) do |(integratrice_id, demarche, integree_id), couvertures|
-      y = y_par_demarche[demarche.id] || next
-      cellule = (couvertures[integratrice_id] ||= {})[demarche] ||= [0, y]
-      cellule[0] += 1 if paires_utiles.include?([demarche.id, integree_id])
+    listees = integratrices_visibles.ids
+    demarches_attendant_ses_donnees.each_with_object({}) do |demarche, couvertures|
+      Recommandation.new(demarche:, solution: self).couvertures.slice(*listees).each { |integratrice_id, couverture| (couvertures[integratrice_id] ||= {})[demarche] = couverture }
     end
   end
+
+  def demarches_attendant_ses_donnees = Demarche.visibles.where(id: Recommandation.niveau_1.parues.where(solution: fournies).select(:demarche_id)).order(:id)
 
   def demarche_ids_recommandantes = @demarche_ids_recommandantes ||= recommandations.visibles.order(:id).pluck(:demarche_id)
 
@@ -223,30 +235,18 @@ class Solution < ApplicationRecord
 
   def datagouv_vides = DATAGOUV.index_with(nil).merge(datagouv_organisation_badges: [])
 
-  def paires_utiles
-    @paires_utiles ||= Recommandation.niveau_1.parues.where(solution: fournies).pluck(:demarche_id, :solution_id).to_set
-  end
+  def obtenues_par(brique, vues)
+    return [] unless vues.add?(brique.id)
 
-  def y_par_demarche
-    @y_par_demarche ||= paires_utiles.map(&:first).tally
-  end
-
-  def paires_integrees
-    Integration.en_production.where(integree: fournies, integratrice: Solution.visibles)
-      .preload(:demarches).flat_map do |integration|
-        integration.demarches.select(&:visible?)
-          .map { |demarche| [integration.integratrice_id, demarche, integration.integree_id] }
-      end
+    brique.consommees.flat_map { it.categorie_brique_logicielle? ? obtenues_par(it, vues) : [it.id] }
   end
 
   def demarche_ids_integres
-    integrees = integrations_comme_integratrice.en_production.joins(:demarches)
-      .pluck(Arel.sql('demarches.id'), :integree_id).to_set
-    Recommandation.visibles.preload(solution: :exposees)
-      .filter_map { |reco| reco.demarche_id if integre_pour?(reco, integrees) }
+    Recommandation.visibles.where(demarche_id: demarches_cochees_pour_elle_ou_ses_briques).order(:id).includes(:demarche, solution: :exposees)
+      .filter_map { |recommandation| recommandation.demarche_id if recommandation.integratrices.exists?(id) }
   end
 
-  def integre_pour?(reco, integrees)
-    reco.solution.fournies.any? { |donnee| integrees.include?([reco.demarche_id, donnee.id]) }
+  def demarches_cochees_pour_elle_ou_ses_briques
+    Integration.joins(:demarches).where(integratrice: [self, *consommees.categorie_brique_logicielle]).select('demarches.id')
   end
 end

@@ -1,7 +1,7 @@
 <%# locals: (demarche:, recommandations:) -%>
 <% cartes = recommandations.select(&:niveau_2?) %>
 <% donnees = donnees_par_carte(recommandations) %>
-<% integrations = integrations_par_carte(demarche, cartes) %>
+<% integrations = demarche.integrations_par_carte(cartes) %>
 <section id="solutions-recommandees" class="bloc-modifiable" aria-labelledby="bloc-solutions-recommandees" data-controller="section-depliable">
   <div class="bloc-modifiable__entete">
     <h2 id="bloc-solutions-recommandees" class="fr-h4">Solutions recommandées <span id="compte-des-solutions-recommandees" class="fr-text-mention--grey">(<%= cartes.size %>)</span></h2>

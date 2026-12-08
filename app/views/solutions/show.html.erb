@@ -6,17 +6,18 @@
    usagers = @solution.usagers
    acteurs = @solution.acteurs
    utilisees = @solution.consommees.visibles.sur_datagouv.includes(:organisations).load
+   par_les_briques = @solution.donnees_par_les_briques
    fournies = @solution.api_fournies_dans_l_ordre.visibles.sur_datagouv.includes(:organisations).load
    demarches = @solution.demarches_simplifiables
-   comparables = Demarche.avec_solutions_integratrices.where(id: demarches).ids
+   comparables = Demarche.where(id: demarches).avec_solutions_integratrices.map(&:id)
    couvertures = @solution.couvertures
    nb_apis = @solution.nb_donnees_integrees
    onglets = @solution.integratrices_par_categorie
    sections = [['possibilites-simplification', 'Possibilités de simplification'],
                ['cas-usages-simplifiables', "Cas d'usages simplifiables"]]
-   sections << ['donnees-api-utilisees', 'Données et API utilisées'] if utilisees.any?
+   sections << ['donnees-api-utilisees', 'Données et API utilisées'] if utilisees.any? || par_les_briques.any?
    sections << ['donnees-api-fournies', 'Données et API fournies'] if fournies.any?
-   sections << ['donnees-api', 'Données et API'] if utilisees.empty? && fournies.empty?
+   sections << ['donnees-api', 'Données et API'] if utilisees.empty? && par_les_briques.empty? && fournies.empty?
    sections << ['solutions-integratices', 'Solutions intégratrices'] if onglets.any?
    lien_modification = contact_path("modifier-solution", solution: @solution.slug) %>
 <div class="fr-container fr-mt-1v">
@@ -109,18 +110,23 @@
     <% end %>
   <% end %>
 
-  <% [['donnees-api-utilisees', 'Données et API utilisées', utilisees],
-      ['donnees-api-fournies', 'Données et API fournies', fournies]].each do |id, titre, donnees| %>
-    <% next if donnees.empty? %>
+  <% [['donnees-api-utilisees', 'Données et API utilisées', utilisees, par_les_briques],
+      ['donnees-api-fournies', 'Données et API fournies', fournies, {}]].each do |id, titre, donnees, briques| %>
+    <% next if donnees.empty? && briques.empty? %>
     <%= render ArticleSectionComponent.new(id:, label: titre) do %>
-      <ul class="fr-grid-row fr-grid-row--gutters list-none fr-pt-2w" <%= tag.attributes(data: matomo_zone("Solution › #{titre}")) %>>
-        <% donnees.each do |donnee| %>
-          <li class="fr-col-12 fr-py-0 fr-mb-2w"><%= render DataserviceCardComponent.new(donnee) %></li>
-        <% end %>
-      </ul>
+      <% if donnees.any? %>
+        <ul class="fr-grid-row fr-grid-row--gutters list-none fr-pt-2w" <%= tag.attributes(data: matomo_zone("Solution › #{titre}")) %>>
+          <% donnees.each do |donnee| %>
+            <li class="fr-col-12 fr-py-0 fr-mb-2w"><%= render DataserviceCardComponent.new(donnee) %></li>
+          <% end %>
+        </ul>
+      <% end %>
+      <% briques.each do |brique, donnees_de_la_brique| %>
+        <%= render "tuile_brique", brique:, donnees: donnees_de_la_brique, zone: "Solution › #{titre} › Via une brique" %>
+      <% end %>
     <% end %>
   <% end %>
-  <% if utilisees.empty? && fournies.empty? %>
+  <% if utilisees.empty? && par_les_briques.empty? && fournies.empty? %>
     <%= render ArticleSectionComponent.new(id: 'donnees-api', label: 'Données et API') do %>
       <p class="fr-text--sm"><i>Aucun jeu de données ou API utilisé ou fourni par cette solution actuellement.</i></p>
     <% end %>

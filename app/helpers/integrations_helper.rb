@@ -10,17 +10,78 @@ module IntegrationsHelper
 
   def titre_groupe_donnees(bouquet) = bouquet || t('public.autres_donnees_utiles')
 
+  LONGUEUR_MAX_D_UN_NOM_DE_CHEMIN = 28
+
+  def description_de_donnee?(donnee) = DataserviceCardComponent.badge(donnee).present? || donnee.producteur.present? || donnee.uid_datagouv.present?
+
+  def ligne_du_chemin(chemin, prefixe:, classe: nil, avec_liens: true)
+    return if chemin.nil? || chemin.direct?
+
+    tag.span(mention_du_chemin(chemin, prefixe:, avec_liens:), class: ['mention-du-chemin fr-text--xs fr-text-mention--grey fr-mb-0', classe])
+  end
+
+  def phrase_du_chemin(chemin, solution:, prefixe:, suivie_de_l_api: false)
+    morceaux = [debut_de_la_phrase_du_chemin(chemin, solution, prefixe), partiel_du_chemin(chemin), ("\u00a0:" if suivie_de_l_api)]
+    tag.span(safe_join(morceaux.compact), class: ['mention-du-chemin fr-text--xs fr-text-mention--grey', suivie_de_l_api ? 'fr-mb-2w' : 'fr-mb-0'])
+  end
+
+  def debut_de_la_phrase_du_chemin(chemin, solution, prefixe)
+    sources, autres = chemin.via.partition(&:categorie_systeme_source?)
+    debut = "La solution #{solution.nom} récupère "
+    return safe_join([debut, 'ces informations via ', safe_join(autres.map { nom_de_chemin(it, prefixe:) }, ', ')]) if autres.any?
+
+    "#{debut}les informations de cette API, en étant branchée à la source directement (#{sources.map(&:nom).join(', ')})"
+  end
+
+  def partiel_du_chemin(chemin) = (" · partiel : sans #{chemin.manquantes.map(&:nom).join(', ')}" if chemin.partiel?)
+
+  def mention_du_chemin(chemin, prefixe:, avec_liens:)
+    safe_join(['via ', noms_des_chemins(chemin.via, prefixe:, avec_liens:), partiel_du_chemin(chemin)].compact)
+  end
+
+  def noms_des_chemins(solutions, prefixe:, avec_liens: true)
+    sources, autres = solutions.partition(&:categorie_systeme_source?)
+    morceaux = autres.map { avec_liens ? nom_de_chemin(it, prefixe:) : it.nom }
+    morceaux << "la source directement (#{sources.map(&:nom).join(', ')})" if sources.any?
+    safe_join(morceaux, ', ')
+  end
+
+  def nom_de_chemin(solution, prefixe:)
+    return solution.nom unless solution.page_publique?
+    return link_to(solution.nom, solution_path(solution.slug)) if solution.nom.length <= LONGUEUR_MAX_D_UN_NOM_DE_CHEMIN
+
+    lien_abrege_avec_infobulle(solution, "infobulle-#{prefixe}-#{solution.id}")
+  end
+
+  def lien_abrege_avec_infobulle(solution, infobulle)
+    abrege = truncate(solution.nom, length: LONGUEUR_MAX_D_UN_NOM_DE_CHEMIN, omission: '…')
+    safe_join([link_to(abrege, solution_path(solution.slug), aria: { label: solution.nom, describedby: infobulle }),
+               tag.span(solution.nom, class: 'fr-tooltip fr-placement', id: infobulle, role: 'tooltip', aria: { hidden: true })])
+  end
+
   ONGLETS_D_INTEGRATIONS = { fournies: 'api-fournies', integrees: 'api-integrees', solutions_integrees: 'solutions-integrees',
-                             integratrices: 'integratrices' }.freeze
+                             integratrices: 'integratrices', sources: 'sources', redistributrices: 'redistributrices' }.freeze
 
   def libelles_des_onglets_d_integrations(solution)
-    solution.nombres_d_integrations.to_h do |liste, nombre|
+    solution.nombres_d_integrations.merge(nombres_de_redistributions(solution)).to_h do |liste, nombre|
       [ONGLETS_D_INTEGRATIONS.fetch(liste), "#{t("admin.integrations_de_la_solution.#{liste}")} (#{nombre})"]
     end
   end
 
+  def nombres_de_redistributions(solution)
+    { sources: (Integration.de_la_fiche(solution, :sources).size if solution.redistributrice_possible?),
+      redistributrices: (Integration.de_la_fiche(solution, :redistributrices).size unless solution.fiche?) }.compact
+  end
+
   def ligne_vide(liste, solution_id)
     Integration.new("#{Integration.colonne_fixe(liste)}_id": solution_id, type_integration: Integration::TYPE_DE_LISTE[liste.to_s])
+  end
+
+  def choix_de_solutions_de_la_liste(liste, fiche)
+    liste = liste.to_s
+    return choix_de_solutions unless fiche&.fiche? && liste.in?(%w[integrees solutions])
+
+    (@choix_par_liste ||= {})[liste] ||= (liste == 'solutions' ? Solution.fiches : Solution.where(categorie: Solution::HORS_FICHES)).choix_admin
   end
 
   def lignes_d_integrations(solution, liste) = [*Integration.de_la_fiche(solution, liste), ligne_vide(liste, solution.id)]

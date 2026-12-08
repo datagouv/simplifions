@@ -3,7 +3,7 @@ require_relative '../harness'
 DOSSIER = 'admin-saisie-solution'.freeze
 IMAGE = 'app/assets/images/articles/api-franceconnectees-donnees-personnelles.png'.freeze
 
-PANNEAUX = { 'API/jeu de données fournis' => 'api-fournies', 'API/jeu de données intégrés' => 'api-integrees',
+PANNEAUX = { 'API/jeu de données fournis' => 'api-fournies', 'API et données intégrées' => 'api-integrees',
              'Solutions qui l’intègrent' => 'integratrices' }.freeze
 
 def integrations_liees(page)
@@ -15,6 +15,8 @@ def integrations_liees(page)
 end
 
 def solutions_integrees(page)
+  return [] unless page.has_selector?('[role=tab]', text: /\ASolutions qu’elle intègre/, wait: 0)
+
   Verify.onglet(page, 'Solutions qu’elle intègre')
   page.find('#onglet-solutions-integrees-panneau').all('li').map { it.text.split(' — via ').first }
 end
@@ -110,7 +112,7 @@ Verify.drive(__FILE__) do |page|
   solution = creer_solution(nom, api, demarche)
   Verify.login(page)
   Verify.check('Fiche') do
-    fiche(page, solution, { 'API/jeu de données intégrés' => [api.libelle_admin], 'Solutions qu’elle intègre' => fournisseuses_en_base(solution),
+    fiche(page, solution, { 'API et données intégrées' => [api.libelle_admin], 'Solutions qu’elle intègre' => fournisseuses_en_base(solution),
                             'Recommandée dans' => [demarche.nom] })
   end
   Verify.check('Other side') { autre_cote(page, api, solution) }

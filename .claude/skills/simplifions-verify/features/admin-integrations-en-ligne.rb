@@ -1,7 +1,8 @@
 require_relative '../harness'
 
 DOSSIER = 'admin-integrations-en-ligne'.freeze
-INTEGRE = 'la nouvelle ligne de « API/jeu de données intégrés »'.freeze
+INTEGRE = 'la nouvelle ligne de « API et données intégrées »'.freeze
+SOLUTIONS = 'la nouvelle ligne de « Solutions qu’elle intègre »'.freeze
 L_INTEGRENT = 'la nouvelle ligne de « Solutions qui l’intègrent »'.freeze
 BROUILLON_ENREGISTRE = 'brouillon enregistré, non publié'.freeze
 AJOUTEE = 'Ajoutée au brouillon'.freeze
@@ -54,7 +55,7 @@ end
 
 def libelles_attendus(nombres, ajoutees)
   [
-    "API/jeu de données fournis (#{nombres[:fournies]})", "API/jeu de données intégrés (#{nombres[:integrees] + ajoutees})",
+    "API/jeu de données fournis (#{nombres[:fournies]})", "API et données intégrées (#{nombres[:integrees] + ajoutees})",
     "Solutions qui l’intègrent (#{nombres[:integratrices] + ajoutees})"
   ]
 end
@@ -232,12 +233,12 @@ def remettre_la_ligne(page, ctx)
 end
 
 def erreur_elle_meme(page, ctx)
-  onglet_integrees(page, ctx[:solution])
-  page.select ctx[:solution].libelle_admin, from: "API ou jeu de données de #{INTEGRE} (obligatoire)"
-  raise 'liste de type dans l’onglet API/jeu de données intégrés' if page.has_field?("Type d’intégration de #{INTEGRE} (obligatoire)", wait: 0)
+  onglet_integrees(page, ctx[:solution], 'solutions-integrees')
+  page.select ctx[:solution].libelle_admin, from: "Brique, logiciel ou portail de #{SOLUTIONS} (obligatoire)"
+  raise 'liste de type dans l’onglet Solutions qu’elle intègre' if page.has_field?("Type d’intégration de #{SOLUTIONS} (obligatoire)", wait: 0)
 
-  page.click_button "Ajouter #{INTEGRE}"
-  erreur = page.find('#erreurs_integrees_integration', text: 'elle-même')
+  page.click_button "Ajouter #{SOLUTIONS}"
+  erreur = page.find('#erreurs_solutions_integration', text: 'elle-même')
   en_base = compter(ctx[:solution])
   raise "créée malgré l'erreur : #{en_base} au lieu de #{ctx[:avant]}" unless en_base == ctx[:avant]
 
@@ -246,7 +247,7 @@ end
 
 def preuve_de_l_erreur(page, erreur, en_base, avant)
   Verify.evidence(DOSSIER, page, 'erreur-ligne', "erreur=#{erreur.text} focus=#{Verify.focus_sur(page)} en_base=#{en_base} avant=#{avant} " \
-                                                 "decrit_par=#{page.find('tr#integrees_integration button')['aria-describedby']}")
+                                                 "decrit_par=#{page.find('tr#solutions_integration button')['aria-describedby']}")
 end
 
 def ajouter_une_ligne(page, ligne, choix)
@@ -256,6 +257,7 @@ def ajouter_une_ligne(page, ligne, choix)
 end
 
 def ajouter_l_integree(page, ctx)
+  Verify.onglet(page, 'API et données intégrées')
   ajouter_une_ligne(page, INTEGRE, 'API ou jeu de données' => ctx[:api].libelle_admin)
   page.assert_selector '#message-integrations .fr-valid-text', text: "#{ctx[:api].libelle_admin} (intégrée) » : #{BROUILLON_ENREGISTRE}"
   ctx[:integree_creee] = integree_creee(ctx)
@@ -493,8 +495,8 @@ end
 
 def ajouts_en_attente_chez_la_publiee(page, ctx)
   masquee = ctx[:masquee]
-  vers_p = ajout_en_attente(page, ctx, 'api-integrees', INTEGRE, { champ: 'API ou jeu de données', valeur: ctx[:publiee].libelle_admin },
-                            { porteuse: ctx[:publiee], liste: 'integrees', vide: 'integree', trouvee: -> { masquee.integrations_comme_integratrice.find_by!(integree: ctx[:publiee]) } })
+  vers_p = ajout_en_attente(page, ctx, 'solutions-integrees', SOLUTIONS, { champ: 'Brique, logiciel ou portail', valeur: ctx[:publiee].libelle_admin },
+                            { porteuse: ctx[:publiee], liste: 'solutions', vide: 'integree', trouvee: -> { masquee.integrations_comme_integratrice.find_by!(integree: ctx[:publiee]) } })
   depuis_q = ajout_en_attente(page, ctx, 'integratrices', L_INTEGRENT, { champ: 'Solution', valeur: ctx[:api_publiee].libelle_admin, type: 'Intégrée' },
                               { porteuse: ctx[:api_publiee], liste: 'integratrices', vide: 'integratrice', trouvee: -> { masquee.integrations_comme_integree.find_by!(integratrice: ctx[:api_publiee]) } })
   ajoutee_sur_la_fiche_de_la_publiee(page, ctx[:publiee], vers_p, 'integratrices')

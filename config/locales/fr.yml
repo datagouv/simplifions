@@ -99,6 +99,7 @@ fr:
         base_de_donnees: "Jeu de données"
         site_de_consultation: "Portail de consultation"
         logiciel_metier_cle_en_main: "Logiciel métier"
+        systeme_source: "Système d’information source"
       vocabulaire/categorie:
         usager: "Usager"
         type_simplification: "Type de simplification"
@@ -109,6 +110,7 @@ fr:
       integration/type_integration:
         expose: "Fournie"
         consomme: "Intégrée"
+        redistribue: "Redistribuée"
     hints:
       demarche:
         titre_seo: "Titre affiché par les moteurs de recherche et au partage d’un lien. Vide : « Démarche - <nom> »."
@@ -177,6 +179,11 @@ fr:
       format_slug: "ne doit contenir que des minuscules sans accent, des chiffres et des tirets"
       solution_integree_elle_meme: "Une solution ne peut pas s’intégrer elle-même"
       pas_fournie: "Seule une API ou un jeu de données fourni se range"
+      redistributrice_hors_categorie: "Seule une API ou un jeu de données redistribue une source"
+      redistribution_sans_statut: "Une source redistribuée n’a pas de statut"
+      source_hors_categorie: "La source redistribuée est une API, un jeu de données ou un système d’information source"
+      boucle_de_redistribution: "Boucle refusée : « %{source} » redistribue déjà « %{api} », directement ou non"
+      systeme_source_publie: "Un système d’information source ne se publie pas : il sert seulement au calcul des données intégrées"
       demarche_hors_regle: "La démarche « %{nom} » ne recommande pas l’API ou le jeu de données intégré"
       integration_hors_regle: "L’intégration « %{libelle} » porte sur une API ou un jeu de données que la démarche ne recommande pas"
       recommandation_refusee: "La recommandation « %{libelle} » ne peut pas être publiée : %{erreurs}"
@@ -281,9 +288,16 @@ fr:
     enregistre: "« %{nom} » enregistré."
     integrations_de_la_solution:
       fournies: "API/jeu de données fournis"
-      integrees: "API/jeu de données intégrés"
+      integrees: "API et données intégrées"
+      solutions: "Solutions qu’elle intègre"
       solutions_integrees: "Solutions qu’elle intègre"
       integratrices: "Solutions qui l’intègrent"
+      sources: "Sources redistribuées"
+      redistributrices: "API qui la redistribuent"
+    colonnes_des_integrations:
+      solutions: "Brique, logiciel ou portail"
+      sources: "Source redistribuée : API, jeu de données ou système d’information source"
+      redistributrices: "API ou jeu de données qui la redistribue"
     erreurs:
       one: "1 erreur à corriger"
       other: "%{count} erreurs à corriger"

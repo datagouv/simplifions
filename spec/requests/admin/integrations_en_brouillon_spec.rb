@@ -223,7 +223,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
       ligne = "tr##{ActionView::RecordIdentifier.dom_id(integration)}"
       expect(page.at_css("#onglet-api-fournies-panneau #{ligne}")).to be_present
       expect(page.at_css("#onglet-api-integrees-panneau #{ligne}")).to be_nil
-      expect(%w[api-fournies api-integrees].map { page.at_css("#onglet-#{it}").text.squish }).to eq(['API/jeu de données fournis (1)', 'API/jeu de données intégrés (0)'])
+      expect(%w[api-fournies api-integrees].map { page.at_css("#onglet-#{it}").text.squish }).to eq(['API/jeu de données fournis (1)', 'API et données intégrées (0)'])
       expect(page.css("#onglet-api-fournies-panneau #{ligne} button").map { it.text.squish }.grep(/Monter|Descendre/)).to be_empty
     end
 
@@ -299,7 +299,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
       ajoutee = ajouter('integrees', integratrice_id: acheteza.id, integree_id: api_impot.id, statut: Integration::STATUT_EN_PRODUCTION)
       expect(flux('message-integrations').text.squish).to eq('« Acheteza (Logiciel métier) → API Impôt (API) (intégrée) » : brouillon enregistré, non publié.')
       expect(ligne_de_la_fiche(acheteza, ajoutee).at_css('.fr-badge').text.squish).to eq('Ajoutée au brouillon')
-      expect(onglet(acheteza, 'api-integrees')).to eq('API/jeu de données intégrés (2)')
+      expect(onglet(acheteza, 'api-integrees')).to eq('API et données intégrées (2)')
       expect(ligne_de_la_fiche(api_impot, ajoutee)).to be_nil
       expect(onglet(api_impot, 'integratrices')).to eq('Solutions qui l’intègrent (0)')
       expect(page_publique('acheteza')).not_to include('dataservices/impot1')
@@ -340,8 +340,8 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
     it 'laisse hors des solutions qu’une solution intègre l’API fournie ajoutée au brouillon d’une autre solution' do
       ajouter('fournies', integratrice_id: zeta.id, integree_id: api_qf.id)
       expect(onglet(acheteza, 'solutions-integrees')).to eq('Solutions qu’elle intègre (1)')
-      expect(page.at_css('#onglet-solutions-integrees-panneau').text).to include('Bouquet')
-      expect(page.at_css('#onglet-solutions-integrees-panneau').text).not_to include('Zeta')
+      expect(page.at_css('#onglet-solutions-integrees-panneau ul').text).to include('Bouquet')
+      expect(page.at_css('#onglet-solutions-integrees-panneau ul').text).not_to include('Zeta')
     end
 
     it 'garde la ligne ajoutée hors des API fournies et des solutions intégratrices sur le site' do
@@ -486,7 +486,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
         expect(response).to have_http_status(:ok)
         expect(integration.reload.statut).to eq(Integration::STATUT_EN_PRODUCTION)
         expect(integration.brouillon).to include('statut' => '📦 en recette', 'porteuse_id' => zeta.id)
-        expect(flux('onglet-api-integrees').text.squish).to eq('API/jeu de données intégrés (1)')
+        expect(flux('onglet-api-integrees').text.squish).to eq('API et données intégrées (1)')
 
         envoyer_depuis_la_fiche(zeta, 'suppression')
         expect(response).to have_http_status(:ok)

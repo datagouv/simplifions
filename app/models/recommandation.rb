@@ -57,15 +57,26 @@ class Recommandation < ApplicationRecord
 
   validate :ne_recommande_pas_de_solution_privee
 
+  Chemin = Data.define(:via, :manquantes) do
+    def direct? = via.empty?
+    def partiel? = manquantes.any?
+  end
+
+  Obtention = Data.define(:donnee, :brique) do
+    def chemin = brique || donnee
+  end
+
   attr_writer :apis_utiles
 
-  def solutions_integratrices
-    Solution.visibles.where(
-      id: Integration.en_production.where(id: demarche.integration_ids)
-        .where(integree: solution.fournies)
-        .select(:integratrice_id)
-    )
+  def solutions_integratrices = Solution.visibles.where(id: integratrices)
+
+  def integratrices
+    famille = Integration.meme_donnee(solution.fournies.map(&:id), redistributions)
+    directes = Integration.en_production.where(id: demarche.integration_ids, integree_id: famille).select(:integratrice_id)
+    Solution.where(id: directes).or(Solution.where(id: integratrices_par_les_briques(famille)))
   end
+
+  def integratrices_par_les_briques(famille) = Integration.consomme.en_production.where(integree_id: briques_qui_obtiennent(famille).keys).select(:integratrice_id)
 
   def couvertures
     return {} if donnees_attendues.empty?
@@ -75,11 +86,8 @@ class Recommandation < ApplicationRecord
 
   def couverture(integratrice_id) = [integrees.fetch(integratrice_id, []).size, donnees_attendues.size]
 
-  def integrees
-    @integrees ||= Integration.consomme.en_production.where(integree_id: donnees_attendues.map(&:id))
-      .distinct.pluck(:integratrice_id, :integree_id)
-      .group_by(&:first).transform_values { |paires| paires.map(&:last) }
-  end
+  def integrees = @integrees ||= chemins.transform_values(&:keys)
+  def chemins = @chemins ||= chemins_par_integratrice
 
   def donnees_attendues
     @donnees_attendues ||= solution.fiche? ? apis_utiles.map(&:solution) : [solution]
@@ -131,6 +139,54 @@ class Recommandation < ApplicationRecord
   def devient_donnee_utile?(attributs)
     persisted? && niveau_2? && !visible? && attributs['niveau'] == 'niveau_1'
   end
+
+  def chemins_par_integratrice = obtentions_par_integratrice.transform_values { chemins_vers_les_donnees(it) }.compact_blank
+
+  def obtentions_par_integratrice
+    famille = Integration.meme_donnee(donnees_attendues.map(&:id), redistributions)
+    (obtentions_directes(famille) + obtentions_par_les_briques(famille)).group_by(&:first).transform_values { it.map(&:last).uniq }
+  end
+
+  def cochees_pour_la_demarche = Integration.consomme.en_production.where(id: demarche.integration_ids)
+
+  def obtentions_directes(famille)
+    cochees_pour_la_demarche.where(integree_id: famille).includes(:integree)
+      .map { [it.integratrice_id, Obtention.new(donnee: it.integree, brique: nil)] }
+  end
+
+  def obtentions_par_les_briques(famille)
+    briques = briques_qui_obtiennent(famille)
+    Integration.consomme.en_production.where(integree_id: briques.keys).includes(:integree).flat_map do |integration|
+      briques[integration.integree_id].map { [integration.integratrice_id, Obtention.new(donnee: it, brique: integration.integree)] }
+    end
+  end
+
+  def briques_qui_obtiennent(famille)
+    cochees = cochees_pour_la_demarche.where(integratrice: Solution.categorie_brique_logicielle).includes(:integree).group_by(&:integratrice_id)
+    cochees.keys.index_with { obtenues_par_la_brique(it, cochees, Set.new).select { famille.include?(it.id) } }.compact_blank
+  end
+
+  def obtenues_par_la_brique(brique_id, cochees, vues)
+    return [] unless vues.add?(brique_id)
+
+    cochees.fetch(brique_id, []).flat_map { [it.integree, *obtenues_par_la_brique(it.integree_id, cochees, vues)] }
+  end
+
+  def chemins_vers_les_donnees(obtentions) = donnees_attendues.to_h { [it.id, chemin_vers(it, obtentions)] }.compact
+
+  def chemin_vers(donnee, obtentions)
+    return Chemin.new(via: [], manquantes: []) if obtentions.include?(Obtention.new(donnee:, brique: nil))
+
+    trouvees = obtentions.select { meme_source?(it.donnee, donnee) }
+    Chemin.new(via: trouvees.map(&:chemin).uniq, manquantes: sources_manquantes(donnee, trouvees.map(&:donnee))) if trouvees.any?
+  end
+
+  def meme_source?(une, autre) = feuilles[une.id].intersect?(feuilles[autre.id])
+
+  def sources_manquantes(donnee, via) = (feuilles[donnee.id] - via.map { feuilles[it.id] }.reduce(:|)).map { sources_attendues[it] }
+  def redistributions = @redistributions ||= Integration.redistributions
+  def feuilles = @feuilles ||= Hash.new { |deja, id| deja[id] = Integration.feuilles(id, redistributions) }
+  def sources_attendues = @sources_attendues ||= Solution.where(id: donnees_attendues.flat_map { feuilles[it.id].to_a }).index_by(&:id)
 
   def utiles = demarche.recommandations.niveau_1.parues.where(solution: solution.fournies)
 
