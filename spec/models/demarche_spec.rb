@@ -335,7 +335,7 @@ RSpec.describe Demarche do
       en_base.enregistrer('nom' => 'Cantine du midi', 'mots_clefs' => "repas\r\ngoûter")
 
       premier, second = en_base.versions.where(event: 'brouillon').map { described_class.changements_du_brouillon(it) }
-      expect(premier).to eq('nom' => ['Cantine', 'Cantine scolaire'])
+      expect(premier).to eq('nom' => ['Cantine', 'Cantine scolaire'], 'mots' => [{ 'usager' => ['Particuliers'] }, { 'usager' => ['Entreprises'] }])
       expect(second).to eq('nom' => ['Cantine scolaire', 'Cantine du midi'], 'mots_clefs' => [[], %w[repas goûter]])
     end
 

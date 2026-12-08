@@ -9,16 +9,7 @@ module ApplicationHelper
 
   def conteneur_de_page = controller_path.start_with?('admin/') ? 'fr-container fr-container-xl--fluid fr-px-md-3w' : 'fr-container'
 
-  def liste_humaine(items)
-    parts = []
-    items.each_with_index do |item, index|
-      if index.positive?
-        parts << (index == items.size - 1 ? ' et ' : ', ')
-      end
-      parts << tag.b(item)
-    end
-    safe_join(parts)
-  end
+  def liste_humaine(items) = to_sentence(items.map { tag.b(it) }, words_connector: ', ', two_words_connector: ' et ', last_word_connector: ' et ')
 
   def statut_rafraichissement(passage)
     return 'Aucun rafraîchissement récent.' unless passage
@@ -86,9 +77,13 @@ module ApplicationHelper
 
   def champs_changes(version, modele)
     changements = version.changeset.key?('brouillon') ? modele.changements_du_brouillon(version) : version.changeset
-    changements.except('id', 'created_at', 'updated_at').reject { |_, valeurs| valeurs.all?(&:blank?) }.to_h do |champ, valeurs|
+    changements.except('id', 'created_at', 'updated_at', 'mots').reject { |_, valeurs| valeurs.all?(&:blank?) }.to_h { |champ, valeurs|
       [modele.human_attribute_name(champ), valeurs.map { |valeur| valeur_lisible(modele, champ, valeur) }]
-    end
+    }.merge(mots_changes(*changements['mots']))
+  end
+
+  def mots_changes(avant = {}, apres = {})
+    (avant.keys | apres.keys).filter_map { [Vocabulaire.human_attribute_name("categorie.#{it}"), [avant[it], apres[it]]] if avant[it] != apres[it] }.to_h
   end
 
   def valeur_de_version(valeur)

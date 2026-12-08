@@ -1,5 +1,6 @@
 class Demarche < ApplicationRecord
   include Brouillonnable
+  include MotsHistorises
 
   has_paper_trail ignore: %i[modifie_le brouillon]
 
@@ -93,7 +94,7 @@ class Demarche < ApplicationRecord
     [donnees_utiles.count { integrees.include?(it.id) }, donnees_utiles.size]
   end
 
-  def integratrices = Solution.where(id: recommandations_publiees.flat_map { it.solutions_integratrices.ids }).includes(:organisations)
+  def integratrices = Solution.where(id: recommandations_publiees.flat_map { it.solutions_integratrices.ids }).includes(:organisations, :vocabulaires)
 
   def integratrices_par_categorie
     @integratrices_par_categorie ||= begin

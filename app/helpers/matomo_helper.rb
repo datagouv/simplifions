@@ -25,7 +25,7 @@ module MatomoHelper
 
   def matomo_type(solution)
     return 'Jeu de données' if solution.categorie_base_de_donnees?
-    return 'API' if solution.categorie_api? || solution.types_solution.include?('API')
+    return 'API' if solution.categorie_api? || solution.type_api?
 
     Vocabulaire.nom_de(solution.categorie)
   end

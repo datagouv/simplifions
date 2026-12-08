@@ -483,12 +483,12 @@ RSpec.describe 'Demarches' do
 
       bouquet = Solution.create!(nom: 'Bouquet API Particulier', categorie: 'brique_logicielle', visible: true,
         slug: 'bouquet-api-particulier', uid_datagouv: 'bouquet1', organisations: [Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')],
-        url_demande_acces: 'https://datapass.api.gouv.fr/api-particulier', types_solution: ['API'],
+        url_demande_acces: 'https://datapass.api.gouv.fr/api-particulier', vocabulaires: [vocabulaires(:type_api)],
         datagouv_titre: 'Bouquet API Particulier (data.gouv)', datagouv_acces: 'restricted',
         datagouv_acces_acteurs_publics: 'yes', datagouv_logo: 'https://avatars.test/dinum-100.png')
       api_qf = Solution.create!(nom: 'API Quotient familial', categorie: 'api', uid_datagouv: '672cf982fcc8065be6e66f54')
       logiciel = Solution.create!(nom: 'Acheteza', categorie: 'logiciel_metier_cle_en_main', visible: true,
-        slug: 'acheteza', types_solution: ['Profil acheteur', 'Portail agent'])
+        slug: 'acheteza', vocabulaires: [vocabulaires(:type_profil_acheteur), vocabulaires(:type_portail_agent)])
 
       api_statut = Solution.create!(nom: 'API Statut étudiant', categorie: 'api')
       autre_demarche = Demarche.create!(nom: 'Bourse', slug: 'bourse', visible: true)
@@ -680,7 +680,7 @@ RSpec.describe 'Demarches' do
 
       expect(carte).to have_link('Acheteza', href: '/solutions/acheteza')
       expect(carte).to have_link('Voir la fiche Acheteza', href: '/solutions/acheteza')
-      expect(carte).to have_text('Profil acheteur • Portail agent')
+      expect(carte).to have_text('Portail agent • Profil acheteur')
       expect(carte).to have_css('.indicator--yellow', text: '1/2')
       expect(carte).to have_text('API « Bouquet API Particulier »')
       expect(carte[:class]).not_to include('fr-enlarge-link')

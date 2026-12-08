@@ -56,6 +56,22 @@ def categorie_gardee(page)
   page.assert_current_path('/admin/vocabulaires')
 end
 
+def type_api_garde(page)
+  type_api = Vocabulaire.categorie_type_solution.find_by!(slug: 'api')
+  page.visit("/admin/vocabulaires/#{type_api.id}/edit")
+  page.accept_confirm(/\ASupprimer « #{type_api.nom} » \?/) { page.click_button 'Supprimer' }
+  suppression = page.find('.fr-alert--error').text.squish
+  page.fill_in 'Slug', with: 'api-verif'
+  page.click_button 'Enregistrer'
+  page.assert_text 'reste « api »'
+  slug = ActiveRecord::Base.uncached { type_api.reload.slug }
+  raise "suppression=#{suppression} slug=#{slug}" unless suppression.include?('repère les solutions de type API') && slug == 'api'
+
+  Verify.evidence(DOSSIER, page, 'type-api-garde', "suppression=#{suppression} slug_en_base=#{slug}")
+  page.accept_confirm { page.find('.fr-breadcrumb').click_link('Vocabulaires') }
+  page.assert_current_path('/admin/vocabulaires')
+end
+
 def prouver_la_suppression(page, nom)
   reste = ActiveRecord::Base.uncached { Vocabulaire.where(nom:).count }
   raise "#{reste} ligne(s) restée(s) en base" unless reste.zero?
@@ -92,6 +108,8 @@ Verify.drive(__FILE__) do |page|
   Verify.check('Delete') { supprimer(page, nom) }
 
   Verify.check('Category kept') { categorie_gardee(page) }
+
+  Verify.check('API type kept') { type_api_garde(page) }
 
   Verify.check('Proof') { prouver_la_suppression(page, nom) }
 ensure

@@ -31,6 +31,26 @@ RSpec.describe 'Historique des fiches' do
       expect(versions.last.last.map(&:first)).not_to include('Id', 'Created at')
     end
 
+    it 'montre les mots cochés sur une solution masquée, avant et après, par catégorie' do
+      solution = Solution.create!(nom: 'Portail QF', vocabulaires: [vocabulaires(:type_api)])
+
+      patch "/admin/solutions/#{solution.id}", params: { solution: { vocabulaire_ids: ['', vocabulaires(:type_portail_agent).id, vocabulaires(:type_formulaire_en_ligne).id] } }
+      get "/admin/historique/solutions/#{solution.id}"
+
+      expect(versions.first).to match([/\AModification par dorine@example.gouv.fr /, [['Type de solution', 'API', 'Formulaire en ligne, Portail agent']]])
+    end
+
+    it 'montre les mots cochés dans le brouillon d’une solution publiée, puis à sa publication' do
+      solution = Solution.create!(nom: 'Portail QF', categorie: 'brique_logicielle', visible: true, vocabulaires: [vocabulaires(:type_api)])
+      cases = { vocabulaire_ids: ['', vocabulaires(:type_portail_agent).id] }
+
+      patch "/admin/solutions/#{solution.id}", params: { solution: cases }
+      patch "/admin/solutions/#{solution.id}", params: { solution: cases.merge(visible: '1') }
+      get "/admin/historique/solutions/#{solution.id}"
+
+      expect(versions.first(2).map(&:last)).to eq([[['Type de solution', 'API', 'Portail agent']]] * 2)
+    end
+
     it 'nomme le type de recommandation comme le formulaire' do
       recommandation = Recommandation.create!(demarche: Demarche.create!(nom: 'Aides'), solution: Solution.create!(nom: 'API QF', categorie: 'api'), niveau: :niveau_1)
       recommandation.update!(niveau: :niveau_2)

@@ -296,7 +296,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_160000) do
     t.text "permet"
     t.string "site_internet"
     t.string "slug"
-    t.string "types_solution", default: [], null: false, array: true
     t.string "uid_datagouv"
     t.datetime "updated_at", null: false
     t.string "url_demande_acces"

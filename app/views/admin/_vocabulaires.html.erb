@@ -1,4 +1,4 @@
-<%# locals: (f:, categories: Vocabulaire.categories.keys, legende: "Vocabulaires", legendes: {}, id: f.field_id(:vocabulaire_ids), largeur: "fr-col-12 fr-col-sm-6 fr-col-lg-4") -%>
+<%# locals: (f:, categories: Vocabulaire.categories.keys, legende: "Vocabulaires", legendes: {}, aides: {}, id: f.field_id(:vocabulaire_ids), largeur: "fr-col-12 fr-col-sm-6 fr-col-lg-4") -%>
 <%= content_tag (legende ? :fieldset : :div), class: ("fr-fieldset" if legende), id: do %>
   <% if legende %>
     <legend class="fr-fieldset__legend"><%= legende %></legend>
@@ -6,7 +6,11 @@
   <% categories.each do |categorie| %>
     <%= tag.div class: ("fr-fieldset__element" if legende) do %>
       <fieldset class="fr-fieldset">
-        <legend class="fr-fieldset__legend <%= "fr-text--regular" if legende %>"><%= legendes[categorie] || Vocabulaire.human_attribute_name("categorie.#{categorie}") %></legend>
+        <legend class="fr-fieldset__legend <%= "fr-text--regular" if legende %>"><%= legendes[categorie] || Vocabulaire.human_attribute_name("categorie.#{categorie}") %>
+          <% if aides[categorie] %>
+            <span class="fr-hint-text fr-text--regular"><%= aides[categorie] %></span>
+          <% end %>
+        </legend>
         <%= f.collection_check_boxes :vocabulaire_ids, Vocabulaire.proposables.where(categorie:).order(:id), :id, :nom do |b| %>
           <div class="fr-fieldset__element <%= largeur %> fr-grid-row fr-grid-row--middle case-avec-aide">
             <div class="fr-checkbox-group">

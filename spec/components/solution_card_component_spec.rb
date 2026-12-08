@@ -30,7 +30,7 @@ RSpec.describe SolutionCardComponent, type: :component do
   end
 
   it 'prépare pour Matomo l’ouverture de la fiche, avec son type et son statut public ou privé' do
-    solution.update!(types_solution: ['API'])
+    solution.update!(vocabulaires: [vocabulaires(:type_api)])
     render_inline(described_class.pour(solution))
 
     lien = page.find_link('Bouquet API Particulier')

@@ -148,13 +148,13 @@ RSpec.describe 'Solutions' do
   describe 'contenu de la page' do
     before do
       dinum = Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')
-      bouquet = Solution.create!(nom: 'Bouquet API Particulier', categorie: 'brique_logicielle', visible: true, types_solution: ['API'],
+      bouquet = Solution.create!(nom: 'Bouquet API Particulier', categorie: 'brique_logicielle', visible: true,
         slug: 'bouquet-api-particulier', description_courte: 'API distribuant les données des particuliers.',
         site_internet: 'https://particulier.api.gouv.fr/', url_demande_acces: 'https://datapass.example/bouquet',
         permet: "d'accéder aux données **certifiées**", ne_permet_pas: 'le revenu fiscal de référence',
         legende_image: 'Swagger API Particulier', organisations: [dinum],
         cree_le: Time.zone.parse('2025-09-29'), modifie_le: Time.zone.parse('2026-08-26'),
-        vocabulaires: [Vocabulaire.create!(nom: 'Particuliers', slug: 'particuliers', categorie: 'usager')],
+        vocabulaires: [vocabulaires(:type_api), Vocabulaire.create!(nom: 'Particuliers', slug: 'particuliers', categorie: 'usager')],
         types_acteurs: [TypeActeur.create!(nom: 'Communes et groupements de communes')])
       bouquet.image.attach(io: StringIO.new('png'), filename: 'swagger.png', content_type: 'image/png')
 
@@ -179,8 +179,9 @@ RSpec.describe 'Solutions' do
 
       editeur = Organisation.create!(nom: 'Éditeur SAS', public_ou_prive: 'Privé')
       logiciel = Solution.create!(nom: 'Acheteza', categorie: 'logiciel_metier_cle_en_main', visible: true,
-        slug: 'acheteza', organisations: [editeur], types_solution: ['Profil acheteur', 'Portail agent'],
-        vocabulaires: [Vocabulaire.create!(nom: 'Dites-le-nous une fois', slug: 'dites-le-nous-une-fois', categorie: 'type_simplification')])
+        slug: 'acheteza', organisations: [editeur],
+        vocabulaires: [vocabulaires(:type_profil_acheteur), vocabulaires(:type_portail_agent),
+                       Vocabulaire.create!(nom: 'Dites-le-nous une fois', slug: 'dites-le-nous-une-fois', categorie: 'type_simplification')])
       Integration.create!(integratrice: logiciel, integree: api_qf, type_integration: 'consomme',
         statut: '✅ en production', demarches: [cantine])
       sans_categorie = Solution.create!(nom: 'Hub sans catégorie', visible: true, slug: 'hub-sans-categorie')
@@ -295,7 +296,7 @@ RSpec.describe 'Solutions' do
       expect(response.body).to include('href="/solutions/acheteza"')
       expect(response.body).to include('Solution privée')
       expect(response.body).to include('Dites-le-nous une fois')
-      expect(response.body).to match(%r{Type de solution :</p>\s*<p[^>]*>Profil acheteur ou Portail agent</p>})
+      expect(response.body).to match(%r{Type de solution :</p>\s*<p[^>]*>Portail agent ou Profil acheteur</p>})
       expect(response.body).to match(%r{1/1</span>\s*<button type="button" class="[^"]*integration-indicator__label" aria-describedby="(integration-indicator-\h+)"[^>]*>API ou jeux de données intégrés</button>\s*<span class="fr-tooltip fr-placement[^"]*" id="\1" role="tooltip" aria-hidden="true"><span class="[^"]*indicator--green">1</span> API et jeux de données « Bouquet API Particulier » sur les 1 utiles pour ce cas d&#39;usage ont été intégrés par cette solution\.</span>})
       cas_usage = response.parsed_body.at_css('.cas-usage-card > span')
       expect(cas_usage.at_css('[aria-hidden=true]').text).to eq('🥣')
@@ -551,7 +552,8 @@ RSpec.describe 'Solutions' do
 
     it 'montre ce que le logiciel obtient par Pass marché dans une tuile de la brique, liste repliée, sans répéter ce qu’il intègre lui-même' do
       logiciel = Solution.create!(nom: 'Profil acheteur', categorie: 'logiciel_metier_cle_en_main', slug: 'profil-acheteur', visible: true)
-      pass_marche = Solution.create!(nom: 'Pass marché', categorie: 'brique_logicielle', slug: 'pass-marche', visible: true, types_solution: ["Hub d'échange", 'API'],
+      pass_marche = Solution.create!(nom: 'Pass marché', categorie: 'brique_logicielle', slug: 'pass-marche', visible: true,
+        vocabulaires: [vocabulaires(:type_api), Vocabulaire.create!(nom: "Hub d'échange", slug: 'hub-d-echange', categorie: 'type_solution')],
         organisations: [Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')])
       sirene = api('API Sirene')
       [sirene, api('Attestation fiscale')].each { integre(pass_marche, it) }
@@ -564,7 +566,7 @@ RSpec.describe 'Solutions' do
       tuile = section.at_css('.solution-integratrice-card')
       expect(section.css('h3').map { it.text.squish }).to eq(['API Sirene', 'Via la brique logicielle « Pass marché »'])
       expect(tuile.at_css('h3 a')['href']).to eq('/solutions/pass-marche')
-      expect(tuile.text.squish).to include('Solution publique | DINUM').and include("Hub d'échange · API")
+      expect(tuile.text.squish).to include('Solution publique | DINUM').and include("API · Hub d'échange")
       bouton = tuile.at_css('button.fr-accordion__btn')
       expect([bouton.text.squish, bouton['aria-expanded']]).to eq(['L’API utilisable par « Profil acheteur » via « Pass marché »', 'false'])
       expect(tuile.at_css("##{bouton['aria-controls']}.fr-collapse").css('h5').map { it.text.squish }).to eq(['Attestation fiscale'])

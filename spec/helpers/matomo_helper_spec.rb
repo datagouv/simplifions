@@ -80,7 +80,7 @@ RSpec.describe MatomoHelper do
 
   describe '#matomo_fiche_solution' do
     it 'range une brique dont le type de solution est une API parmi les API' do
-      bouquet = Solution.new(nom: 'Bouquet API Particulier', categorie: 'brique_logicielle', types_solution: ['API'])
+      bouquet = Solution.new(nom: 'Bouquet API Particulier', categorie: 'brique_logicielle', vocabulaires: [vocabulaires(:type_api)])
 
       expect(helper.matomo_fiche_solution(bouquet))
         .to eq(matomo_action: 'Ouvrir la fiche solution API-jdd', matomo_nom: 'Bouquet API Particulier [API]')
@@ -93,7 +93,7 @@ RSpec.describe MatomoHelper do
     end
 
     it 'mesure aussi les autres fiches, avec leur catégorie' do
-      site = Solution.new(nom: 'Portail', categorie: 'site_de_consultation', types_solution: ['Portail agent'])
+      site = Solution.new(nom: 'Portail', categorie: 'site_de_consultation', vocabulaires: [vocabulaires(:type_portail_agent)])
 
       expect(helper.matomo_fiche_solution(site))
         .to eq(matomo_action: 'Ouvrir la fiche solution', matomo_nom: 'Portail [Portail de consultation]')
