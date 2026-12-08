@@ -95,7 +95,9 @@ end
 
 def changer_le_statut(page, ctx)
   onglet_integrees(page, ctx[:solution])
+  page.find("tr#integration_#{ctx[:integration].id}").assert_selector "button[aria-disabled=true]", text: "Enregistrer"
   page.select ctx[:nouveau], from: "Statut de #{ctx[:nom]}"
+  page.find("tr#integration_#{ctx[:integration].id}").assert_selector "button[aria-disabled=false]", text: "Enregistrer"
   raise 'la ligne a marqué la fiche' unless Verify.enregistrer_desactive?(page)
 end
 
@@ -105,6 +107,7 @@ def modifier_le_statut(page, ctx)
   changer_le_statut(page, ctx)
   page.click_button "Enregistrer #{ctx[:nom]}"
   page.assert_selector '#message-integrations .fr-valid-text', text: BROUILLON_ENREGISTRE
+  page.find("tr#integration_#{ctx[:integration].id}").assert_selector "button[aria-disabled=true]", text: "Enregistrer"
   focus = Verify.focus_sur(page)
   raise "focus perdu après enregistrement (#{focus.inspect})" unless focus == "enregistrer_integration_#{ctx[:integration].id}"
 
@@ -253,6 +256,7 @@ end
 def ajouter_une_ligne(page, ligne, choix)
   choix.each { |champ, valeur| page.select valeur, from: "#{champ} de #{ligne} (obligatoire)" }
   page.click_button "Ajouter #{ligne}"
+  Verify.plus_tard(page)
   page.assert_selector '#message-integrations .fr-valid-text', text: choix.values.first
 end
 
@@ -542,6 +546,7 @@ def ajouter_a_la_publiee(page, ctx)
   page.select ctx[:autre].libelle_admin, from: "API ou jeu de données de #{INTEGRE} (obligatoire)"
   page.select Integration::STATUT_EN_PRODUCTION, from: "Statut de #{INTEGRE}"
   page.click_button "Ajouter #{INTEGRE}"
+  Verify.plus_tard(page)
   page.assert_selector '#message-integrations .fr-valid-text', text: BROUILLON_ENREGISTRE
   lu { ctx[:publiee].integrations_comme_integratrice.find_by!(integree: ctx[:autre]) }.tap do |ajoutee|
     page.assert_selector "tr#integration_#{ajoutee.id}", text: /#{AJOUTEE}/i

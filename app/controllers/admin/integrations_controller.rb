@@ -1,5 +1,5 @@
 class Admin::IntegrationsController < Admin::BaseController
-  before_action :set_integration, only: %i[edit update destroy position]
+  before_action :set_integration, only: %i[edit update destroy position demarches]
   before_action :lire_la_liste, only: %i[create update]
   helper_method :solution_de_la_fiche
 
@@ -31,6 +31,15 @@ class Admin::IntegrationsController < Admin::BaseController
     return render :destroy, formats: :turbo_stream if params[:ligne]
 
     redirect_to admin_integrations_path, notice: t('admin.supprime', nom: nom_de(@integration)), status: :see_other
+  end
+
+  def demarches
+    @liste = liste_de(params[:liste]) || :integrees
+    @integration = @integration.telle_que_sur_la_fiche_de(solution_de_la_fiche)
+    respond_to do |format|
+      format.turbo_stream { render :demarches }
+      format.html { redirect_to edit_admin_integration_path(@integration), status: :see_other }
+    end
   end
 
   def position

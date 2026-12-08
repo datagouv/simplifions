@@ -8,8 +8,8 @@ RSpec.describe Integration do
     it 'keeps only integrations with the production status' do
       en_prod = described_class.create!(integratrice: bouquet, integree: api, type_integration: 'consomme',
         statut: '✅ en production')
-      described_class.create!(integratrice: bouquet, integree: api, type_integration: 'consomme',
-        statut: '💡 en prospection')
+      described_class.create!(integratrice: bouquet, integree: Solution.create!(nom: 'Autre API', categorie: 'api'),
+        type_integration: 'consomme', statut: '💡 en prospection')
 
       expect(described_class.en_production).to contain_exactly(en_prod)
     end
@@ -46,6 +46,28 @@ RSpec.describe Integration do
     integration = described_class.new(integratrice: bouquet, integree: bouquet, type_integration: 'consomme')
     expect(integration).not_to be_valid
     expect(integration.errors.full_messages).to eq(['Une solution ne peut pas s’intégrer elle-même'])
+  end
+
+  describe 'une même intégration une seule fois' do
+    before { described_class.create!(integratrice: bouquet, integree: api, type_integration: 'consomme') }
+
+    it 'refuse que la solution intègre deux fois la même API' do
+      doublon = described_class.new(integratrice: bouquet, integree: api, type_integration: 'consomme')
+
+      expect(doublon).not_to be_valid
+      expect(doublon.errors.full_messages).to eq(['Déjà dans la liste : une solution n’intègre ou ne fournit qu’une fois la même solution, API ou jeu de données'])
+    end
+
+    it 'laisse la solution fournir une API qu’elle intègre déjà' do
+      expect(described_class.new(integratrice: bouquet, integree: api, type_integration: 'expose')).to be_valid
+    end
+
+    it 'laisse modifier un doublon déjà en base, pour que l’import Grist ne le mette pas en quarantaine' do
+      doublon = described_class.new(integratrice: bouquet, integree: api, type_integration: 'consomme')
+      doublon.save!(validate: false)
+
+      expect(doublon.update(statut: described_class::STATUT_EN_PRODUCTION)).to be(true)
+    end
   end
 
   describe 'redistribution' do

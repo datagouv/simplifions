@@ -188,6 +188,7 @@ RSpec.describe 'Administration' do
     let(:attributs) do
       { integratrice_id: Solution.create!(nom: 'Bouquet').id, integree_id: Solution.create!(nom: 'API QF').id, type_integration: 'expose' }
     end
+    let(:nouveaux) { attributs.merge(integree_id: Solution.create!(nom: 'API QF').id) }
     let(:modification) { { statut: '✅ en production' } }
     let(:invalide) { [{ integratrice_id: '' }, 'Choisissez une solution'] }
     let(:nom) { 'Bouquet → API QF (fournie)' }
@@ -3548,7 +3549,7 @@ RSpec.describe 'Administration' do
       expect([formulaire['action'], formulaire.at_css('input[name=_method]')['value'], formulaire.at_css('input[name=liste]')['value'], formulaire.ancestors('form').size])
         .to eq(["/admin/integrations/#{integration.id}", 'patch', 'integrees', 0])
       expect(ligne.at_css("label[for=\"#{ligne.at_css('select')['id']}\"]").text).to eq('API ou jeu de données de l’intégration Bouquet → API QF (API) (intégrée) (obligatoire)')
-      expect(ligne.at_css('a:contains("Modifier")')['href']).to eq("/admin/integrations/#{integration.id}/edit")
+      expect(ligne.at_css('a.fr-icon-eye-line').then { [it.text, it['href']] }).to eq(['Voir la page de l’intégration Bouquet → API QF (API) (intégrée)', "/admin/integrations/#{integration.id}/edit"])
       expect(ligne.at_css('button[data-turbo-confirm]')['data-turbo-confirm']).to eq('Supprimer l’intégration Bouquet → API QF (API) (intégrée) ?')
       expect(response.parsed_body.at_css("form#suppression_integration_#{integration.id}").ancestors('form').size).to eq(0)
 

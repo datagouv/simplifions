@@ -20,6 +20,9 @@
 <% elsif @integration.previously_new_record? %>
   <%= turbo_stream.before vide, partial: "ligne", locals: { ligne:, liste: @liste } %>
   <%= turbo_stream.append "formulaires-integrations", partial: "formulaire_de_ligne", locals: { ligne:, liste: @liste } %>
+  <% if @integration.demarches_autorisees.exists? %>
+    <%= turbo_stream.append "formulaires-integrations", partial: "fenetre_des_demarches", locals: { integration: @integration, liste: @liste, fiche: solution } %>
+  <% end %>
   <%= turbo_stream.replace vide, partial: "ligne", locals: { ligne: ligne_vide(@liste, solution.id), liste: @liste }, method: :morph %>
 <% else %>
   <% focus = if ligne.en_attente_hors_de_la_fiche?(@liste) then "en_attente"

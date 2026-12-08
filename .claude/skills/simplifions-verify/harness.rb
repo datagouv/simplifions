@@ -238,6 +238,13 @@ module Verify
     def champ_de_filtre(groupe) = groupe.find('[data-liste-filtrable-target=filtre]')
     def filtrer(groupe, texte) = champ_de_filtre(groupe).set(texte)
     def cases_affichees(groupe) = groupe.all('[data-liste-filtrable-target=element]:not(.fr-hidden) input', visible: :all)
+    def plus_tard(page)
+      return unless page.has_css?('dialog[open]', text: 'Cocher l’intégration dans les démarches', wait: 3)
+
+      page.find('dialog[open]').click_button 'Plus tard'
+      page.assert_no_selector 'dialog[open]'
+    end
+
     def case_en_production(groupe) = groupe.all('[data-liste-filtrable-target=production]', visible: :all).first
 
     def cocher_l_integration(dialog, cible)
@@ -247,6 +254,7 @@ module Verify
       filtrer(liste, I18n.transliterate(cible.libelle).scan(/[[:alnum:]]+/).join(' ')) if liste
       dialog.find("label[for=demarche_integration_ids_#{cible.id}]").click
     end
+
     def liens_d_aide(zone) = zone.all('a:has(.fr-icon-question-line)').map { |lien| lien.text(:all).strip }
     def lien_nomme(zone, nom) = zone.all('a').find { |lien| (lien['aria-label'] || lien.text(:all).strip) == nom } || raise("aucun lien nommé #{nom}")
     def enregistrer_desactive?(page) = page.find('button[data-enregistrer]:not([hidden])', visible: :all).disabled?

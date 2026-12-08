@@ -5,9 +5,10 @@
 <% formulaire = "formulaire_#{id}" %>
 <% erreurs = "erreurs_#{id}" %>
 <% invalide = ligne.errors.any? ? { invalid: true, describedby: erreurs } : {} %>
+<% champs_en_erreur = ligne.errors.attribute_names %>
 <% solution = :"#{Integration.colonne_mobile(liste)}_id" %>
 <% rangee = ligne.rangee_dans?(liste) %>
-<%= tag.tr id:, class: ("retiree" if ligne.retiree?), data: ({ deplacement: dom_id(ligne, :deplacement) } if rangee) do %>
+<%= tag.tr id:, class: ("retiree" if ligne.retiree?), data: { **({ deplacement: dom_id(ligne, :deplacement) } if rangee), **({ controller: "ligne-modifiee", action: "change->ligne-modifiee#verifier turbo:morph-element->ligne-modifiee#verifier" } if ligne.persisted? && ligne.errors.none?) } do %>
   <td>
     <% if ligne.retiree? %>
       <p class="fr-mb-1w"><s class="fr-text-mention--grey"><%= ligne.public_send(Integration.colonne_mobile(liste)).libelle_admin %></s></p>
@@ -31,20 +32,22 @@
                 <span class="poignee fr-icon-drag-move-2-line" aria-hidden="true" title="Glisser pour déplacer" data-poignee></span>
               <% end %>
               <%= f.label solution, "#{liste.to_s == "solutions" ? t("admin.colonnes_des_integrations.solutions") : Integration.human_attribute_name(solution)} de #{nom} (obligatoire)", class: "fr-sr-only" %>
-              <%= f.select solution, choix_de_solutions_de_la_liste(liste, ligne.solution_fixe(liste)), { include_blank: true }, class: "fr-select", form: formulaire, aria: { required: true, **invalide } %>
+              <%= tag.div class: class_names("fr-select-group fr-col fr-mb-0", "fr-select-group--error" => (champs_en_erreur - %i[statut type_integration]).any?) do %>
+                <%= f.select solution, choix_de_solutions_de_la_liste(liste, ligne.solution_fixe(liste)), { include_blank: true }, class: "fr-select", form: formulaire, aria: { required: true, **invalide } %>
+              <% end %>
             </div>
             <div>
               <% if liste == :integratrices %>
-                <div class="fr-select-group fr-mb-1w">
+                <%= tag.div class: class_names("fr-select-group fr-mb-1w", "fr-select-group--error" => champs_en_erreur.include?(:type_integration)) do %>
                   <%= f.label :type_integration, class: "fr-label" do %><%= Integration.human_attribute_name(:type_integration) %><span class="fr-sr-only"> de <%= nom %></span> (obligatoire)<% end %>
                   <%= f.select :type_integration, options_traduites(Integration, :type_integration).reject { it.last == "redistribue" }, { include_blank: true }, class: "fr-select", form: formulaire, aria: { required: true, **invalide } %>
-                </div>
+                <% end %>
               <% end %>
               <% unless ligne.redistribue? %>
-                <div class="fr-select-group fr-mb-1w">
+                <%= tag.div class: class_names("fr-select-group fr-mb-1w", "fr-select-group--error" => champs_en_erreur.include?(:statut)) do %>
                   <%= f.label :statut, class: "fr-label" do %>Statut<span class="fr-sr-only"> de <%= nom %></span><% end %>
                   <%= f.select :statut, Integration::STATUTS, { include_blank: true }, class: "fr-select", form: formulaire, aria: invalide %>
-                </div>
+                <% end %>
               <% end %>
             </div>
           </div>
@@ -53,8 +56,16 @@
       <% if ligne.persisted? && ligne.ajoutee_a_la_fiche?(liste) %>
         <p class="fr-badge fr-badge--sm fr-badge--no-icon fr-badge--new">Ajoutée au brouillon</p>
       <% end %>
-      <div class="ligne-rangee fr-grid-row--right">
-        <%= tag.button type: "submit", form: formulaire, id: "enregistrer_#{id}", class: "fr-btn fr-btn--sm", aria: { describedby: invalide[:describedby] } do %><%= ligne.persisted? ? "Enregistrer" : "Ajouter" %><span class="fr-sr-only"> <%= nom %></span><% end %>
+      <% api_en_attente = liste == :integrees && ligne.persisted? && ligne.brouillon.to_h.key?("integree_id") %>
+      <% avec_demarches = liste == :integrees && ligne.persisted? && !api_en_attente %>
+      <% recommandee = avec_demarches && ligne.demarches_proposees.exists? %>
+      <div class="ligne-rangee ligne-des-actions fr-grid-row--right">
+        <% if recommandee %>
+          <% cochees = ligne.demarche_ids.size %>
+          <%= link_to demarches_admin_integration_path(ligne, liste:, fiche: ligne.id_de_la_fiche_demandee(liste)), data: { turbo_stream: true }, title: ("Modifier les intégrations aux démarches (#{cochees})" unless cochees.zero?),
+                class: class_names("fr-btn fr-btn--sm fr-btn--tertiary fr-btn--icon-left fr-mr-auto", cochees.zero? ? "fr-icon-add-line" : "fr-icon-edit-line") do %><% if cochees.zero? %>Ajouter aux démarches<span class="fr-sr-only"> <%= nom %></span><% else %>Démarches (<%= cochees %>)<span class="fr-sr-only"> : modifier les intégrations aux démarches de <%= nom %></span><% end %><% end %>
+        <% end %>
+        <%= tag.button type: "submit", form: formulaire, id: "enregistrer_#{id}", class: "fr-btn fr-btn--sm", aria: { describedby: invalide[:describedby] }, data: ({ ligne_modifiee_target: "bouton", action: "ligne-modifiee#bloquer" } if ligne.persisted?) do %><%= ligne.persisted? ? "Enregistrer" : "Ajouter" %><span class="fr-sr-only"> <%= nom %></span><% end %>
         <% if rangee %>
           <%= tag.button "Monter #{nom}", type: "submit", form: dom_id(ligne, :deplacement), name: "sens", value: "monter", title: "Monter #{nom}", autofocus: focus == "monter",
                 class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-arrow-up-line" %>
@@ -62,11 +73,17 @@
                 class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-arrow-down-line" %>
         <% end %>
         <% if ligne.persisted? %>
-          <%= link_to edit_admin_integration_path(ligne), class: "fr-link fr-link--sm" do %>Modifier<span class="fr-sr-only"> <%= nom %></span><% end %>
+          <% voir = "Voir la page de #{nom}" %>
+          <%= link_to voir, edit_admin_integration_path(ligne), title: voir, class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-eye-line" %>
           <% supprimer = "Supprimer #{nom}" %>
           <%= tag.button supprimer, type: "submit", form: "suppression_#{id}", title: supprimer, autofocus: focus == "supprimer", class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-delete-line", data: { turbo_confirm: ["#{supprimer} ?", (t("admin.suppression.immediate") if en_base.ajoutee_au_brouillon?)].compact.join(" ") } %>
         <% end %>
       </div>
+      <% if api_en_attente %>
+        <p class="fr-hint-text fr-mt-1w fr-mb-0">Démarches : à cocher une fois le changement d’API publié.</p>
+      <% elsif avec_demarches && !recommandee %>
+        <p class="fr-hint-text fr-mt-1w fr-mb-0">Aucune démarche ne recommande l’API.</p>
+      <% end %>
     <% end %>
     <% if ligne.errors.any? %>
       <p id="<%= erreurs %>" class="fr-error-text"><%= ligne.errors.full_messages.to_sentence %></p>

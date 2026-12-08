@@ -165,6 +165,9 @@ fr:
             integree:
               format: "%{message}"
               required: "Choisissez une API ou un jeu de données"
+            integree_id:
+              format: "%{message}"
+              taken: "Déjà dans la liste : une solution n’intègre ou ne fournit qu’une fois la même solution, API ou jeu de données"
         solution:
           present: "doit rester vide : une API ou un jeu de données n’a pas de fiche sur le site"
   attributes:

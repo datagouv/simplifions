@@ -1,0 +1,32 @@
+<%# locals: (integration:, liste:, fiche:) -%>
+<% id = dom_id(integration, :demarches) %>
+<% formulaire = "formulaire_#{id}" %>
+<% deja = integration.demarches_de_l_integratrice.ids %>
+<%= render layout: "admin/dialogue", locals: { id:, titre: "Cocher l’intégration dans les démarches", ouverte: true, formulaire:, annuler: "Plus tard", enregistrer: "Ajouter ces intégrations aux démarches sélectionnées" } do %>
+  <div class="fr-background-alt--grey fr-p-2w fr-mb-3w encadre-arrondi">
+    <p class="fr-text--sm fr-text--bold fr-mb-1v">Intégration concernée</p>
+    <p class="fr-mb-0"><%= integration.libelle %></p>
+  </div>
+  <p>Pour que l’API soit prise en compte sur le compteur de la solution, il faut ajouter l’intégration à la démarche.</p>
+  <%= form_with model: [:admin, integration], id: formulaire, namespace: id, data: { enregistre_sur_place: true } do |f| %>
+    <%= hidden_field_tag :ligne, 1, id: nil %>
+    <%= hidden_field_tag :liste, liste, id: nil %>
+    <%= hidden_field_tag :fiche, fiche.id, id: nil %>
+    <fieldset class="fr-fieldset">
+      <legend class="fr-fieldset__legend">Démarches qui recommandent <%= integration.integree.libelle_admin %> :</legend>
+      <%= f.collection_check_boxes :demarche_ids, demarches_a_cocher(integration, deja), :id, :nom do |b| %>
+        <div class="fr-fieldset__element">
+          <div class="fr-checkbox-group">
+            <%= b.check_box %>
+            <%= b.label class: "fr-label" do %>
+              <%= b.text %>
+              <% if deja.include?(b.value) %>
+                <span class="fr-badge fr-badge--sm fr-badge--info fr-badge--no-icon fr-ml-1w">Solution déjà référencée ici</span>
+              <% end %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </fieldset>
+  <% end %>
+<% end %>

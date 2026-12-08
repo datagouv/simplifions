@@ -292,6 +292,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
 
     def ajouter(liste, **champs) = post('/admin/integrations', params: { ligne: 1, liste:, integration: champs }).then { Integration.last }
     def page_publique(slug) = get("/solutions/#{slug}").then { response.body }
+    def fenetre_des_demarches = Nokogiri::HTML5.fragment(response.body).css('turbo-stream[target=formulaires-integrations] template').map { Nokogiri::HTML5.fragment(it.inner_html) }.filter_map { it.at_css('dialog') }.first
 
     def onglet(solution, cle) = fiche(solution).at_css("#onglet-#{cle}").text.squish
 
@@ -353,6 +354,67 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
 
       [bouquet, zeta].each { publier(it) }
       expect(page_publique('bouquet')).to include('dataservices/impot1', 'Zeta')
+    end
+
+    it 'ouvre après l’ajout une fenêtre pour ajouter l’intégration aux démarches qui recommandent l’API, rien de coché, en tête et signalées celles où la solution figure' do
+      api_cantine = Solution.create!(nom: 'API Cantine', categorie: 'api', visible: true)
+      cantine = Demarche.create!(nom: 'Cantine', slug: 'cantine', visible: true)
+      [demarche, cantine].each { Recommandation.create!(demarche: it, solution: api_cantine, niveau: :niveau_2, visible: true) }
+      ajoutee = ajouter('integrees', integratrice_id: acheteza.id, integree_id: api_cantine.id, statut: Integration::STATUT_EN_PRODUCTION)
+
+      fenetre = fenetre_des_demarches
+      cases = fenetre.css('input[type=checkbox]').map { [fenetre.at_css("label[for='#{it['id']}']").text.squish, it['checked'].present?] }
+      expect([fenetre.at_css('h2').text.squish, cases]).to eq(['Cocher l’intégration dans les démarches', [['Aides Solution déjà référencée ici', false], ['Cantine', false]]])
+      expect(fenetre.css('button[type=submit]').map { it.text.squish }).to eq(['Ajouter ces intégrations aux démarches sélectionnées'])
+
+      patch "/admin/integrations/#{ajoutee.id}", params: { ligne: 1, liste: 'integrees', fiche: acheteza.id, integration: { demarche_ids: ['', demarche.id, cantine.id] } }
+      expect(ajoutee.reload.demarche_ids).to contain_exactly(demarche.id, cantine.id)
+    end
+
+    it 'refuse, sans fenêtre, l’API qu’une ligne de la fiche intègre déjà dans le brouillon' do
+      ligne = Integration.create!(integratrice: zeta, integree: api_qf, type_integration: 'consomme')
+      patch "/admin/integrations/#{ligne.id}", params: { ligne: 1, liste: 'integrees', fiche: zeta.id, integration: { integree_id: api_impot.id } }
+      expect(ligne.reload.brouillon['integree_id']).to eq(api_impot.id.to_s)
+
+      expect { ajouter('integrees', integratrice_id: zeta.id, integree_id: api_impot.id) }.not_to change(Integration, :count)
+      expect(flux('message-integrations').text.squish).to include('Déjà dans la liste')
+      expect(fenetre_des_demarches).to be_nil
+    end
+
+    it 'rouvre la fenêtre depuis chaque ligne : « Ajouter aux démarches » sans démarche cochée, sinon « Démarches (N) »' do
+      ligne = Integration.create!(integratrice: zeta, integree: api_qf, type_integration: 'consomme')
+      bouton = ->(solution, cible) { ligne_de_la_fiche(solution, cible).css('a').find { it.text.include?('démarches') } }
+      expect(bouton.call(zeta, ligne).text.squish).to start_with('Ajouter aux démarches ')
+
+      lien = bouton.call(acheteza, integration)
+      expect([lien.text.squish, lien['title']]).to eq(['Démarches (1) : modifier les intégrations aux démarches de l’intégration Acheteza (Logiciel métier) → API QF (API) (intégrée)', 'Modifier les intégrations aux démarches (1)'])
+      get lien['href'], headers: { 'Accept' => 'text/vnd.turbo-stream.html' }
+      cases = fenetre_des_demarches.css('input[type=checkbox]').map { [it.parent.at_css('label').text.squish, it['checked'].present?] }
+      expect(cases).to eq([['Aides Solution déjà référencée ici', true]])
+    end
+
+    it 'remplace le bouton des démarches par un message sur une ligne dont l’API change dans le brouillon, où l’enregistrement serait refusé' do
+      Recommandation.create!(demarche:, solution: api_impot, niveau: :niveau_2, visible: true)
+      ligne = Integration.create!(integratrice: zeta, integree: api_qf, type_integration: 'consomme')
+      patch "/admin/integrations/#{ligne.id}", params: { ligne: 1, liste: 'integrees', fiche: zeta.id, integration: { integree_id: api_impot.id } }
+
+      rendue = ligne_de_la_fiche(zeta, ligne)
+      expect([rendue.css('a').map { it.text.squish }.grep(/démarches/), rendue.at_css('.fr-hint-text').text.squish]).to eq([[], 'Démarches : à cocher une fois le changement d’API publié.'])
+    end
+
+    it 'mène à la page de l’intégration depuis « Démarches » sans JavaScript' do
+      get "/admin/integrations/#{integration.id}/demarches", params: { liste: 'integrees', fiche: acheteza.id }
+      expect(response).to redirect_to("/admin/integrations/#{integration.id}/edit")
+    end
+
+    it 'dit sur la ligne qu’aucune démarche ne recommande son API' do
+      ligne = Integration.create!(integratrice: zeta, integree: api_impot, type_integration: 'consomme')
+      expect(ligne_de_la_fiche(zeta, ligne).at_css('.fr-hint-text').text.squish).to eq('Aucune démarche ne recommande l’API.')
+    end
+
+    it 'n’ouvre pas de fenêtre de démarches quand aucune ne recommande l’API ajoutée' do
+      ajouter('integrees', integratrice_id: zeta.id, integree_id: api_impot.id)
+      expect(fenetre_des_demarches).to be_nil
     end
 
     it 'garde hors de la couverture de la démarche la ligne ajoutée depuis la page des intégrations, ses démarches cochées tout de suite' do

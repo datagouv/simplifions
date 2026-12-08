@@ -17,6 +17,7 @@ class Integration < ApplicationRecord
   normalizes :grist_id, with: ->(valeur) { valeur.presence }
   validates :grist_id, uniqueness: true, allow_nil: true
   validates :type_integration, presence: true
+  validate :une_seule_fois_sur_la_fiche, if: -> { integratrice_id && integree_id && paire_modifiee? }
   validates :statut, inclusion: { in: STATUTS }, allow_blank: true
   validate { errors.add(:base, :redistribution_sans_statut) if redistribue? && statut.present? }
   validate { errors.add(:base, :solution_integree_elle_meme) if integratrice_id && integratrice_id == integree_id }
@@ -62,6 +63,9 @@ class Integration < ApplicationRecord
 
   attribute :retiree, :boolean, default: false
 
+  PAIRE = %w[integratrice_id integree_id type_integration].freeze
+  def valeurs_sur_la_fiche = PAIRE.map { brouillon.to_h.fetch(it, public_send(it)).to_s }
+  def paire_modifiee? = will_save_change_to_integratrice_id? || will_save_change_to_integree_id? || will_save_change_to_type_integration?
   def libelle = "#{integratrice&.libelle_admin} → #{integree&.libelle_admin} (#{type_libelle.downcase})"
   def noms_des_editeurs = integratrice.organisations.flat_map { [it.nom, it.nom_long] }.compact_blank
   def type_libelle = self.class.human_attribute_name("type_integration.#{type_integration}")
@@ -173,12 +177,19 @@ class Integration < ApplicationRecord
 
   def brique_de?(demarche) = integree&.categorie_brique_logicielle? && demarche.integrations.exists?(integratrice_id: integree_id)
   def demarches_proposees = demarches_autorisees.or(Demarche.where(id: demarche_ids))
+  def demarches_de_l_integratrice = Demarche.where(id: Integration.where(integratrice_id:).joins(:demarches).select('demarches.id'))
 
   protected
 
   def ranger_a(rang) = (update!(ordre: rang) unless ordre == rang)
 
   private
+
+  def une_seule_fois_sur_la_fiche
+    valeurs = PAIRE.map { public_send(it).to_s }
+    autres = Integration.where.not(id:).where("integrations.integratrice_id = :id OR integrations.brouillon->>'integratrice_id' = :id", id: integratrice_id.to_s)
+    errors.add(:integree_id, :taken) if autres.reject(&:retrait_en_attente?).any? { it.valeurs_sur_la_fiche == valeurs }
+  end
 
   def publier_avec_la_porteuse(suite = nil)
     appliquer_brouillon

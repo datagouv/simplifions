@@ -101,6 +101,10 @@ module IntegrationsHelper
       .to_h.transform_values(&:to_h)
   end
 
+  def demarches_a_cocher(integration, deja)
+    integration.demarches_proposees.sort_by { [deja.include?(it.id) ? 0 : 1, I18n.transliterate(it.nom).downcase] }
+  end
+
   def libelle_de_categorie_integratrice(categorie) = categorie ? Vocabulaire.nom_de(categorie) : 'Autres'
 
   def lignes_d_integrations(solution, liste) = [*Integration.de_la_fiche(solution, liste), ligne_vide(liste, solution.id)]

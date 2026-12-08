@@ -21,6 +21,9 @@ Rails.application.routes.draw do
     resources :integrations, :recommandations, :vocabulaires, only: [] do
       patch :position, on: :member
     end
+    resources :integrations, only: [] do
+      get :demarches, on: :member
+    end
     resources :types_acteurs, :vocabulaires
     get "historique/:type/:id" => "historiques#show", as: :historique
   end
