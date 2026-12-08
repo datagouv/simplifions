@@ -128,6 +128,12 @@ class Solution < ApplicationRecord
 
   def api_fournies_dans_l_ordre = exposees.order(Integration.ordre_public)
 
+  def donnees_par_les_briques = consommees.categorie_brique_logicielle.includes(:organisations).order(:nom).index_with { donnees_obtenues_par(it) }.compact_blank
+
+  def donnees_obtenues_par(brique)
+    Solution.where(id: obtenues_par(brique, Set[id])).where.not(id: consommees.select(:id)).visibles.sur_datagouv.includes(:organisations).order(:nom).to_a
+  end
+
   def nombres_d_integrations
     {
       fournies: Integration.de_la_fiche(self, :fournies).size,
@@ -228,6 +234,12 @@ class Solution < ApplicationRecord
   end
 
   def datagouv_vides = DATAGOUV.index_with(nil).merge(datagouv_organisation_badges: [])
+
+  def obtenues_par(brique, vues)
+    return [] unless vues.add?(brique.id)
+
+    brique.consommees.flat_map { it.categorie_brique_logicielle? ? obtenues_par(it, vues) : [it.id] }
+  end
 
   def demarche_ids_integres
     Recommandation.visibles.where(demarche_id: demarches_cochees_pour_elle_ou_ses_briques).order(:id).includes(:demarche, solution: :exposees)

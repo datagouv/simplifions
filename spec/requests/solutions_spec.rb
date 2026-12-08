@@ -544,4 +544,32 @@ RSpec.describe 'Solutions' do
       expect(response.parsed_body.css('.fr-tabs__tab').map { it.text.squish }).to eq(['API, jeu de données ou brique logicielle (1)'])
     end
   end
+
+  describe 'GET /solutions/:slug, données obtenues par une brique' do
+    def api(nom) = Solution.create!(nom:, categorie: 'api', visible: true, uid_datagouv: nom.parameterize)
+    def integre(integratrice, integree) = Integration.create!(integratrice:, integree:, type_integration: 'consomme', statut: '✅ en production')
+
+    it 'montre ce que le logiciel obtient par Pass marché dans une tuile de la brique, liste repliée, sans répéter ce qu’il intègre lui-même' do
+      logiciel = Solution.create!(nom: 'Profil acheteur', categorie: 'logiciel_metier_cle_en_main', slug: 'profil-acheteur', visible: true)
+      pass_marche = Solution.create!(nom: 'Pass marché', categorie: 'brique_logicielle', slug: 'pass-marche', visible: true, types_solution: ["Hub d'échange", 'API'],
+        organisations: [Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')])
+      sirene = api('API Sirene')
+      [sirene, api('Attestation fiscale')].each { integre(pass_marche, it) }
+      integre(logiciel, sirene)
+      integre(logiciel, pass_marche)
+
+      get solution_path('profil-acheteur')
+
+      section = response.parsed_body.at_css('#donnees-api-utilisees').parent
+      tuile = section.at_css('.solution-integratrice-card')
+      expect(section.css('h3').map { it.text.squish }).to eq(['API Sirene', 'Via la brique logicielle « Pass marché »'])
+      expect(tuile.at_css('h3 a')['href']).to eq('/solutions/pass-marche')
+      expect(tuile.text.squish).to include('Solution publique | DINUM').and include("Hub d'échange · API")
+      bouton = tuile.at_css('button.fr-accordion__btn')
+      expect([bouton.text.squish, bouton['aria-expanded']]).to eq(['L’API utilisable par « Profil acheteur » via « Pass marché »', 'false'])
+      expect(tuile.at_css("##{bouton['aria-controls']}.fr-collapse").css('h5').map { it.text.squish }).to eq(['Attestation fiscale'])
+      expect(tuile.at_css('a.fr-link').text.squish).to eq('Voir la fiche Pass marché')
+      expect(tuile.at_css('a.fr-link')['href']).to eq('/solutions/pass-marche')
+    end
+  end
 end

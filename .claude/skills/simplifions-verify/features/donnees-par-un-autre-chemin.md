@@ -10,6 +10,7 @@ On a cas d'usage page, a solution gets the point of a useful datum it does not i
 - `chemin-ligne-depliee` unfolded, the « via » under the name gives way to the sentence « La solution … récupère … » on a light grey block, after the recommended API's details.
 - `chemin-tableau` the comparison table writes « via … » under the check.
 - `chemin-page-logiciel` a logiciel's page lists the démarche it reaches through a brique, with the link to compare.
+- `chemin-donnees-logiciel` a logiciel's page shows, in « Données et API utilisées », after its own APIs, a light grey tile per brique: « Via la brique logicielle « <brique> » », the brique's name a link to its page, its operator badge, its types joined by « · », a folded accordion « <n> API utilisables par « <logiciel> » via « <brique> » » holding the cards of the brique's published APIs, and a link `Voir la fiche` with an arrow.
 - `chemin-page-bouquet` a bouquet's page lists a solution integrating one of its APIs with the cas d'usage page's score, not a solution reaching it only through a source.
 - `chemin-admin-solutions` a logiciel's brique sits in `Solutions qu’elle intègre`, not in `API et données intégrées`.
 - `chemin-admin-redistribution` a redistribution's page offers neither status nor démarches.
@@ -25,7 +26,7 @@ On a cas d'usage page, a solution gets the point of a useful datum it does not i
 
 Drive: `features/donnees-par-un-autre-chemin.rb` (SKILL.md § Drive).
 
-Preconditions: one public organisation in the catalogue. The drive makes its own rows, all named `Vérif verify-map <browser> …`: a visible démarche recommending a visible bouquet that exposes two APIs (the first with a producer, so its row has a detail), a source redistributed by the first API, a visible portal integrating the source, a visible site integrating the second API and the source, a visible brique with a long name integrating the second API for the démarche, a visible logiciel integrating the brique. It deletes them at the end.
+Preconditions: one public organisation in the catalogue. The drive makes its own rows, all named `Vérif verify-map <browser> …`: a visible démarche recommending a visible bouquet that exposes two APIs (the first with a producer, so its row has a detail), a source redistributed by the first API, a visible portal integrating the source, a visible site integrating the second API and the source, a visible brique with a long name integrating the second API for the démarche and a published API with a data.gouv identifier, a visible logiciel integrating the brique. It deletes them at the end.
 
 - **Source card.** Unfold the portal's accordion under the bouquet card: the portal's card reads `1/2` and `Via la source directement (<source>)`.
 - **Brique card.** Unfold the logiciel's accordion: its card reads `Via` then a link to `/solutions/<brique slug>`, its text cut with `…`, its `aria-label` the full name; hovering it shows the DSFR tooltip (`.fr-tooltip--shown`) holding the full name.
@@ -33,6 +34,7 @@ Preconditions: one public organisation in the catalogue. The drive makes its own
 - **Unfolded row.** Click that row's summary: the « via » under the name is no longer visible; the detail shows `La solution <portal> récupère les informations de cette API, en étant branchée à la source directement (<source>)` on a block whose background is not transparent.
 - **Table.** Tab `Solutions ayant intégré ces données`, view `Tableau comparatif`: the portal's cell for the first API shows `via la source directement (<source>)`, visible.
 - **Logiciel page.** The logiciel's page: « Cas d'usages simplifiables » names the démarche and has the link `Comparer avec les autres solutions`.
+- **Logiciel data.** The logiciel's page, « Données et API utilisées »: the tile `Via la brique logicielle « <brique> »` has the link `Voir la fiche <brique>` to its page and a folded accordion naming the logiciel; unfolded, it shows the card of the brique's published API.
 - **Bouquet page.** The bouquet's page: under « Solutions intégrant … », the site's tile for the démarche reads `2/2`; the portal is not listed.
 - **Admin sources.** Logged in, the first API's fiche, tab `Sources redistribuées (1)`: add a second source on the empty row; the tab reads `Sources redistribuées (2)` and the database holds two `redistribue` rows for the API; the source's fiche has the tab `API qui la redistribuent (1)` and no `Publier` button.
 - **Admin solutions tab.** Logged in, the logiciel's fiche: tab `API et données intégrées (0)`; tab `Solutions qu’elle intègre (1)` holds a row with the brique selected.

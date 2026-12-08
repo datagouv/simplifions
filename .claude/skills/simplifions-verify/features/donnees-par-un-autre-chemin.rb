@@ -44,9 +44,12 @@ def creer_le_site(ctx)
   [ctx[:api_b], ctx[:source]].each { integre(ctx[:site], it, demarches: [ctx[:demarche]]) }
 end
 
+def api_publiee_de_la_brique = solution('API publiée de la brique', 'api', visible: true, uid_datagouv: slug('api-c'))
+
 def creer_le_chemin_par_la_brique(ctx)
   ctx[:brique] = visible('brique de dématérialisation des marchés', 'brique_logicielle')
   integre(ctx[:brique], ctx[:api_b], demarches: [ctx[:demarche]])
+  integre(ctx[:brique], ctx[:api_c] = api_publiee_de_la_brique)
   ctx[:logiciel] = visible('logiciel', 'logiciel_metier_cle_en_main')
   integre(ctx[:logiciel], ctx[:brique])
   ctx
@@ -185,6 +188,32 @@ end
 
 def tuile_du_site(integratrices, ctx) = integratrices.find('li', text: ctx[:site].nom, visible: :all).find('.cas-usage-card', text: ctx[:demarche].nom, visible: :all).text(:all).squish
 
+def section_des_donnees(page) = page.find('#donnees-api-utilisees').find(:xpath, '..')
+
+def tuile_de_la_brique(page, brique)
+  tuile = section_des_donnees(page).find('.solution-integratrice-card', text: "Via la brique logicielle « #{brique.nom} »")
+  raise 'bouton Voir la fiche' unless tuile.has_link?("Voir la fiche #{brique.nom}", href: "/solutions/#{brique.slug}")
+
+  tuile
+end
+
+def deplier_les_donnees(page, tuile, ctx)
+  bouton = tuile.find('button.fr-accordion__btn', text: "utilisable par « #{ctx[:logiciel].nom} »")
+  raise "accordéon déjà ouvert : #{bouton.text.inspect}" unless bouton['aria-expanded'] == 'false'
+
+  page.scroll_to(bouton, align: :center)
+  bouton.click
+  tuile.find('h5', text: ctx[:api_c].nom)
+  bouton.text.squish
+end
+
+def donnees_du_logiciel(page, ctx)
+  page.visit("/solutions/#{ctx[:logiciel].slug}")
+  tuile = tuile_de_la_brique(page, ctx[:brique])
+  libelle = deplier_les_donnees(page, tuile, ctx)
+  Verify.evidence(DOSSIER, page, 'donnees-logiciel', "accordeon=#{libelle.inspect} replie_au_depart=oui carte_apres_depliage=oui")
+end
+
 def page_du_bouquet(page, ctx)
   page.visit("/solutions/#{ctx[:bouquet].slug}")
   integratrices = page.find('#solutions-integratices')
@@ -236,6 +265,7 @@ Verify.drive(__FILE__) do |page|
   Verify.check('Unfolded row') { ligne_depliee(page, ctx, ligne) }
   Verify.check('Table') { cellule_du_tableau(page, ctx) }
   Verify.check('Logiciel page') { page_du_logiciel(page, ctx) }
+  Verify.check('Logiciel data') { donnees_du_logiciel(page, ctx) }
   Verify.check('Bouquet page') { page_du_bouquet(page, ctx) }
   Verify.check('Admin sources') { ajouter_une_source(page, ctx) }
   Verify.check('Admin solutions tab') { onglet_des_solutions(page, ctx) }
