@@ -5,6 +5,9 @@
 <%= turbo_stream.update "message-integrations" do %>
   <p class="fr-valid-text fr-mb-2w" tabindex="-1" autofocus><%= t("admin.supprime", nom: nom_de(@integration)) %></p>
 <% end %>
+<% if @integration.utiles_retirees.present? %>
+  <%= turbo_stream.update "message-de-l-etat", partial: "admin/message_de_l_etat", locals: { message: annonce_des_utiles_retirees(@integration.utiles_retirees) } %>
+<% end %>
 <% if @liste %>
   <%= render "onglets", solution: @integration.solution_fixe(@liste) %>
 <% end %>

@@ -8,14 +8,20 @@
 <% champs_en_erreur = ligne.errors.attribute_names %>
 <% solution = :"#{Integration.colonne_mobile(liste)}_id" %>
 <% rangee = ligne.rangee_dans?(liste) %>
+<% a_retirer = liste == :fournies && ligne.persisted? ? Recommandation.a_retirer_a_la_publication(en_base) : [] %>
+<% annonce = { en_base:, a_retirer:, nom:, fiche: (ligne.solution_fixe(liste) if ligne.persisted?), focus: } %>
 <%= tag.tr id:, class: ("retiree" if ligne.retiree?), data: { **({ deplacement: dom_id(ligne, :deplacement) } if rangee), **({ controller: "ligne-modifiee", action: "change->ligne-modifiee#verifier turbo:morph-element->ligne-modifiee#verifier" } if ligne.persisted? && ligne.errors.none?), **({ controller: "statut-par-defaut", action: "change->statut-par-defaut#preremplir", statut_par_defaut_statut_value: Integration::STATUT_EN_PRODUCTION } if ligne.new_record?) } do %>
   <td>
     <% if ligne.retiree? %>
       <p class="fr-mb-1w"><s class="fr-text-mention--grey"><%= ligne.public_send(Integration.colonne_mobile(liste)).libelle_admin %></s></p>
       <p class="fr-badge fr-badge--sm fr-badge--no-icon fr-badge--warning">Retirée · à publier</p>
-      <div class="ligne-rangee fr-grid-row--right">
-        <%= tag.button type: "submit", form: formulaire, name: "integration[retiree]", value: "0", autofocus: focus == "remettre", class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline" do %>Remettre<span class="fr-sr-only"> <%= nom %></span><% end %>
-      </div>
+      <% if a_retirer.any? %>
+        <%= render "admin/integrations/utiles_a_retirer", **annonce %>
+      <% else %>
+        <div class="ligne-rangee fr-grid-row--right">
+          <%= tag.button type: "submit", form: formulaire, name: "integration[retiree]", value: "0", autofocus: focus == "remettre", class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline" do %>Remettre<span class="fr-sr-only"> <%= nom %></span><% end %>
+        </div>
+      <% end %>
     <% elsif ligne.persisted? && ligne.en_attente_hors_de_la_fiche?(liste) %>
       <p class="fr-mb-1w"><%= ligne.public_send(Integration.colonne_mobile(liste)).libelle_admin %></p>
       <p class="fr-text--sm fr-mb-1w">
@@ -59,12 +65,13 @@
       <% if ligne.persisted? && ligne.ajoutee_a_la_fiche?(liste) %>
         <p class="fr-badge fr-badge--sm fr-badge--no-icon fr-badge--new">Ajoutée au brouillon</p>
       <% end %>
-      <% api_en_attente = liste == :integrees && ligne.persisted? && ligne.brouillon.to_h.key?("integree_id") %>
-      <% avec_demarches = liste == :integrees && ligne.persisted? && !api_en_attente %>
-      <% recommandee = avec_demarches && ligne.demarches_proposees.exists? %>
+      <% vers_une_api = liste.in?(%i[integrees fournies]) && ligne.persisted? %>
+      <% paire_en_attente = vers_une_api && ligne.paire_en_attente? %>
+      <% avec_demarches = vers_une_api && !paire_en_attente %>
+      <% recommandee = avec_demarches && ligne.demarches_a_proposer.exists? %>
       <div class="ligne-rangee ligne-des-actions fr-grid-row--right">
         <% if recommandee %>
-          <% cochees = ligne.demarche_ids.size %>
+          <% cochees = ligne.demarches_cochees_ids.size %>
           <%= link_to demarches_admin_integration_path(ligne, liste:, fiche: ligne.id_de_la_fiche_demandee(liste)), data: { turbo_stream: true }, title: ("Modifier les intégrations aux démarches (#{cochees})" unless cochees.zero?),
                 class: class_names("fr-btn fr-btn--sm fr-btn--tertiary fr-btn--icon-left fr-mr-auto", cochees.zero? ? "fr-icon-add-line" : "fr-icon-edit-line") do %><% if cochees.zero? %>Ajouter aux démarches<span class="fr-sr-only"> <%= nom %></span><% else %>Démarches (<%= cochees %>)<span class="fr-sr-only"> : modifier les intégrations aux démarches de <%= nom %></span><% end %><% end %>
         <% end %>
@@ -78,11 +85,12 @@
           <%= tag.button supprimer, type: "submit", form: "suppression_#{id}", title: supprimer, autofocus: focus == "supprimer", class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-delete-line", data: { turbo_confirm: ["#{supprimer} ?", (t("admin.suppression.immediate") if en_base.ajoutee_au_brouillon?)].compact.join(" ") } %>
         <% end %>
       </div>
-      <% if api_en_attente %>
-        <p class="fr-hint-text fr-mt-1w fr-mb-0">Démarches : à cocher une fois le changement d’API publié.</p>
+      <% if paire_en_attente %>
+        <p class="fr-hint-text fr-mt-1w fr-mb-0">Démarches : à cocher une fois le changement publié.</p>
       <% elsif avec_demarches && !recommandee %>
         <p class="fr-hint-text fr-mt-1w fr-mb-0">Aucune démarche ne recommande l’API.</p>
       <% end %>
+      <%= render "admin/integrations/utiles_a_retirer", **annonce if a_retirer.any? %>
     <% end %>
     <% if ligne.errors.any? %>
       <p id="<%= erreurs %>" class="fr-error-text"><%= ligne.errors.full_messages.to_sentence %></p>

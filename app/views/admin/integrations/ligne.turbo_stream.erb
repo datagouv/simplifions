@@ -3,11 +3,18 @@
 <%= turbo_stream.update "message-integrations" do %>
   <% if ailleurs %>
     <p class="fr-valid-text fr-mb-2w" tabindex="-1" autofocus><span>« <%= nom_de(@integration) %> » : en attente dans le brouillon de <%= link_to @integration.porteuse.libelle_admin, edit_admin_solution_path(@integration.porteuse) %>, sur sa fiche.</span></p>
-  <% elsif @integration.errors.none? %>
-    <p class="fr-valid-text fr-mb-2w"><%= message_d_enregistrement(@integration) %></p>
-  <% else %>
+  <% elsif @integration.errors.any? %>
     <p class="fr-error-text fr-mb-2w">Intégration non enregistrée : <%= @integration.errors.full_messages.to_sentence %></p>
+  <% elsif @demarches_au_brouillon.nil? %>
+    <p class="fr-valid-text fr-mb-2w"><%= message_d_enregistrement(@integration) %></p>
   <% end %>
+<% end %>
+<% if @integration.utiles_retirees.present? %>
+  <%= turbo_stream.update "message-de-l-etat", partial: "admin/message_de_l_etat", locals: { message: annonce_des_utiles_retirees(@integration.utiles_retirees) } %>
+<% end %>
+<% if @demarches_au_brouillon.present? %>
+  <%= turbo_stream.update "message-de-l-etat", partial: "admin/message_de_l_etat",
+        locals: { message: safe_join(["Données utiles au brouillon de : ", safe_join(@demarches_au_brouillon.map { link_to it.nom, edit_admin_demarche_path(it) }, ", "), " — à publier depuis chaque démarche."]) } %>
 <% end %>
 <% vide = dom_id(Integration, @liste) %>
 <% ligne = @affichee || @integration %>
@@ -20,7 +27,7 @@
 <% elsif @integration.previously_new_record? %>
   <%= turbo_stream.append "formulaires-integrations", partial: "formulaire_de_ligne", locals: { ligne:, liste: @liste } %>
   <%= turbo_stream.before vide, partial: "ligne", locals: { ligne:, liste: @liste } %>
-  <% if @integration.demarches_autorisees.exists? %>
+  <% if @integration.demarches_a_proposer.exists? %>
     <%= turbo_stream.append "formulaires-integrations", partial: "fenetre_des_demarches", locals: { integration: @integration, liste: @liste, fiche: solution } %>
   <% end %>
   <%= turbo_stream.replace vide, partial: "ligne", locals: { ligne: ligne_vide(@liste, solution.id), liste: @liste }, method: :morph %>

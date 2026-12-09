@@ -14,6 +14,7 @@
           <div class="fr-grid-row fr-grid-row--middle fr-mb-1w">
             <p class="fr-badge fr-badge--no-icon fr-mr-1w <%= "fr-badge--success" if en_base.visible? %>"><%= en_base.visible? ? "Publiée" : "Masquée" %></p>
             <button type="submit" form="formulaire-fiche" name="<%= champ_visible %>" value="<%= en_base.visible? ? 0 : 1 %>" class="fr-btn fr-btn--sm fr-btn--secondary"><%= en_base.visible? ? "Masquer" : "Publier" %></button>
+            <div id="message-de-l-etat" class="fr-col-12" role="status"><%= render "admin/message_de_l_etat", message: annonce_des_utiles_retirees(flash[:utiles_retirees]) if flash[:utiles_retirees] %></div>
           </div>
         <% end %>
         <% if page_publique %>

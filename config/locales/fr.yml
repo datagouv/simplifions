@@ -202,6 +202,7 @@ fr:
       categorie_du_type_api: "reste « Type de solution » : ce mot repère les solutions de type API"
       integration_refusee: "L’intégration « %{libelle} » ne peut pas être publiée : %{erreurs}"
       en_attente_ailleurs: "L’intégration attend dans le brouillon de « %{nom} » : elle se modifie depuis cette fiche"
+      donnees_utiles_refusees: "Les démarches cochées n’ont pas pu recevoir l’API comme donnée utile"
   views:
     pagination:
       first: "Première page"

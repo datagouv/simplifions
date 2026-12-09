@@ -1,5 +1,5 @@
 class Admin::IntegrationsController < Admin::BaseController
-  before_action :set_integration, only: %i[edit update destroy position demarches]
+  before_action :set_integration, only: %i[edit update destroy position demarches donnees_utiles]
   before_action :lire_la_liste, only: %i[create update]
   helper_method :solution_de_la_fiche
 
@@ -42,6 +42,13 @@ class Admin::IntegrationsController < Admin::BaseController
     end
   end
 
+  def donnees_utiles
+    @liste = :fournies
+    @demarches_au_brouillon = Recommandation.rendre_utile(@integration, demarches_voulues)
+    @integration.errors.add(:base, :donnees_utiles_refusees) unless @demarches_au_brouillon
+    enregistrer_puis_repondre(:edit, @demarches_au_brouillon)
+  end
+
   def position
     @deplacee = deplacer
     respond_to do |format|
@@ -51,6 +58,8 @@ class Admin::IntegrationsController < Admin::BaseController
   end
 
   private
+
+  def demarches_voulues = Array(params[:demarche_ids]).compact_blank.map(&:to_i)
 
   def deplacer = params[:sens] ? @integration.deplacer_d_un_rang(params[:sens]) : @integration.deplacer_a(params.expect(:position).to_i)
 

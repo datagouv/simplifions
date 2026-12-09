@@ -21,6 +21,7 @@ class Demarche < ApplicationRecord
   validate { integrations_ecartees.each { errors.add(:base, :integration_hors_regle, libelle: it.libelle) } }
 
   scope :visibles, -> { where(visible: true) }
+  scope :ou_figure_deja, ->(integration) { integration.expose? ? none : where(id: Integration.where(integratrice_id: integration.integratrice_id).joins(:demarches).select('demarches.id')) }
   def self.avec_solutions_integratrices = select { it.integratrices_par_categorie.any? }
   scope :en_brouillon, -> { where.not(brouillon: nil).or(where(id: Recommandation.en_brouillon.select(:demarche_id))) }
   def page_publique? = visible? && slug.present?

@@ -27,6 +27,7 @@ class Admin::SolutionsController < Admin::BaseController
     retrait = params.dig(:solution, :retirer_image) == '1' ? { image: nil } : {}
     if @solution.enregistrer(solution_params.merge(modifie_le: Time.current, **retrait, **changement_de_categorie), contexte: :admin)
       @solution.rafraichir_datagouv! if @solution.nouvel_identifiant_datagouv?
+      annoncer_les_utiles_retirees
       redirige_vers_la_fiche(@solution)
     else
       render :edit, status: :unprocessable_content
@@ -42,10 +43,13 @@ class Admin::SolutionsController < Admin::BaseController
 
   def destroy
     @solution.destroy!
+    annoncer_les_utiles_retirees
     redirect_to admin_solutions_path, notice: t('admin.supprime', nom: nom_de(@solution)), status: :see_other
   end
 
   private
+
+  def annoncer_les_utiles_retirees = (flash[:utiles_retirees] = @solution.utiles_retirees.presence)
 
   def charger_la_liste
     @solutions = liste(Solution).de_la_categorie(params[:categorie_filtree]).par_libelle_admin

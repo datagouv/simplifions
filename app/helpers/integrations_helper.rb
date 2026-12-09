@@ -110,8 +110,15 @@ module IntegrationsHelper
   end
 
   def demarches_a_cocher(integration, deja)
-    integration.demarches_proposees.sort_by { [deja.include?(it.id) ? 0 : 1, I18n.transliterate(it.nom).downcase] }
+    integration.demarches_a_proposer.sort_by { [deja.include?(it.id) ? 0 : 1, I18n.transliterate(it.nom).downcase] }
   end
+
+  def annonce_des_utiles_retirees(par_donnee)
+    donnees = Solution.where(id: par_donnee.keys).pluck(:id, :nom).to_h
+    par_donnee.map { |donnee_id, ids| "Démarches modifiées et publiées : #{noms_des_demarches(ids)} — « #{donnees[donnee_id.to_i]} » retirée de leurs données utiles." }.join(' ')
+  end
+
+  def noms_des_demarches(ids) = Demarche.where(id: ids).pluck(:nom).sort.join(', ')
 
   def libelle_de_categorie_integratrice(categorie) = categorie ? categories_de_solution[categorie] : 'Autres'
 

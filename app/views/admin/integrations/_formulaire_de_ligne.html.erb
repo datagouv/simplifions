@@ -13,6 +13,13 @@
     <%= hidden_field_tag :fiche, ligne.id_de_la_fiche_demandee(liste), id: nil %>
   <% end %>
   <% if liste == :fournies %>
+    <%= form_with model: [:admin, ligne], id: dom_id(ligne, :annulation), data: { enregistre_sur_place: true } do %>
+      <%= hidden_field_tag :ligne, 1, id: nil %>
+      <%= hidden_field_tag :liste, liste, id: nil %>
+      <%= hidden_field_tag :fiche, ligne.id_de_la_fiche_demandee(liste), id: nil %>
+      <%= hidden_field_tag "integration[retiree]", 0, id: nil %>
+      <%= hidden_field_tag "integration[integree_id]", ligne.attribute_in_database(:integree_id), id: nil %>
+    <% end %>
     <%= form_with url: position_admin_integration_path(ligne), method: :patch, id: dom_id(ligne, :deplacement), data: { enregistre_sur_place: true } do %>
       <%= tag.button type: "submit", name: "position", hidden: true %>
       <%= tag.button type: "submit", name: "sens", value: "monter", hidden: true %>

@@ -243,6 +243,7 @@
     <main role="main" id="content" data-matomo-zone="Page › <%= content_for(:title).presence || @article&.title || "Accueil" %>"
       data-matomo-liens="Suivre un lien">
       <% flash.each do |type, message| %>
+        <% next unless type.in?(%w[notice alert]) %>
         <div class="<%= conteneur_de_page %> fr-mt-2w">
           <div class="fr-alert fr-alert--<%= type == "alert" ? "error" : "info" %> fr-alert--sm">
             <p><%= message %></p>

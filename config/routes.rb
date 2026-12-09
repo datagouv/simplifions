@@ -23,6 +23,7 @@ Rails.application.routes.draw do
     end
     resources :integrations, only: [] do
       get :demarches, on: :member
+      patch :donnees_utiles, on: :member
     end
     resources :types_acteurs, :vocabulaires
     get "historique/:type/:id" => "historiques#show", as: :historique

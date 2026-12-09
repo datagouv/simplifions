@@ -6,5 +6,6 @@
     <p class="fr-h4">Choisissez une solution dans la liste</p>
     <p class="fr-mb-0">Elle s’ouvre ici, sans quitter la liste.</p>
     <%= link_to "Ajouter une solution", url_for(action: :new, **filtres_de_la_liste), class: "fr-btn fr-btn--secondary fr-btn--icon-left fr-icon-add-line fr-mt-2w" %>
+    <div id="message-de-l-etat" role="status"><%= render "admin/message_de_l_etat", message: annonce_des_utiles_retirees(flash[:utiles_retirees]) if flash[:utiles_retirees] %></div>
   </div>
 <% end %>
