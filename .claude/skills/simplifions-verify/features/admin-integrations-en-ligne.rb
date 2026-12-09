@@ -96,6 +96,8 @@ end
 def changer_le_statut(page, ctx)
   onglet_integrees(page, ctx[:solution])
   page.find("tr#integration_#{ctx[:integration].id}").assert_selector "button[aria-disabled=true]", text: "Enregistrer"
+  fin = page.all("tr#integration_#{ctx[:integration].id} .ligne-des-actions > *").last(3).map { it[:class].include?('fr-icon-delete-line') ? 'poubelle' : it.text(:all).squish.split.first }
+  raise "fin des actions #{fin}" unless fin == %w[Voir Enregistrer poubelle]
   page.select ctx[:nouveau], from: "Statut de #{ctx[:nom]}"
   page.find("tr#integration_#{ctx[:integration].id}").assert_selector "button[aria-disabled=false]", text: "Enregistrer"
   raise 'la ligne a marqué la fiche' unless Verify.enregistrer_desactive?(page)

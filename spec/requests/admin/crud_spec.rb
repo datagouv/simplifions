@@ -1274,40 +1274,31 @@ RSpec.describe 'Administration' do
 
     def flux = Nokogiri::HTML5.fragment(response.body).css('turbo-stream')
     def ordre_admin = flux.last.css('template tr').map { |ligne| ligne.at_css('input[type=radio][checked]')&.then { ligne.at_css("label[for=\"#{it['id']}\"]").text.squish } }
-    def boutons(ligne) = ligne.css('button[name=sens]').map { [it.text.squish, it['value'], it['form']] }
 
-    it 'porte sur chaque API fournie une poignée et les boutons Monter et Descendre, reliés à un formulaire hors de la fiche' do
+    it 'porte sur chaque API fournie une poignée atteignable au clavier, reliée à un formulaire hors de la fiche' do
       Integration.create!(integratrice: bouquet, integree: Solution.create!(nom: 'API Delta', categorie: 'api'), type_integration: 'consomme')
       get "/admin/solutions/#{bouquet.id}/edit"
 
       ligne = response.parsed_body.at_css("#onglet-api-fournies-panneau tr#integration_#{gamma.id}")
-      expect(ligne.at_css('[data-poignee]')).to be_present
-      expect(boutons(ligne)).to eq([
-        ['Monter l’intégration Bouquet → API Gamma (API) (fournie)', 'monter', "deplacement_integration_#{gamma.id}"],
-        ['Descendre l’intégration Bouquet → API Gamma (API) (fournie)', 'descendre', "deplacement_integration_#{gamma.id}"]
-      ])
+      poignee = ligne.at_css('button[data-poignee]')
+      expect([poignee.text.squish, poignee['type']]).to eq(['Déplacer l’intégration Bouquet → API Gamma (API) (fournie) avec les flèches haut et bas', 'button'])
+      expect(ligne.css('button[name=sens]')).to be_empty
       formulaire = response.parsed_body.at_css("form#deplacement_integration_#{gamma.id}")
       expect([formulaire['action'], formulaire.at_css('input[name=_method]')['value'], formulaire.ancestors('form').size])
         .to eq(["/admin/integrations/#{gamma.id}/position", 'patch', 0])
       expect([response.parsed_body.at_css('tbody#lignes-fournies')['data-controller'], ligne['data-deplacement']]).to eq(['rangement', formulaire['id']])
-      expect(formulaire.at_css('button[type=submit][name=position][hidden]')).to be_present
-      expect(response.parsed_body.css('#onglet-api-fournies-panneau tr#fournies_integration button[name=sens], #onglet-api-integrees-panneau button[name=sens], #onglet-api-integrees-panneau [data-poignee]')).to be_empty
+      expect(formulaire.css('button[type=submit][hidden]').map { [it['name'], it['value']] }).to eq([['position', nil], %w[sens monter], %w[sens descendre]])
+      expect(response.parsed_body.css('#onglet-api-fournies-panneau tr#fournies_integration [data-poignee], #onglet-api-integrees-panneau [data-poignee]')).to be_empty
     end
 
-    it 'monte une API fournie, renvoie la liste rangée et l’annonce, le focus resté sur le bouton' do
+    it 'monte une API fournie, renvoie la liste rangée et l’annonce, le focus resté sur la poignée' do
       patch "/admin/integrations/#{gamma.id}/position", params: { sens: 'monter' }, as: :turbo_stream
 
       expect(flux.map { [it['action'], it['target']] }).to eq([%w[update message-integrations], %w[update lignes-fournies]])
       expect(flux.first.text.squish).to eq('« Bouquet → API Gamma (API) (fournie) » déplacée en position 2.')
       expect(ordre_admin).to eq(['API Alpha (API)', 'API Gamma (API)', 'API Beta (API)', nil])
-      expect(flux.last.at_css('[autofocus]').text.squish).to start_with('Monter l’intégration Bouquet → API Gamma')
+      expect(flux.last.at_css('[autofocus]').text.squish).to start_with('Déplacer l’intégration Bouquet → API Gamma')
       expect(bouquet.api_fournies_dans_l_ordre.map(&:nom)).to eq(['API Alpha', 'API Gamma', 'API Beta'])
-    end
-
-    it 'garde le focus sur Descendre quand la ligne arrive en tête' do
-      patch "/admin/integrations/#{fournies.second.id}/position", params: { sens: 'monter' }, as: :turbo_stream
-
-      expect(flux.last.at_css('[autofocus]').text.squish).to start_with('Descendre l’intégration Bouquet → API Beta')
     end
 
     it 'range à la position donnée par le glisser-déposer' do

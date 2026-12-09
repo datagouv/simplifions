@@ -47,6 +47,7 @@ def onglet_dans_l_ordre(page, ctx)
 
   titre = page.find('[role=tab][aria-selected=true]').text
   raise "onglet #{titre}" unless titre == "#{ONGLET} (#{ctx[:ids].size})"
+  raise 'flèches encore là' if page.has_css?('#lignes-fournies button[name=sens]', visible: :all, wait: 0)
   raise 'poignée manquante' unless page.all('#lignes-fournies [data-poignee]', visible: :all).size == ctx[:ids].size
 
   Verify.evidence(DOSSIER, page, 'onglet', "onglet=#{titre} lignes=#{lignes.size} premieres=#{lignes.first(3)} base=#{ctx[:ids].first(3)}")
@@ -60,10 +61,10 @@ def clavier(page, ctx)
   ouvrir_l_onglet(page, ctx)
   bouge = Integration.find(ctx[:ids][4])
   ligne = "tr#integration_#{bouge.id}"
-  page.find("#{ligne} button", text: "Monter l’intégration #{bouge.libelle}", visible: :all).send_keys(:enter)
+  page.find("#{ligne} button[data-poignee]", visible: :all).send_keys(:up)
   attendre_le_message(page, bouge, 4)
-  focus = page.evaluate_script("(() => { const b = document.activeElement; return [b.closest('tr')?.id, b.value] })()")
-  raise "focus #{focus}" unless focus.first == "integration_#{bouge.id}" && %w[monter descendre].include?(focus.last)
+  focus = page.evaluate_script("(() => { const b = document.activeElement; return [b.closest('tr')?.id, b.hasAttribute('data-poignee')] })()")
+  raise "focus #{focus}" unless focus.first == "integration_#{bouge.id}" && focus.last
 
   ctx[:ids] = ctx[:ids].dup.tap { it[3], it[4] = it[4], it[3] }
   raise "ordre en base #{ids_dans_l_ordre(ctx[:solution]).first(6)}" unless ids_dans_l_ordre(ctx[:solution]) == ctx[:ids]

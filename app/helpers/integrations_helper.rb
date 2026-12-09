@@ -116,11 +116,4 @@ module IntegrationsHelper
   def libelle_de_categorie_integratrice(categorie) = categorie ? categories_de_solution[categorie] : 'Autres'
 
   def lignes_d_integrations(solution, liste) = [*Integration.de_la_fiche(solution, liste), ligne_vide(liste, solution.id)]
-
-  def sens_du_focus(sens, rang, nombre)
-    return 'descendre' if sens == 'monter' && rang == 1
-    return 'monter' if sens == 'descendre' && rang == nombre
-
-    sens
-  end
 end

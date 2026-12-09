@@ -15,6 +15,19 @@ export default class extends Controller {
     this.sortable.destroy()
   }
 
+  monter({ target }) {
+    this.deplacer(target, "monter")
+  }
+
+  descendre({ target }) {
+    this.deplacer(target, "descendre")
+  }
+
+  deplacer(poignee, sens) {
+    const formulaire = document.getElementById(poignee.closest("[data-deplacement]").dataset.deplacement)
+    formulaire.requestSubmit(formulaire.querySelector(`[name=sens][value=${sens}]`))
+  }
+
   ranger = ({ item, oldDraggableIndex, newDraggableIndex }) => {
     if (oldDraggableIndex === newDraggableIndex) return
 

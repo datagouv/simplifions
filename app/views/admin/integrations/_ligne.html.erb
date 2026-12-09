@@ -29,7 +29,8 @@
           <div class="champs-de-la-ligne">
             <div class="ligne-rangee fr-mb-1w">
               <% if rangee %>
-                <span class="poignee fr-icon-drag-move-2-line" aria-hidden="true" title="Glisser pour déplacer" data-poignee></span>
+                <%= tag.button type: "button", title: "Déplacer #{nom} : glisser, ou flèches haut et bas", autofocus: focus == "deplacer", class: "poignee fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-drag-move-2-line",
+                      data: { poignee: true, action: "keydown.up->rangement#monter:prevent keydown.down->rangement#descendre:prevent" } do %>Déplacer <%= nom %> avec les flèches haut et bas<% end %>
               <% end %>
               <% champ = liste.to_s == "solutions" ? t("admin.colonnes_des_integrations.solutions") : Integration.human_attribute_name(solution) %>
               <div class="fr-col">
@@ -67,16 +68,12 @@
           <%= link_to demarches_admin_integration_path(ligne, liste:, fiche: ligne.id_de_la_fiche_demandee(liste)), data: { turbo_stream: true }, title: ("Modifier les intégrations aux démarches (#{cochees})" unless cochees.zero?),
                 class: class_names("fr-btn fr-btn--sm fr-btn--tertiary fr-btn--icon-left fr-mr-auto", cochees.zero? ? "fr-icon-add-line" : "fr-icon-edit-line") do %><% if cochees.zero? %>Ajouter aux démarches<span class="fr-sr-only"> <%= nom %></span><% else %>Démarches (<%= cochees %>)<span class="fr-sr-only"> : modifier les intégrations aux démarches de <%= nom %></span><% end %><% end %>
         <% end %>
-        <%= tag.button type: "submit", form: formulaire, id: "enregistrer_#{id}", class: "fr-btn fr-btn--sm", aria: { describedby: invalide[:describedby] }, data: ({ ligne_modifiee_target: "bouton", action: "ligne-modifiee#bloquer" } if ligne.persisted?) do %><%= ligne.persisted? ? "Enregistrer" : "Ajouter" %><span class="fr-sr-only"> <%= nom %></span><% end %>
-        <% if rangee %>
-          <%= tag.button "Monter #{nom}", type: "submit", form: dom_id(ligne, :deplacement), name: "sens", value: "monter", title: "Monter #{nom}", autofocus: focus == "monter",
-                class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-arrow-up-line" %>
-          <%= tag.button "Descendre #{nom}", type: "submit", form: dom_id(ligne, :deplacement), name: "sens", value: "descendre", title: "Descendre #{nom}", autofocus: focus == "descendre",
-                class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-arrow-down-line" %>
-        <% end %>
         <% if ligne.persisted? %>
           <% voir = "Voir la page de #{nom}" %>
           <%= link_to voir, edit_admin_integration_path(ligne), title: voir, class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-eye-line" %>
+        <% end %>
+        <%= tag.button type: "submit", form: formulaire, id: "enregistrer_#{id}", class: "fr-btn fr-btn--sm", aria: { describedby: invalide[:describedby] }, data: ({ ligne_modifiee_target: "bouton", action: "ligne-modifiee#bloquer" } if ligne.persisted?) do %><%= ligne.persisted? ? "Enregistrer" : "Ajouter" %><span class="fr-sr-only"> <%= nom %></span><% end %>
+        <% if ligne.persisted? %>
           <% supprimer = "Supprimer #{nom}" %>
           <%= tag.button supprimer, type: "submit", form: "suppression_#{id}", title: supprimer, autofocus: focus == "supprimer", class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-delete-line", data: { turbo_confirm: ["#{supprimer} ?", (t("admin.suppression.immediate") if en_base.ajoutee_au_brouillon?)].compact.join(" ") } %>
         <% end %>

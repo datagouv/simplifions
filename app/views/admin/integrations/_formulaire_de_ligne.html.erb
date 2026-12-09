@@ -15,6 +15,8 @@
   <% if liste == :fournies %>
     <%= form_with url: position_admin_integration_path(ligne), method: :patch, id: dom_id(ligne, :deplacement), data: { enregistre_sur_place: true } do %>
       <%= tag.button type: "submit", name: "position", hidden: true %>
+      <%= tag.button type: "submit", name: "sens", value: "monter", hidden: true %>
+      <%= tag.button type: "submit", name: "sens", value: "descendre", hidden: true %>
     <% end %>
   <% end %>
 <% end %>

@@ -224,7 +224,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
       expect(page.at_css("#onglet-api-fournies-panneau #{ligne}")).to be_present
       expect(page.at_css("#onglet-api-integrees-panneau #{ligne}")).to be_nil
       expect(%w[api-fournies api-integrees].map { page.at_css("#onglet-#{it}").text.squish }).to eq(['API/jeu de données fournis (1)', 'API et données intégrées (0)'])
-      expect(page.css("#onglet-api-fournies-panneau #{ligne} button").map { it.text.squish }.grep(/Monter|Descendre/)).to be_empty
+      expect(page.css("#onglet-api-fournies-panneau #{ligne} [data-poignee]")).to be_empty
     end
 
     it 'enregistre tout de suite quand les deux solutions sont masquées' do
@@ -536,7 +536,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
         sur_zeta = ligne_de_la_fiche(zeta)
         expect(sur_zeta.at_css('p.fr-badge').text.squish).to eq('Ajoutée au brouillon')
         expect(sur_zeta.css('select')).not_to be_empty
-        expect(sur_zeta.css('[title^=Monter]')).to be_empty
+        expect(sur_zeta.css('[data-poignee]')).to be_empty
         expect(confirmation_de_suppression(zeta)).not_to include(I18n.t('admin.suppression.immediate'))
       end
 
@@ -762,7 +762,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
 
       ligne = ligne_de_la_fiche(acheteza, w)
       expect(ligne.at_css('p.fr-badge')).to be_nil
-      expect(ligne.css('[title^=Monter]')).not_to be_empty
+      expect(ligne.css('[data-poignee]')).not_to be_empty
     end
 
     it 'range seulement les API que l’onglet montre quand une API fournie passe en intégrée dans le brouillon' do
