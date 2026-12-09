@@ -124,6 +124,21 @@ module Verify
       page.assert_current_path(/[?&]q=/, url: true) { |uri| URI.decode_www_form(uri.query.to_s).to_h['q'] == texte }
     end
 
+    def ouvrir_les_filtres(page)
+      page.assert_no_selector 'html[data-turbo-preview]'
+      page.document.synchronize do
+        bouton = page.find('button[aria-controls=filtres-de-la-liste]')
+        bouton.click if bouton['aria-expanded'] == 'false'
+        page.find_field('État', visible: true, wait: 1)
+      end
+    end
+
+    def ouvrir_les_filtres_et_choisir(page, etat)
+      ouvrir_les_filtres(page)
+      page.select etat, from: 'État'
+      page.click_button 'Filtrer'
+    end
+
     def ouvrir_depuis_la_liste(page, nom)
       rechercher(page, nom)
       if page.has_css?('tbody', wait: 0)
@@ -238,6 +253,7 @@ module Verify
     def champ_de_filtre(groupe) = groupe.find('[data-liste-filtrable-target=filtre], [data-choix-filtrable-target=filtre]')
     def filtrer(groupe, texte) = champ_de_filtre(groupe).set(texte)
     def cases_affichees(groupe) = groupe.all('[data-liste-filtrable-target=element]:not(.fr-hidden) input, [data-choix-filtrable-target=element]:not(.fr-hidden) input', visible: :all)
+
     def choisir(page, libelle, nom)
       return page.select(nom, from: libelle) if page.has_select?(libelle, wait: 0)
 

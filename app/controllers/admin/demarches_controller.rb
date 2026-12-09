@@ -1,5 +1,6 @@
 class Admin::DemarchesController < Admin::BaseController
   before_action :set_demarche, only: %i[edit update destroy]
+  before_action :noter_la_visite, only: :edit
   before_action :charger_la_liste, only: %i[index new edit create update]
 
   def index; end

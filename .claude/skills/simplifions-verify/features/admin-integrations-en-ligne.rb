@@ -168,8 +168,7 @@ end
 
 def dans_la_liste_et_l_accueil(page, ctx)
   Verify.rubrique(page, 'Solutions')
-  page.select 'En brouillon', from: 'État'
-  page.click_button 'Filtrer'
+  Verify.ouvrir_les_filtres_et_choisir(page, 'En brouillon')
   page.assert_current_path(/etat=brouillons/, url: true)
   page.assert_selector "nav[aria-label='Liste des solutions'] li a", text: /#{Regexp.escape(ctx[:solution].nom)}[\s\S]*brouillon/i
   Verify.evidence(DOSSIER, page, 'liste-brouillon', "solution=#{ctx[:solution].nom}")

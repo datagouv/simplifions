@@ -1,64 +1,85 @@
 <%# locals: (lignes:, categories: [], usagers: []) -%>
+<% content_for :fond_de_page, "catalogue-admin fr-background-alt--grey" %>
 <% une = modele.model_name.human.downcase %>
 <% des = modele.model_name.human(count: 2).downcase %>
 <div class="<%= conteneur_de_page %> fr-mb-6w">
   <div class="fr-grid-row fr-grid-row--gutters fr-mt-1w">
-    <nav class="fr-col-12 fr-col-md-4 fr-col-lg-3" aria-label="Liste des <%= des %>">
-      <%= form_with url: url_for(action: :index), method: :get do |f| %>
-        <div class="fr-search-bar" role="search">
-          <%= f.label :q, "Rechercher une #{une}", class: "fr-label fr-text--bold" %>
-          <%= f.search_field :q, value: params[:q], class: "fr-input", placeholder: "Rechercher une #{une}" %>
-          <button type="submit" class="fr-btn">Rechercher</button>
-        </div>
-        <div class="fr-select-group fr-mt-2w fr-mb-1w">
-          <%= f.label :etat, "État", class: "fr-label fr-text--bold" %>
-          <%= f.select :etat, options_for_select([["Toutes", ""], %w[Publiées publiees], %w[Masquées masquees], ["En brouillon", "brouillons"]], params[:etat]), {}, class: "fr-select" %>
-        </div>
-        <% if categories.any? %>
-          <div class="fr-select-group fr-mb-1w">
-            <%= f.label :categorie_filtree, modele.human_attribute_name(:categorie), class: "fr-label fr-text--bold" %>
-            <%= f.select :categorie_filtree, options_for_select([["Toutes", ""], *categories, ["Sans catégorie", "sans_categorie"]], params[:categorie_filtree]), {}, class: "fr-select" %>
-          </div>
-        <% end %>
-        <% if usagers.any? %>
-          <fieldset class="fr-fieldset fr-mt-3w fr-mb-1w filtre-usagers">
-            <legend class="fr-fieldset__legend fr-text--bold">Démarches à destination de :</legend>
-            <% usagers.each do |usager| %>
-              <div class="fr-fieldset__element fr-fieldset__element--inline">
-                <div class="fr-checkbox-group fr-checkbox-group--sm">
-                  <%= check_box_tag "usagers[]", usager.slug, filtres_de_la_liste[:usagers].to_a.include?(usager.slug), id: "usagers-#{usager.slug}" %>
-                  <%= label_tag "usagers-#{usager.slug}", class: "fr-label" do %>
-                    <span aria-hidden="true" class="filtre-usagers__abrege"><%= usager.nom.first(4) %>.</span><span aria-hidden="true" class="filtre-usagers__complet"><%= usager.nom %></span><span class="fr-sr-only"><%= usager.nom %></span>
-                  <% end %>
-                </div>
-              </div>
-            <% end %>
-          </fieldset>
-        <% end %>
-        <button type="submit" class="fr-btn fr-btn--secondary fr-btn--sm fr-mb-2w">Filtrer</button>
-      <% end %>
-      <% if lignes.empty? && params[:q].present? %>
-        <p class="fr-mb-1w" role="status"><%= t("admin.aucun_resultat.#{modele.model_name.i18n_key}", q: params[:q]) %></p>
-        <%= link_to "Effacer la recherche", url_for(filtres_de_la_liste.except(:q)), class: "fr-link" %>
-      <% else %>
-        <p class="fr-text--sm fr-mb-1w" role="status"><%= lignes.size %> <%= lignes.size > 1 ? des : une %></p>
-        <div class="liste-defilante">
-          <ul>
-            <% lignes.each do |ligne| %>
-              <li><%= link_to render(ligne), polymorphic_path([:edit, :admin, ligne], **filtres_de_la_liste), aria: { current: ("page" if ligne == en_base) } %></li>
+    <div class="fr-col-12 fr-col-md-4 fr-col-lg-3">
+      <% if (recentes = vues_recemment).any? %>
+        <nav class="fr-mb-3w" aria-labelledby="vues-recemment">
+          <p id="vues-recemment" class="fr-text--bold fr-mb-1w">Vues récemment</p>
+          <ul class="fr-raw-list fr-mb-0">
+            <% recentes.each do |recente| %>
+              <li class="fr-mb-1v"><%= link_to nom_de(recente), polymorphic_path([:edit, :admin, recente], **filtres_de_la_liste), class: "fr-link fr-link--sm", aria: { current: ("page" if recente == en_base) } %></li>
             <% end %>
           </ul>
-        </div>
+        </nav>
       <% end %>
-      <%= link_to "Ajouter une #{une}", url_for(action: :new, **filtres_de_la_liste), class: "fr-btn fr-btn--secondary fr-btn--icon-left fr-icon-add-line fr-mt-2w" %>
-    </nav>
-    <div class="fr-col-12 fr-col-md-8 fr-col-lg-9">
-      <% filtres_de_la_liste.each do |nom, valeur| %>
-        <% Array(valeur).each do |une_valeur| %>
-          <%= hidden_field_tag valeur.is_a?(Array) ? "#{nom}[]" : nom, une_valeur, id: nil, form: "formulaire-fiche" %>
+      <nav aria-label="Liste des <%= des %>">
+        <%= form_with url: url_for(action: :index), method: :get do |f| %>
+          <div class="fr-search-bar" role="search">
+            <%= f.label :q, "Rechercher une #{une}", class: "fr-label fr-text--bold" %>
+            <%= f.search_field :q, value: params[:q], class: "fr-input", placeholder: "Rechercher une #{une}" %>
+            <button type="submit" class="fr-btn">Rechercher</button>
+          </div>
+          <% filtres_actifs = filtres_de_la_liste.except(:q).size %>
+          <button type="button" class="fr-btn fr-btn--tertiary fr-btn--sm fr-btn--icon-left fr-icon-filter-line fr-mt-2w fr-mb-1w" aria-expanded="<%= filtres_actifs.positive? %>" aria-controls="filtres-de-la-liste">
+            Filtres<%= " (#{filtres_actifs})" if filtres_actifs.positive? %>
+          </button>
+          <div class="fr-collapse" id="filtres-de-la-liste">
+            <div class="fr-select-group fr-mt-2w fr-mb-1w">
+              <%= f.label :etat, "État", class: "fr-label fr-text--bold" %>
+              <%= f.select :etat, options_for_select([["Toutes", ""], %w[Publiées publiees], %w[Masquées masquees], ["En brouillon", "brouillons"]], params[:etat]), {}, class: "fr-select" %>
+            </div>
+            <% if categories.any? %>
+              <div class="fr-select-group fr-mb-1w">
+                <%= f.label :categorie_filtree, modele.human_attribute_name(:categorie), class: "fr-label fr-text--bold" %>
+                <%= f.select :categorie_filtree, options_for_select([["Toutes", ""], *categories, ["Sans catégorie", "sans_categorie"]], params[:categorie_filtree]), {}, class: "fr-select" %>
+              </div>
+            <% end %>
+            <% if usagers.any? %>
+              <fieldset class="fr-fieldset fr-mt-3w fr-mb-1w filtre-usagers">
+                <legend class="fr-fieldset__legend fr-text--bold">Démarches à destination de :</legend>
+                <% usagers.each do |usager| %>
+                  <div class="fr-fieldset__element fr-fieldset__element--inline">
+                    <div class="fr-checkbox-group fr-checkbox-group--sm">
+                      <%= check_box_tag "usagers[]", usager.slug, filtres_de_la_liste[:usagers].to_a.include?(usager.slug), id: "usagers-#{usager.slug}" %>
+                      <%= label_tag "usagers-#{usager.slug}", class: "fr-label" do %>
+                        <span aria-hidden="true" class="filtre-usagers__abrege"><%= usager.nom.first(4) %>.</span><span aria-hidden="true" class="filtre-usagers__complet"><%= usager.nom %></span><span class="fr-sr-only"><%= usager.nom %></span>
+                      <% end %>
+                    </div>
+                  </div>
+                <% end %>
+              </fieldset>
+            <% end %>
+            <button type="submit" class="fr-btn fr-btn--secondary fr-btn--sm fr-mb-2w">Filtrer</button>
+          </div>
         <% end %>
-      <% end %>
-      <%= yield %>
+        <% if lignes.empty? && params[:q].present? %>
+          <p class="fr-mb-1w" role="status"><%= t("admin.aucun_resultat.#{modele.model_name.i18n_key}", q: params[:q]) %></p>
+          <%= link_to "Effacer la recherche", url_for(filtres_de_la_liste.except(:q)), class: "fr-link" %>
+        <% else %>
+          <p class="fr-text--sm fr-mb-1w" role="status"><%= lignes.size %> <%= lignes.size > 1 ? des : une %></p>
+          <div class="liste-defilante">
+            <ul>
+              <% lignes.each do |ligne| %>
+                <li><%= link_to render(ligne), polymorphic_path([:edit, :admin, ligne], **filtres_de_la_liste), aria: { current: ("page" if ligne == en_base) } %></li>
+              <% end %>
+            </ul>
+          </div>
+        <% end %>
+        <%= link_to "Ajouter une #{une}", url_for(action: :new, **filtres_de_la_liste), class: "fr-btn fr-btn--secondary fr-btn--icon-left fr-icon-add-line fr-mt-2w" %>
+      </nav>
+    </div>
+    <div class="fr-col-12 fr-col-md-8 fr-col-lg-9">
+      <div class="fr-background-default--grey fr-p-3w">
+        <% filtres_de_la_liste.each do |nom, valeur| %>
+          <% Array(valeur).each do |une_valeur| %>
+            <%= hidden_field_tag valeur.is_a?(Array) ? "#{nom}[]" : nom, une_valeur, id: nil, form: "formulaire-fiche" %>
+          <% end %>
+        <% end %>
+        <%= yield %>
+      </div>
     </div>
   </div>
 </div>

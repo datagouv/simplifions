@@ -6,8 +6,7 @@ def en_base = ActiveRecord::Base.uncached { [Demarche.en_brouillon.count, Soluti
 
 def liste_filtree(page)
   Verify.rubrique(page, 'Démarches')
-  page.select 'En brouillon', from: 'État'
-  page.click_button 'Filtrer'
+  Verify.ouvrir_les_filtres_et_choisir(page, 'En brouillon')
   page.assert_current_path(/etat=brouillons/, url: true)
 end
 
@@ -50,8 +49,7 @@ end
 def solutions_filtrees(page, nom)
   Verify.rubrique(page, 'Solutions')
   total = en_base.last
-  page.select 'En brouillon', from: 'État'
-  page.click_button 'Filtrer'
+  Verify.ouvrir_les_filtres_et_choisir(page, 'En brouillon')
   page.assert_current_path(/etat=brouillons/, url: true)
   page.assert_selector "#{format(LISTE, 'solutions')} li a", text: nom
   lignes = toutes_en_brouillon(page, 'solutions')

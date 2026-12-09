@@ -240,7 +240,7 @@
       </nav>
     </div>
     <%= render "layouts/header" %>
-    <main role="main" id="content" data-matomo-zone="Page › <%= content_for(:title).presence || @article&.title || "Accueil" %>"
+    <main role="main" id="content" <%= tag.attributes(class: content_for(:fond_de_page)) %> data-matomo-zone="Page › <%= content_for(:title).presence || @article&.title || "Accueil" %>"
       data-matomo-liens="Suivre un lien">
       <% flash.each do |type, message| %>
         <% next unless type.in?(%w[notice alert]) %>

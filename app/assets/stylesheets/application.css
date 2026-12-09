@@ -321,6 +321,7 @@ body:has(#recommandation_niveau option[value="niveau_1"]:checked) button[form="f
 
 .liste-defilante {
   max-height: calc(100vh - 16rem);
+  background: var(--background-default-grey);
   overflow-y: auto;
   border: 1px solid var(--border-default-grey);
 }
@@ -345,6 +346,19 @@ body:has(#recommandation_niveau option[value="niveau_1"]:checked) button[form="f
 .liste-defilante a[aria-current] {
   background: var(--background-action-low-blue-france);
   box-shadow: inset 4px 0 0 var(--border-active-blue-france);
+}
+
+.catalogue-admin {
+  display: flow-root;
+}
+
+.admin-panneau > div {
+  background-color: var(--background-alt-grey);
+}
+
+.catalogue-admin .admin-panneau > div {
+  background-color: var(--background-default-grey);
+  border: 1px solid var(--border-default-grey);
 }
 
 .liste-et-fiche__invite {

@@ -32,16 +32,30 @@ def recherche(page, integree)
   Verify.evidence(DOSSIER, page, 'solutions-recherche', "q=#{integree.nom} lignes=#{noms.size} en_base=#{attendus.size}")
 end
 
+def filtres_replies(page)
+  page.visit('/admin/demarches')
+  bouton = page.find('button[aria-controls=filtres-de-la-liste]')
+  raise "bouton #{bouton.text} #{bouton['aria-expanded']}" unless bouton.text == 'Filtres' && bouton['aria-expanded'] == 'false' && page.has_no_field?('État', wait: 0)
+
+  Verify.evidence(DOSSIER, page, 'filtres-replies', "bouton=#{bouton.text} ouvert=#{bouton['aria-expanded']}")
+end
+
+def filtre_actif_ouvert(page)
+  bouton = page.find('button[aria-controls=filtres-de-la-liste]')
+  raise "bouton #{bouton.text} #{bouton['aria-expanded']}" unless bouton.text == 'Filtres (1)' && bouton['aria-expanded'] == 'true' && page.has_field?('État', visible: true)
+end
+
 def liste_gardee_sur_la_fiche(page)
   page.visit('/admin/demarches')
-  page.select 'Publiées', from: 'État'
-  page.click_button 'Filtrer'
+  Verify.ouvrir_les_filtres_et_choisir(page, 'Publiées')
   page.assert_current_path(/etat=publiees/, url: true)
   attendu = Demarche.where(visible: true).order(:id).first
   nom = attendu.nom
   Verify.ouvrir_depuis_la_liste(page, nom)
   page.assert_current_path(%r{/admin/demarches/\d+/edit\?.*etat=publiees}, url: true)
+  filtre_actif_ouvert(page)
   verifier_fiche_et_liste(page, nom)
+  nom
 end
 
 def verifier_fiche_et_liste(page, nom)
@@ -134,6 +148,7 @@ def cocher_associations_et_entreprises(page)
   Verify.rubrique(page, 'Démarches')
   page.assert_current_path('/admin/demarches')
   page.assert_no_selector 'html[data-turbo-preview]'
+  Verify.ouvrir_les_filtres(page)
   %w[Associations Entreprises].each { page.check it, allow_label_click: true }
   page.click_button 'Filtrer'
   page.assert_current_path(/usagers.*associations.*usagers.*entreprises/, url: true)
@@ -141,7 +156,9 @@ end
 
 def etiquettes_abregees_sur_une_ligne(page)
   abreges = page.all('.filtre-usagers__abrege').map(&:text)
-  hauteurs = USAGERS.map { page.find_field(it, visible: :all).find(:xpath, '..').rect.y.round }.uniq
+  hauteurs = page.document.synchronize do
+    USAGERS.map { page.find_field(it, visible: :all).find(:xpath, '..').rect.y.round }.uniq.tap { raise Capybara::ExpectationNotMet, 'filtres en cours d’ouverture' unless it.one? }
+  end
   raise "étiquettes #{abreges}, hauteurs #{hauteurs}" unless abreges == ['Asso.', 'Entr.', 'Part.'] && page.has_no_css?('.filtre-usagers__complet', wait: 0) && hauteurs.one?
 
   abreges.join(' ')
@@ -157,6 +174,7 @@ def filtre_usagers(page)
 
   Verify.evidence(DOSSIER, page, 'demarches-filtre-usagers', "compte=#{compte} en_base=#{attendus.size} une_ligne etiquettes=#{etiquettes}")
   cases_gardees_sur_la_fiche(page, noms.first)
+  Demarche.all.find { it.titre == noms.first }.nom
 end
 
 def cases_gardees_sur_la_fiche(page, nom)
@@ -167,6 +185,20 @@ def cases_gardees_sur_la_fiche(page, nom)
   raise "cochées sur la fiche #{cochees}" unless cochees == %w[Associations Entreprises]
 
   Verify.evidence(DOSSIER, page, 'fiche-filtre-usagers', "fiche=#{nom} cochees=#{cochees.join(',')}")
+end
+
+VUES_RECEMMENT = 'nav[aria-labelledby=vues-recemment]'.freeze
+
+def vues_recemment(page, ouvertes)
+  page.visit('/admin/demarches')
+  liens = page.find(VUES_RECEMMENT).all('a').map(&:text)
+  attendus = ouvertes.reverse.uniq
+  raise "vues récemment #{liens} != #{attendus}" unless liens == attendus
+
+  fond = page.evaluate_script("getComputedStyle(document.querySelector('main')).backgroundColor")
+  raise "fond de la page #{fond}" if ['rgba(0, 0, 0, 0)', 'rgb(255, 255, 255)'].include?(fond)
+
+  Verify.evidence(DOSSIER, page, 'vues-recemment', "liens=#{liens.join(' | ')} fond=#{fond}")
 end
 
 def recherche_vide_a_gauche(page)
@@ -203,8 +235,11 @@ Verify.drive(__FILE__) do |page|
   Verify.check('Solutions list on the left') { solutions_a_gauche(page) }
   Verify.check('Search') { recherche(page, integree) }
   Verify.check('Démarches list and prompt') { invite_et_liste(page) }
-  Verify.check('Filtered row opens the fiche') { liste_gardee_sur_la_fiche(page) }
-  Verify.check('Usagers filter') { filtre_usagers(page) }
+  Verify.check('Filters folded') { filtres_replies(page) }
+  ouvertes = []
+  Verify.check('Filtered row opens the fiche') { ouvertes << liste_gardee_sur_la_fiche(page) }
+  Verify.check('Usagers filter') { ouvertes << filtre_usagers(page) }
+  Verify.check('Recently viewed, on a grey page') { vues_recemment(page, ouvertes) }
   Verify.check('Search without result on the left') { recherche_vide_a_gauche(page) }
   Verify.check('Joined search') { recherche_jointe(page) }
   Verify.check('Organisations') { organisations(page) }

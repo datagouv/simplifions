@@ -2,9 +2,10 @@ class Admin::BaseController < ApplicationController
   default_form_builder DsfrFormBuilder
   before_action :authenticate_admin!
   before_action :set_paper_trail_whodunnit
-  helper_method :filtres_de_la_liste, :modele, :en_base, :nom_en_base, :nom_de, :fil_d_ariane, :message_d_enregistrement
+  helper_method :filtres_de_la_liste, :modele, :en_base, :nom_en_base, :nom_de, :fil_d_ariane, :message_d_enregistrement, :vues_recemment
 
   CRITERES_D_ETAT = { 'publiees' => { visible_true: 1 }, 'masquees' => { visible_false: 1 }, 'brouillons' => { en_brouillon: true } }.freeze
+  NOMBRE_DE_VUES_RECEMMENT = 5
 
   def abandonner_brouillon
     en_base.abandonner_brouillon!
@@ -26,6 +27,16 @@ class Admin::BaseController < ApplicationController
   def liste(relation) = relation.ransack(recherche: params[:q].to_s, **CRITERES_D_ETAT.fetch(params[:etat].to_s, {})).result
 
   def user_for_paper_trail = current_admin.id
+
+  def noter_la_visite
+    vues = session[:vues_recemment].to_h
+    session[:vues_recemment] = vues.merge(modele.name => [en_base.id, *vues[modele.name]].uniq.first(NOMBRE_DE_VUES_RECEMMENT))
+  end
+
+  def vues_recemment
+    ids = session[:vues_recemment].to_h.fetch(modele.name, [])
+    modele.where(id: ids).in_order_of(:id, ids)
+  end
 
   def redirige_vers_la_fiche(ligne)
     redirect_to polymorphic_path(helpers.fiche_admin(ligne), onglet: params[:onglet].presence, **filtres_de_la_liste), notice: message_d_enregistrement(ligne), status: :see_other
