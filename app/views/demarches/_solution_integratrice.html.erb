@@ -17,9 +17,9 @@
         <% jeu_de_donnees = cible.categorie_base_de_donnees? %>
         <%= render 'demarches/compteur', couverture: %>
         <% if via.any? && chemins.any?(&:direct?) %>
-          <span class="fr-text--xs"><%= designation(cible) %> « <%= cible.nom %> » et via <%= noms_des_chemins(via, prefixe: "#{modale_id}-tuile") %></span>
+          <span class="fr-text--xs"><%= designation(cible) %> « <%= cible.nom %> » et via <%= chemins_de_la_tuile(via, prefixe: "#{modale_id}-tuile", quantite: "d'autres") %></span>
         <% elsif via.any? %>
-          <span class="fr-text--xs">Via <%= noms_des_chemins(via, prefixe: "#{modale_id}-tuile") %></span>
+          <span class="fr-text--xs">Via <%= chemins_de_la_tuile(via, prefixe: "#{modale_id}-tuile", quantite: 'plusieurs') %></span>
         <% elsif couverture == [1, 1] %>
           <span class="fr-text--xs"><%= jeu_de_donnees ? 'Jeu de données intégré' : 'API intégrée' %></span>
         <% else %>
