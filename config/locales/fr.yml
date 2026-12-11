@@ -425,6 +425,15 @@ fr:
       mention:
         endpoint: "Cet endpoint est identifié comme utile pour ce cas d'usage."
         source: "Ce système d’information source est identifié comme utile pour ce cas d’usage."
+    donnees_de_la_demarche:
+      api:
+        total: "API ou jeux de données au total pour ce cas d’usage"
+        ensemble: "API et jeux de données utiles intégrés."
+        legende: "API et jeux de données utiles intégrés par chaque solution"
+      sources:
+        total: "données au total pour ce cas d’usage"
+        ensemble: "données utiles intégrées."
+        legende: "Données utiles intégrées par chaque solution"
     solution:
       privee: "Solution privée"
       publique: "Solution publique"

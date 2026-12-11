@@ -26,7 +26,7 @@
                 <p class="fr-text--sm fr-mb-0">
                   Sur l’ensemble du cas d’usage :
                   <%= render 'demarches/compteur', couverture: demarche.couverture(solution), total: true %>
-                  API et jeux de données utiles intégrés.
+                  <%= texte_de_la_demarche(demarche, :ensemble) %>
                 </p>
               </div>
             </div>

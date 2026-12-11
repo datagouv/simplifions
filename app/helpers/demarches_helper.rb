@@ -12,6 +12,10 @@ module DemarchesHelper
     sources == recommandation.donnees_attendues.size ? :sources : :mixte
   end
 
+  def texte_de_la_demarche(demarche, cle)
+    t("public.donnees_de_la_demarche.#{demarche.donnees_utiles.any?(&:categorie_systeme_source?) ? 'sources' : 'api'}.#{cle}")
+  end
+
   def mention_de_l_utile(utile) = t("public.donnees_utiles.mention.#{utile.solution.categorie_systeme_source? ? 'source' : 'endpoint'}")
 
   def avec_icone(icone, texte)

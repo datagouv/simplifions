@@ -31,7 +31,7 @@
         <%= tag.attributes(data: matomo_evenement('Voir les données intégrées', solution.nom, solution)) %>>Voir les données intégrées par <%= solution.nom %></button>
       <p class="solution-integratrice-card__total fr-text--xs fr-text-mention--grey">
         <%= render 'demarches/compteur', couverture: demarche.couverture(solution), total: true, attenue: couverture.present? %>
-        <span>API ou jeux de données au total pour ce cas d’usage</span>
+        <span><%= texte_de_la_demarche(demarche, :total) %></span>
       </p>
     </div>
     <% content_for :modales_integrations do %>

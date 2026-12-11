@@ -983,6 +983,15 @@ RSpec.describe 'Demarches' do
       expect(cellule).to eq('Intégrée données « COMEDEC » et via Passerelle')
     end
 
+    it 'dit « données » dans les textes de toute la démarche, qui compte des systèmes d’information sources' do
+      textes = page.text(:all).squish
+
+      expect(carte('COMEDEC').find('.solution-integratrice-card', text: 'Cityviz').text.squish).to include('2/5 données au total pour ce cas d’usage')
+      expect(textes).to include('Sur l’ensemble du cas d’usage : 2/5 données utiles intégrées.')
+      expect(textes).to include('Données utiles intégrées par chaque solution : Logiciels métier « clé en main »')
+      expect(textes).not_to include('API ou jeux de données au total', 'API et jeux de données utiles intégrés')
+    end
+
     it 'nomme endpoints et systèmes d’information sources sur une carte qui mélange les deux' do
       mixte = carte('Bouquet mixte')
 
