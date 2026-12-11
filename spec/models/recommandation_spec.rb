@@ -18,21 +18,28 @@ RSpec.describe Recommandation do
   end
 
   describe '#lien_demande_acces' do
-    it 'préfère l’URL de la recommandation à celle de la solution et scope la démarche' do
-      demarche = Demarche.create!(nom: 'Cantine', slug: 'cantine')
-      solution = Solution.create!(nom: 'Bouquet', categorie: 'brique_logicielle', organisations: [Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')],
-        url_demande_acces: 'https://datapass.example/bouquet')
+    it 'préfère l’URL de la recommandation à celle de la solution, sans rien y ajouter' do
+      demarche = Demarche.create!(nom: 'Marchés publics', slug: 'marches-publics-depot-et-instruction-des-candidatures')
+      solution = Solution.create!(nom: 'API Entreprise', categorie: 'brique_logicielle', organisations: [Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')],
+        url_demande_acces: 'https://datapass.api.gouv.fr/demandes/api_entreprise/nouveau')
       reco = described_class.create!(demarche:, solution:, niveau: :niveau_1,
-        url_demande_acces: 'https://datapass.example/specifique?habilitation=42')
+        url_demande_acces: 'https://datapass.api.gouv.fr/demandes/api_entreprise/nouveau?use_case=marches_publics')
 
-      expect(reco.lien_demande_acces).to eq('https://datapass.example/specifique?habilitation=42&use_case=cantine')
+      expect(reco.lien_demande_acces).to eq('https://datapass.api.gouv.fr/demandes/api_entreprise/nouveau?use_case=marches_publics')
+    end
+
+    it 'garde le bouton quand le lien saisi a des espaces autour' do
+      demarche = Demarche.create!(nom: 'Cantine', slug: 'cantine')
+      solution = Solution.create!(nom: 'Bouquet', categorie: 'brique_logicielle', organisations: [Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')])
+      reco = described_class.create!(demarche:, solution:, niveau: :niveau_1, url_demande_acces: ' https://datapass.example/bouquet?use_case=cantine ')
+
+      expect(reco.lien_demande_acces).to eq('https://datapass.example/bouquet?use_case=cantine')
     end
 
     it 'refuse toute URL qui n’est pas http(s), le contenu Grist étant semi-confiance' do
       demarche = Demarche.create!(nom: 'Cantine', slug: 'cantine')
-      solution = Solution.create!(nom: 'Bouquet', categorie: 'brique_logicielle', organisations: [Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')],
-        url_demande_acces: 'javascript:alert(1)')
-      reco = described_class.create!(demarche:, solution:, niveau: :niveau_1)
+      solution = Solution.create!(nom: 'Bouquet', categorie: 'brique_logicielle', organisations: [Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')])
+      reco = described_class.create!(demarche:, solution:, niveau: :niveau_1, url_demande_acces: 'javascript:alert(1)')
 
       expect(reco.lien_demande_acces).to be_nil
     end
@@ -46,22 +53,13 @@ RSpec.describe Recommandation do
       expect(reco.lien_demande_acces).to be_nil
     end
 
-    it 'place la query avant le fragment' do
-      demarche = Demarche.create!(nom: 'Cantine', slug: 'cantine')
-      solution = Solution.create!(nom: 'Bouquet', categorie: 'brique_logicielle', organisations: [Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')],
-        url_demande_acces: 'https://datapass.example/bouquet#formulaire')
-      reco = described_class.create!(demarche:, solution:, niveau: :niveau_1)
-
-      expect(reco.lien_demande_acces).to eq('https://datapass.example/bouquet?use_case=cantine#formulaire')
-    end
-
-    it 'retombe sur l’URL de la solution, en ajoutant la query' do
+    it 'retombe sur l’URL de la solution, sans rien y ajouter' do
       demarche = Demarche.create!(nom: 'Cantine', slug: 'cantine')
       solution = Solution.create!(nom: 'Bouquet', categorie: 'brique_logicielle', organisations: [Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')],
         url_demande_acces: 'https://datapass.example/bouquet')
       reco = described_class.create!(demarche:, solution:, niveau: :niveau_1)
 
-      expect(reco.lien_demande_acces).to eq('https://datapass.example/bouquet?use_case=cantine')
+      expect(reco.lien_demande_acces).to eq('https://datapass.example/bouquet')
     end
   end
 

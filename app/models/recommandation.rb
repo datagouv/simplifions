@@ -11,6 +11,7 @@ class Recommandation < ApplicationRecord
   validates :niveau, presence: true
   normalizes :grist_id, with: ->(valeur) { valeur.presence }
   validates :grist_id, uniqueness: true, allow_nil: true
+  normalizes :url_demande_acces, with: ->(url) { url.strip }
 
   validates :solution_id, uniqueness: { scope: :demarche_id }
 
@@ -165,15 +166,10 @@ class Recommandation < ApplicationRecord
   end
 
   def lien_demande_acces
-    uri = begin
-      URI.parse((url_demande_acces.presence || solution.url_demande_acces).to_s)
-    rescue URI::InvalidURIError
-      nil
-    end
-    return unless uri&.scheme&.in?(%w[http https])
-
-    uri.query = [uri.query, "use_case=#{demarche.slug}"].compact.join('&')
-    uri.to_s
+    url = (url_demande_acces.presence || solution.url_demande_acces).to_s
+    url if URI.parse(url).scheme.in?(%w[http https])
+  rescue URI::InvalidURIError
+    nil
   end
 
   protected
