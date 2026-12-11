@@ -519,3 +519,7 @@ li > .donnees-integrees > summary {
 details[open] > summary .mention-du-chemin--volet-ferme {
   display: none;
 }
+
+.cas-usage-compteur {
+  border-radius: 4px;
+}

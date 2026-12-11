@@ -17,4 +17,11 @@ module SolutionsHelper
 
     "#{donnees.size} API et jeux de données utilisables"
   end
+
+  def couverture_hors_source(solution, demarche)
+    return if demarche.id.in?(solution.demarche_ids_recommandantes)
+
+    couverture = demarche.couverture(solution)
+    couverture if couverture.last.positive?
+  end
 end
