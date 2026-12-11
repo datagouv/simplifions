@@ -149,13 +149,11 @@ def integrations(page, ctx)
     .find { !it.id.in?(Demarche.find(ctx[:demarche].id).appliquer_brouillon.integration_ids) }
   avant = page.find("#recommandation_#{carte.id}").find('h4', text: /\AIntégrations/).text
   dialog = Verify.fenetre(page, "Ajouter une intégration à #{carte.solution.libelle_admin.squish}")
-  liste = Verify.liste_filtrable(dialog, 'Intégrations')
-  Verify.filtrer(liste, I18n.transliterate(cible.libelle).scan(/[[:alnum:]]+/).join(' ')) if liste.has_css?('[data-liste-filtrable-target=filtre]', wait: 0)
-  dialog.find("label[for=demarche_integration_ids_#{cible.id}]").click
+  Verify.cocher_l_integration(dialog, cible)
   dialog.click_button 'Enregistrer'
   page.assert_text 'brouillon enregistré', wait: 15
   apres = page.find("#recommandation_#{carte.id}")
-  apres.assert_text cible.libelle.squish
+  apres.assert_text cible.integratrice.nom
   compte = apres.find('h4', text: /\AIntégrations/).text
   en_brouillon = lu { Demarche.find(ctx[:demarche].id).brouillon.to_h['integration_ids'].to_a.map(&:to_s) }
   raise "#{avant} puis #{compte}, brouillon #{en_brouillon}" unless compte == avant.sub(/\d+/) { (it.to_i + 1).to_s } && en_brouillon.include?(cible.id.to_s)

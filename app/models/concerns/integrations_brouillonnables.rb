@@ -4,7 +4,11 @@ module IntegrationsBrouillonnables
   included do
     scope :en_brouillon, -> { where.not(brouillon: nil).or(where(id: Integration.ids_des_porteuses)) }
     before_destroy { Integration.dont_le_brouillon_touche(self).each(&:abandonner_avec_la_porteuse!) }
+    before_destroy { self.utiles_retirees = Recommandation.retirer_les_utiles_fournies_par(self) }
+    attr_writer :utiles_retirees
   end
+
+  def utiles_retirees = @utiles_retirees.to_h
 
   def enregistrer(attributs, contexte: nil)
     return super unless publication_demandee?(attributs) || (visible? && attributs.to_h.stringify_keys['visible'] == '0')

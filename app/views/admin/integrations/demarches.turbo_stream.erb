@@ -1,0 +1,2 @@
+<%= turbo_stream.remove "fenetre-#{dom_id(@integration, :demarches)}" %>
+<%= turbo_stream.append "formulaires-integrations", partial: "fenetre_des_demarches", locals: { integration: @integration, liste: @liste, fiche: solution_de_la_fiche } %>

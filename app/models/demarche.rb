@@ -4,6 +4,8 @@ class Demarche < ApplicationRecord
 
   has_paper_trail ignore: %i[modifie_le brouillon]
 
+  LONGUEUR_CONSEILLEE_DU_TITRE_SEO = 60
+
   validates :nom, presence: true
   normalizes :grist_id, :slug, with: ->(valeur) { valeur.presence }
   validates :grist_id, :slug, uniqueness: true, allow_nil: true
@@ -19,9 +21,11 @@ class Demarche < ApplicationRecord
   validate { integrations_ecartees.each { errors.add(:base, :integration_hors_regle, libelle: it.libelle) } }
 
   scope :visibles, -> { where(visible: true) }
+  scope :ou_figure_deja, ->(integration) { integration.expose? ? none : where(id: Integration.where(integratrice_id: integration.integratrice_id).joins(:demarches).select('demarches.id')) }
   def self.avec_solutions_integratrices = select { it.integratrices_par_categorie.any? }
   scope :en_brouillon, -> { where.not(brouillon: nil).or(where(id: Recommandation.en_brouillon.select(:demarche_id))) }
   def page_publique? = visible? && slug.present?
+  def titre_seo_trop_long? = titre_seo.to_s.length > LONGUEUR_CONSEILLEE_DU_TITRE_SEO
   def titre = "#{icone} #{nom}".strip
   def chapo = description_courte.to_s.lines.first&.strip
   def usagers = vocabulaires.select(&:categorie_usager?).map(&:nom)
@@ -113,7 +117,7 @@ class Demarche < ApplicationRecord
 
   def integrations_autorisees
     briques = integrations.where(integratrice: Solution.categorie_brique_logicielle).select(:integratrice_id)
-    Integration.where.not(type_integration: 'redistribue').where(integree_id: Integration.meme_donnee(recommandations.pluck(:solution_id))).or(Integration.where(integree_id: briques))
+    Integration.consomme.where(integree_id: Integration.meme_donnee(recommandations.pluck(:solution_id))).or(Integration.consomme.where(integree_id: briques))
   end
 
   def integrations_proposees = integrations_autorisees.or(Integration.where(id: integration_ids))

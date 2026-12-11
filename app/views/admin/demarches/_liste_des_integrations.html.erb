@@ -1,10 +1,10 @@
 <%# locals: (integrations:) -%>
 <% if integrations.any? %>
-  <ul class="integrations-de-la-carte">
-    <% integrations.each do |integration| %>
-      <li>
-        <%= integration.libelle %>
-        <%= render "admin/recommandations/badge", recommandation: integration %>
+  <ul class="integratrices-par-categorie fr-raw-list">
+    <% integrations_par_categorie_et_solution(integrations).each do |categorie, solutions| %>
+      <li class="fr-mb-1w">
+        <span class="fr-text--bold"><%= libelle_de_categorie_integratrice(categorie) %> (<%= solutions.size %>) :</span>
+        <% solutions.each_with_index do |(solution, de_la_solution), rang| %><%= ", " unless rang.zero? %><%= solution.nom %><% de_la_solution.select { it.retiree? || it.ajoutee_au_brouillon? }.each do |integration| %> <%= render "admin/recommandations/badge", recommandation: integration, balise: :span %><% end %><% end %>
       </li>
     <% end %>
   </ul>

@@ -124,6 +124,21 @@ module Verify
       page.assert_current_path(/[?&]q=/, url: true) { |uri| URI.decode_www_form(uri.query.to_s).to_h['q'] == texte }
     end
 
+    def ouvrir_les_filtres(page)
+      page.assert_no_selector 'html[data-turbo-preview]'
+      page.document.synchronize do
+        bouton = page.find('button[aria-controls=filtres-de-la-liste]')
+        bouton.click if bouton['aria-expanded'] == 'false'
+        page.find_field('État', visible: true, wait: 1)
+      end
+    end
+
+    def ouvrir_les_filtres_et_choisir(page, etat)
+      ouvrir_les_filtres(page)
+      page.select etat, from: 'État'
+      page.click_button 'Filtrer'
+    end
+
     def ouvrir_depuis_la_liste(page, nom)
       rechercher(page, nom)
       if page.has_css?('tbody', wait: 0)
@@ -235,9 +250,35 @@ module Verify
     end
 
     def liste_filtrable(zone, legende) = zone.find(:xpath, ".//fieldset[@data-controller='liste-filtrable'][legend[normalize-space()='#{legende}']]")
-    def champ_de_filtre(groupe) = groupe.find('[data-liste-filtrable-target=filtre]')
+    def champ_de_filtre(groupe) = groupe.find('[data-liste-filtrable-target=filtre], [data-choix-filtrable-target=filtre]')
     def filtrer(groupe, texte) = champ_de_filtre(groupe).set(texte)
-    def cases_affichees(groupe) = groupe.all('[data-liste-filtrable-target=element]:not(.fr-hidden) input', visible: :all)
+    def cases_affichees(groupe) = groupe.all('[data-liste-filtrable-target=element]:not(.fr-hidden) input, [data-choix-filtrable-target=element]:not(.fr-hidden) input', visible: :all)
+
+    def choisir(page, libelle, nom)
+      return page.select(nom, from: libelle) if page.has_select?(libelle, wait: 0)
+
+      groupe = page.find(:fieldset, libelle, visible: :all)
+      filtrer(groupe, I18n.transliterate(nom).scan(/[[:alnum:]]+/).join(' ')) if groupe.has_css?('[data-liste-filtrable-target=filtre], [data-choix-filtrable-target=filtre]', wait: 2)
+      groupe.all('label').find { it.text(:all).squish == nom }&.click || raise("aucun choix « #{nom} » dans #{libelle}")
+    end
+
+    def plus_tard(page)
+      return unless page.has_css?('dialog[open]', text: 'Cocher l’intégration dans les démarches', wait: 3)
+
+      page.find('dialog[open]').click_button 'Plus tard'
+      page.assert_no_selector 'dialog[open]'
+    end
+
+    def case_en_production(groupe) = groupe.all('[data-liste-filtrable-target=production]', visible: :all).first
+
+    def cocher_l_integration(dialog, cible)
+      liste = liste_filtrable(dialog, 'Intégrations') if dialog.has_css?('fieldset[data-controller=liste-filtrable]', wait: 0)
+      production = liste && case_en_production(liste)
+      liste.find("label[for='#{production[:id]}']").click if production&.checked? && cible.statut != Integration::STATUT_EN_PRODUCTION
+      filtrer(liste, I18n.transliterate(cible.libelle).scan(/[[:alnum:]]+/).join(' ')) if liste
+      dialog.find("label[for=demarche_integration_ids_#{cible.id}]").click
+    end
+
     def liens_d_aide(zone) = zone.all('a:has(.fr-icon-question-line)').map { |lien| lien.text(:all).strip }
     def lien_nomme(zone, nom) = zone.all('a').find { |lien| (lien['aria-label'] || lien.text(:all).strip) == nom } || raise("aucun lien nommé #{nom}")
     def enregistrer_desactive?(page) = page.find('button[data-enregistrer]:not([hidden])', visible: :all).disabled?

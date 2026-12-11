@@ -69,7 +69,7 @@ module IntegrationsHelper
                tag.span(solution.nom, class: 'fr-tooltip fr-placement', id: infobulle, role: 'tooltip', aria: { hidden: true })])
   end
 
-  ONGLETS_D_INTEGRATIONS = { fournies: 'api-fournies', integrees: 'api-integrees', solutions_integrees: 'solutions-integrees',
+  ONGLETS_D_INTEGRATIONS = { fournies: 'api-fournies', integrees: 'api-integrees', solutions_integrees: 'solutions-integrees', fournisseuses: 'fournisseuses',
                              integratrices: 'integratrices', sources: 'sources', redistributrices: 'redistributrices' }.freeze
 
   def libelles_des_onglets_d_integrations(solution)
@@ -87,19 +87,46 @@ module IntegrationsHelper
     Integration.new("#{Integration.colonne_fixe(liste)}_id": solution_id, type_integration: Integration::TYPE_DE_LISTE[liste.to_s])
   end
 
-  def choix_de_solutions_de_la_liste(liste, fiche)
-    liste = liste.to_s
-    return choix_de_solutions unless fiche&.fiche? && liste.in?(%w[integrees solutions])
-
-    (@choix_par_liste ||= {})[liste] ||= (liste == 'solutions' ? Solution.fiches : Solution.where(categorie: Solution::HORS_FICHES)).choix_admin
+  def solutions_de_la_liste(liste, fiche)
+    cle = { 'integratrices' => 'solutions', 'fournisseuses' => 'solutions' }.fetch(liste.to_s) { fiche&.fiche? && liste.to_s.in?(%w[integrees solutions]) ? liste.to_s : 'toutes' }
+    solutions = { 'integrees' => Solution.where(categorie: Solution::HORS_FICHES), 'solutions' => Solution.fiches }.fetch(cle, Solution.all)
+    (@solutions_par_liste ||= {})[cle] ||= solutions.par_libelle_admin.includes(:organisations).to_a
   end
+
+  def avertissement_d_integration_reciproque(ligne)
+    return unless ligne.persisted? && !ligne.retiree? && ligne.consomme? && ligne.integree.integre?(ligne.integratrice)
+
+    "Attention : #{ligne.integree.nom} intègre déjà #{ligne.integratrice.nom}. Vérifiez que les deux solutions s’intègrent bien l’une l’autre."
+  end
+
+  def nom_du_choix(solution) = [solution.nom.squish, ("(#{categories_de_solution[solution.categorie]})" if solution.categorie)].compact.join(' ')
+  def libelle_du_choix = ->(solution) { safe_join([solution.nom, (badge_de_categorie(solution.categorie) if solution.categorie)].compact) }
+
+  def badge_de_categorie(categorie)
+    safe_join([tag.span(' (', class: 'fr-sr-only'), tag.span(categories_de_solution[categorie], class: 'fr-badge fr-badge--sm fr-badge--no-icon fr-ml-1w'), tag.span(')', class: 'fr-sr-only')])
+  end
+
+  def categories_de_solution = @categories_de_solution ||= Vocabulaire.where.not(nature: nil).pluck(:nature, :nom).to_h
+
+  def integrations_par_categorie_et_solution(integrations)
+    ordre = Solution::CATEGORIES_INTEGRATRICES
+    par_solution = integrations.sort_by { I18n.transliterate(it.integratrice.nom).downcase }.group_by(&:integratrice)
+    par_solution.group_by { |solution, _| solution.categorie.presence_in(ordre) }.sort_by { |categorie, _| ordre.index(categorie) || ordre.size }
+      .to_h.transform_values(&:to_h)
+  end
+
+  def demarches_a_cocher(integration, deja)
+    integration.demarches_a_proposer.sort_by { [deja.include?(it.id) ? 0 : 1, I18n.transliterate(it.nom).downcase] }
+  end
+
+  def annonce_des_utiles_retirees(par_donnee)
+    donnees = Solution.where(id: par_donnee.keys).pluck(:id, :nom).to_h
+    par_donnee.map { |donnee_id, ids| "Démarches modifiées et publiées : #{noms_des_demarches(ids)} — « #{donnees[donnee_id.to_i]} » retirée de leurs données utiles." }.join(' ')
+  end
+
+  def noms_des_demarches(ids) = Demarche.where(id: ids).pluck(:nom).sort.join(', ')
+
+  def libelle_de_categorie_integratrice(categorie) = categorie ? categories_de_solution[categorie] : 'Autres'
 
   def lignes_d_integrations(solution, liste) = [*Integration.de_la_fiche(solution, liste), ligne_vide(liste, solution.id)]
-
-  def sens_du_focus(sens, rang, nombre)
-    return 'descendre' if sens == 'monter' && rang == 1
-    return 'monter' if sens == 'descendre' && rang == nombre
-
-    sens
-  end
 end

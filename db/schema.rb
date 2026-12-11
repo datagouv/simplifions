@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -111,8 +111,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_160000) do
     t.integer "ordre"
     t.jsonb "brouillon"
     t.index ["grist_id"], name: "index_integrations_on_grist_id", unique: true
-    t.index ["integratrice_id"], name: "index_integrations_on_integratrice_id"
     t.index ["integree_id"], name: "index_integrations_on_integree_id"
+    t.unique_constraint ["integratrice_id", "integree_id"], deferrable: :deferred, name: "integrations_une_seule_fois"
   end
 
   create_table "organisations", force: :cascade do |t|

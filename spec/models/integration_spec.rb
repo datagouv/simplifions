@@ -8,8 +8,8 @@ RSpec.describe Integration do
     it 'keeps only integrations with the production status' do
       en_prod = described_class.create!(integratrice: bouquet, integree: api, type_integration: 'consomme',
         statut: '✅ en production')
-      described_class.create!(integratrice: bouquet, integree: api, type_integration: 'consomme',
-        statut: '💡 en prospection')
+      described_class.create!(integratrice: bouquet, integree: Solution.create!(nom: 'Autre API', categorie: 'api'),
+        type_integration: 'consomme', statut: '💡 en prospection')
 
       expect(described_class.en_production).to contain_exactly(en_prod)
     end
@@ -42,10 +42,78 @@ RSpec.describe Integration do
     end
   end
 
+  it 'enregistre sans statut une API fournie, pour qu’elle ne compte jamais comme intégrée' do
+    fournie = described_class.create!(integratrice: bouquet, integree: api, type_integration: 'expose', statut: described_class::STATUT_EN_PRODUCTION)
+    expect(fournie.reload.statut).to be_nil
+
+    fournie.update!(type_integration: 'consomme', statut: described_class::STATUT_EN_PRODUCTION)
+    expect(fournie.reload.statut).to eq(described_class::STATUT_EN_PRODUCTION)
+  end
+
   it 'refuse qu’une solution s’intègre elle-même' do
     integration = described_class.new(integratrice: bouquet, integree: bouquet, type_integration: 'consomme')
     expect(integration).not_to be_valid
     expect(integration.errors.full_messages).to eq(['Une solution ne peut pas s’intégrer elle-même'])
+  end
+
+  describe 'catégorie des deux côtés' do
+    it 'refuse qu’une API, un jeu de données ou un système d’information source intègre ou fournisse' do
+      logiciel = Solution.create!(nom: 'Acheteza', categorie: 'logiciel_metier_cle_en_main')
+      %w[consomme expose].each do |type_integration|
+        ligne = described_class.new(integratrice: api, integree: logiciel, type_integration:).tap(&:validate)
+        expect(ligne.errors.full_messages).to include('Seule une brique, un logiciel ou un portail intègre ou fournit une API')
+      end
+    end
+
+    it 'refuse qu’une solution en fournisse une autre qui n’est ni API, ni jeu de données, ni système d’information source' do
+      logiciel = Solution.create!(nom: 'Achat solution', categorie: 'logiciel_metier_cle_en_main')
+      ligne = described_class.new(integratrice: bouquet, integree: logiciel, type_integration: 'expose').tap(&:validate)
+
+      expect(ligne.errors.full_messages).to eq(['Seule une API, un jeu de données ou un système d’information source est fourni'])
+      expect(described_class.new(integratrice: bouquet, integree: logiciel, type_integration: 'consomme')).to be_valid
+    end
+  end
+
+  describe 'une même intégration une seule fois' do
+    before { described_class.create!(integratrice: bouquet, integree: api, type_integration: 'consomme') }
+
+    it 'refuse que la solution intègre deux fois la même API' do
+      doublon = described_class.new(integratrice: bouquet, integree: api, type_integration: 'consomme')
+
+      expect(doublon).not_to be_valid
+      expect(doublon.errors.full_messages).to eq(['Déjà dans la liste : une solution n’intègre ou ne fournit qu’une fois la même solution, API ou jeu de données'])
+    end
+
+    it 'refuse que la solution fournisse une API qu’elle intègre déjà, en nommant l’onglet où elle se trouve' do
+      fournie = described_class.new(integratrice: bouquet, integree: api, type_integration: 'expose').tap(&:validate)
+
+      expect(fournie.errors.full_messages).to eq(['Déjà dans la liste des API et données intégrées : une solution n’intègre ou ne fournit qu’une fois la même solution, API ou jeu de données'])
+    end
+
+    it 'refuse que la solution intègre une API qu’elle fournit déjà, en nommant l’onglet où elle se trouve' do
+      autre_api = Solution.create!(nom: 'API Impôt', categorie: 'api')
+      described_class.create!(integratrice: bouquet, integree: autre_api, type_integration: 'expose')
+      integree = described_class.new(integratrice: bouquet, integree: autre_api, type_integration: 'consomme').tap(&:validate)
+
+      expect(integree.errors.full_messages).to eq(['Déjà dans la liste des API et données fournies : une solution n’intègre ou ne fournit qu’une fois la même solution, API ou jeu de données'])
+    end
+
+    it 'garde en base une seule ligne quand deux ajouts simultanés passent tous deux la validation' do
+      doublon = described_class.new(integratrice: bouquet, integree: api, type_integration: 'consomme')
+      described_class.connection.execute('SET CONSTRAINTS integrations_une_seule_fois IMMEDIATE')
+
+      expect { doublon.save!(validate: false) }.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+
+    it 'dit « Déjà dans la liste » au second de deux ajouts simultanés, refusé par la base' do
+      second = described_class.new(integratrice: bouquet, integree: api, type_integration: 'consomme')
+      allow(second).to receive(:une_seule_fois_sur_la_fiche)
+      described_class.connection.execute('SET CONSTRAINTS integrations_une_seule_fois IMMEDIATE')
+
+      expect(second.ajouter(fiche: nil)).to be(false)
+      expect(second).to be_new_record
+      expect(second.errors.full_messages).to eq(['Déjà dans la liste : une solution n’intègre ou ne fournit qu’une fois la même solution, API ou jeu de données'])
+    end
   end
 
   describe 'redistribution' do
@@ -93,7 +161,7 @@ RSpec.describe Integration do
   describe '#libelle' do
     it 'nomme la paire et le sens de l’intégration' do
       integration = described_class.new(integratrice: Solution.new(nom: 'Bouquet'), integree: Solution.new(nom: 'API QF', categorie: 'api'), type_integration: 'consomme')
-      expect(integration.libelle).to eq('Bouquet → API QF (API) (intégrée)')
+      expect(integration.libelle).to eq('Bouquet → API QF (API) (l’utilise)')
     end
   end
 

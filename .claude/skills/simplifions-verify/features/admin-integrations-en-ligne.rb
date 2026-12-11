@@ -43,7 +43,8 @@ def solutions_jetables(ctx)
   raise 'une solution de vérif est publiée' if masquee.visible? || masquee_api.visible?
 
   ctx.merge!(masquee:, masquee_api:, publiee: Solution.create!(nom: "#{prefixe} P", categorie: 'logiciel_metier_cle_en_main', visible: true),
-             api_publiee: Solution.create!(nom: "#{prefixe} Q", categorie: 'api', visible: true))
+             api_publiee: Solution.create!(nom: "#{prefixe} Q", categorie: 'api', visible: true),
+             autre_publiee: Solution.create!(nom: "#{prefixe} R", categorie: 'logiciel_metier_cle_en_main', visible: true))
   ctx[:integration_masquee] = Integration.create!(integratrice: masquee, integree: masquee_api, type_integration: 'consomme')
   ctx[:integration_mixte] = Integration.create!(integratrice: masquee, integree: ctx[:api_publiee], type_integration: 'consomme')
   ctx[:integration_publiee] = Integration.create!(integratrice: ctx[:publiee], integree: ctx[:api_publiee], type_integration: 'consomme', statut: Integration::STATUTS.first)
@@ -95,7 +96,11 @@ end
 
 def changer_le_statut(page, ctx)
   onglet_integrees(page, ctx[:solution])
+  page.find("tr#integration_#{ctx[:integration].id}").assert_selector "button[aria-disabled=true]", text: "Enregistrer"
+  fin = page.all("tr#integration_#{ctx[:integration].id} .ligne-des-actions > *").last(3).map { it[:class].include?('fr-icon-delete-line') ? 'poubelle' : it.text(:all).squish.split.first }
+  raise "fin des actions #{fin}" unless fin == %w[Voir Enregistrer poubelle]
   page.select ctx[:nouveau], from: "Statut de #{ctx[:nom]}"
+  page.find("tr#integration_#{ctx[:integration].id}").assert_selector "button[aria-disabled=false]", text: "Enregistrer"
   raise 'la ligne a marqué la fiche' unless Verify.enregistrer_desactive?(page)
 end
 
@@ -105,6 +110,7 @@ def modifier_le_statut(page, ctx)
   changer_le_statut(page, ctx)
   page.click_button "Enregistrer #{ctx[:nom]}"
   page.assert_selector '#message-integrations .fr-valid-text', text: BROUILLON_ENREGISTRE
+  page.find("tr#integration_#{ctx[:integration].id}").assert_selector "button[aria-disabled=true]", text: "Enregistrer"
   focus = Verify.focus_sur(page)
   raise "focus perdu après enregistrement (#{focus.inspect})" unless focus == "enregistrer_integration_#{ctx[:integration].id}"
 
@@ -163,8 +169,7 @@ end
 
 def dans_la_liste_et_l_accueil(page, ctx)
   Verify.rubrique(page, 'Solutions')
-  page.select 'En brouillon', from: 'État'
-  page.click_button 'Filtrer'
+  Verify.ouvrir_les_filtres_et_choisir(page, 'En brouillon')
   page.assert_current_path(/etat=brouillons/, url: true)
   page.assert_selector "nav[aria-label='Liste des solutions'] li a", text: /#{Regexp.escape(ctx[:solution].nom)}[\s\S]*brouillon/i
   Verify.evidence(DOSSIER, page, 'liste-brouillon', "solution=#{ctx[:solution].nom}")
@@ -234,7 +239,7 @@ end
 
 def erreur_elle_meme(page, ctx)
   onglet_integrees(page, ctx[:solution], 'solutions-integrees')
-  page.select ctx[:solution].libelle_admin, from: "Brique, logiciel ou portail de #{SOLUTIONS} (obligatoire)"
+  Verify.choisir(page, "Brique, logiciel ou portail de #{SOLUTIONS} (obligatoire)", ctx[:solution].libelle_admin)
   raise 'liste de type dans l’onglet Solutions qu’elle intègre' if page.has_field?("Type d’intégration de #{SOLUTIONS} (obligatoire)", wait: 0)
 
   page.click_button "Ajouter #{SOLUTIONS}"
@@ -247,19 +252,20 @@ end
 
 def preuve_de_l_erreur(page, erreur, en_base, avant)
   Verify.evidence(DOSSIER, page, 'erreur-ligne', "erreur=#{erreur.text} focus=#{Verify.focus_sur(page)} en_base=#{en_base} avant=#{avant} " \
-                                                 "decrit_par=#{page.find('tr#solutions_integration button')['aria-describedby']}")
+                                                 "decrit_par=#{page.find('tr#solutions_integration button[id^=enregistrer_]')['aria-describedby']}")
 end
 
 def ajouter_une_ligne(page, ligne, choix)
-  choix.each { |champ, valeur| page.select valeur, from: "#{champ} de #{ligne} (obligatoire)" }
+  choix.each { |champ, valeur| Verify.choisir(page, "#{champ} de #{ligne} (obligatoire)", valeur) }
   page.click_button "Ajouter #{ligne}"
+  Verify.plus_tard(page)
   page.assert_selector '#message-integrations .fr-valid-text', text: choix.values.first
 end
 
 def ajouter_l_integree(page, ctx)
   Verify.onglet(page, 'API et données intégrées')
   ajouter_une_ligne(page, INTEGRE, 'API ou jeu de données' => ctx[:api].libelle_admin)
-  page.assert_selector '#message-integrations .fr-valid-text', text: "#{ctx[:api].libelle_admin} (intégrée) » : #{BROUILLON_ENREGISTRE}"
+  page.assert_selector '#message-integrations .fr-valid-text', text: "#{ctx[:api].libelle_admin} (l’utilise) » : #{BROUILLON_ENREGISTRE}"
   ctx[:integree_creee] = integree_creee(ctx)
   page.assert_selector "tr#integration_#{ctx[:integree_creee].id}"
 end
@@ -273,7 +279,7 @@ end
 
 def ajouter_l_integratrice(page, ctx)
   Verify.onglet(page, 'Solutions qui l’intègrent')
-  ajouter_une_ligne(page, L_INTEGRENT, 'Solution' => ctx[:integratrice].libelle_admin, 'Type d’intégration' => 'Fournie')
+  ajouter_une_ligne(page, L_INTEGRENT, 'Solution' => ctx[:integratrice].libelle_admin)
   ctx[:integratrice_creee] = lu { ctx[:solution].integrations_comme_integree.find_by!(integratrice: ctx[:integratrice]) }
   page.assert_selector "tr#integration_#{ctx[:integratrice_creee].id}"
 end
@@ -284,7 +290,7 @@ def ajouter(page, ctx)
   preuve_des_ajouts(page, ctx)
 end
 
-def badges_de_la_ligne(page, integration) = page.find("tr#integration_#{integration.id}", visible: :all).all('.fr-badge', visible: :all).map { it.text(:all).squish }
+def badges_de_la_ligne(page, integration) = page.find("tr#integration_#{integration.id}", visible: :all).all('p.fr-badge', visible: :all).map { it.text(:all).squish }
 
 def preuve_des_ajouts(page, ctx)
   ajoutees = [ctx[:integree_creee], ctx[:integratrice_creee]]
@@ -292,7 +298,7 @@ def preuve_des_ajouts(page, ctx)
   brouillons = lu { ajoutees.map { it.reload.brouillon.to_h.values_at('ajoutee', 'porteuse_id') } }
   raise "badges #{badges}, brouillons #{brouillons}" unless badges == [[AJOUTEE]] * 2 && brouillons == [['1', ctx[:solution].id]] * 2
 
-  vides = [%w[integrees integree], %w[integratrices integratrice]].map { |liste, cote| page.find("tr##{liste}_integration select[name='integration[#{cote}_id]']", visible: :all).value }
+  vides = [%w[integrees integree], %w[integratrices integratrice]].map { |liste, cote| page.all("tr##{liste}_integration input[name='integration[#{cote}_id]']:checked", visible: :all).map(&:value).join }
   types = ajoutees.map(&:type_integration)
   listes_de_type = %w[api-fournies api-integrees integratrices].map { page.all("#onglet-#{it}-panneau select[name='integration[type_integration]']", visible: :all).size }
   onglets = onglets_a_jour(page, ctx, 1)
@@ -319,7 +325,7 @@ def mesurer_a(page, ctx, largeur)
   raise "tableaux à #{largeur} px : #{defilement}" if defilement.empty? || defilement.any? { |defilable, visible| defilable > visible }
 
   onglet_integrees(page, ctx[:solution])
-  selects = page.evaluate_script("[...document.querySelector('tr#integration_#{ctx[:integration].id}').querySelectorAll('select')].map(s => s.clientWidth)")
+  selects = page.evaluate_script("[...document.querySelector('tr#integration_#{ctx[:integration].id}').querySelectorAll('[data-choix-filtrable-target=filtre], select')].map(s => s.clientWidth)")
   raise "selects trop étroits à #{largeur} px (solution, statut) : #{selects}" if selects.first < 150 || selects.last < 180
 
   Verify.evidence(DOSSIER, page, "largeur-#{largeur}", "tableaux_defilable_visible=#{defilement} selects_solution_statut=#{selects}")
@@ -441,7 +447,7 @@ end
 
 def ajouter_vers_la_publiee(page, ctx, onglet, ligne, choix)
   onglet_integrees(page, ctx[:masquee], onglet)
-  page.select(choix[:valeur], from: "#{choix[:champ]} de #{ligne} (obligatoire)")
+  Verify.choisir(page, "#{choix[:champ]} de #{ligne} (obligatoire)", choix[:valeur])
   page.select(choix[:type], from: "Type d’intégration de #{ligne} (obligatoire)") if choix[:type]
   page.click_button "Ajouter #{ligne}"
   page.assert_selector '#message-integrations .fr-valid-text', text: 'en attente dans le brouillon de'
@@ -462,7 +468,7 @@ def message_d_attente(page, ctx, porteuse)
   texte
 end
 
-def ligne_vide_revenue?(page, liste, cote) = page.find("tr##{liste}_integration select[name='integration[#{cote}_id]']", visible: :all).value.empty?
+def ligne_vide_revenue?(page, liste, cote) = page.all("tr##{liste}_integration input[name='integration[#{cote}_id]']:checked", visible: :all).empty?
 
 def ajout_en_attente(page, ctx, onglet, ligne, choix, cote)
   onglet_integrees(page, ctx[:masquee], onglet)
@@ -497,12 +503,12 @@ def ajouts_en_attente_chez_la_publiee(page, ctx)
   masquee = ctx[:masquee]
   vers_p = ajout_en_attente(page, ctx, 'solutions-integrees', SOLUTIONS, { champ: 'Brique, logiciel ou portail', valeur: ctx[:publiee].libelle_admin },
                             { porteuse: ctx[:publiee], liste: 'solutions', vide: 'integree', trouvee: -> { masquee.integrations_comme_integratrice.find_by!(integree: ctx[:publiee]) } })
-  depuis_q = ajout_en_attente(page, ctx, 'integratrices', L_INTEGRENT, { champ: 'Solution', valeur: ctx[:api_publiee].libelle_admin, type: 'Intégrée' },
-                              { porteuse: ctx[:api_publiee], liste: 'integratrices', vide: 'integratrice', trouvee: -> { masquee.integrations_comme_integree.find_by!(integratrice: ctx[:api_publiee]) } })
+  depuis_r = ajout_en_attente(page, ctx, 'integratrices', L_INTEGRENT, { champ: 'Solution', valeur: ctx[:autre_publiee].libelle_admin },
+                              { porteuse: ctx[:autre_publiee], liste: 'integratrices', vide: 'integratrice', trouvee: -> { masquee.integrations_comme_integree.find_by!(integratrice: ctx[:autre_publiee]) } })
   ajoutee_sur_la_fiche_de_la_publiee(page, ctx[:publiee], vers_p, 'integratrices')
-  ajoutee_sur_la_fiche_de_la_publiee(page, ctx[:api_publiee], depuis_q, 'api-integrees')
-  [ctx[:publiee], ctx[:api_publiee]].each { abandonner_le_brouillon_de(page, it) }
-  reste = lu { Integration.where(id: [vers_p.id, depuis_q.id]).exists? }
+  ajoutee_sur_la_fiche_de_la_publiee(page, ctx[:autre_publiee], depuis_r, 'solutions-integrees')
+  [ctx[:publiee], ctx[:autre_publiee]].each { abandonner_le_brouillon_de(page, it) }
+  reste = lu { Integration.where(id: [vers_p.id, depuis_r.id]).exists? }
   raise 'ligne en attente gardée après l’abandon' if reste
 end
 
@@ -539,9 +545,10 @@ end
 
 def ajouter_a_la_publiee(page, ctx)
   onglet_integrees(page, ctx[:publiee])
-  page.select ctx[:autre].libelle_admin, from: "API ou jeu de données de #{INTEGRE} (obligatoire)"
+  Verify.choisir(page, "API ou jeu de données de #{INTEGRE} (obligatoire)", ctx[:autre].libelle_admin)
   page.select Integration::STATUT_EN_PRODUCTION, from: "Statut de #{INTEGRE}"
   page.click_button "Ajouter #{INTEGRE}"
+  Verify.plus_tard(page)
   page.assert_selector '#message-integrations .fr-valid-text', text: BROUILLON_ENREGISTRE
   lu { ctx[:publiee].integrations_comme_integratrice.find_by!(integree: ctx[:autre]) }.tap do |ajoutee|
     page.assert_selector "tr#integration_#{ajoutee.id}", text: /#{AJOUTEE}/i
@@ -653,14 +660,14 @@ def ligne_rendue_a_l_abandon(page, ctx)
   nom = "l’intégration #{integration.libelle}"
   autre = lu { Solution.create!(nom: "#{prefixe} R", categorie: 'logiciel_metier_cle_en_main', visible: true) }
   onglet_integrees(page, ctx[:api_publiee], 'integratrices')
-  page.select autre.libelle_admin, from: "Solution de #{nom} (obligatoire)"
+  Verify.choisir(page, "Solution de #{nom} (obligatoire)", autre.libelle_admin)
   page.click_button "Enregistrer #{nom}"
   page.assert_selector "tr#integration_#{integration.id}", text: "En attente dans le brouillon de #{autre.libelle_admin}"
   en_base = lu { integration.reload.slice(:integratrice_id, :brouillon) }
   raise "après le changement de côté : #{en_base}" unless en_base['integratrice_id'] == ctx[:publiee].id && en_base['brouillon'].to_h.values_at('integratrice_id', 'porteuse_id', 'ajoutee') == [autre.id.to_s, autre.id, nil]
 
   onglet_integrees(page, autre)
-  page.assert_selector "tr#integration_#{integration.id} .fr-badge", text: /\A#{AJOUTEE}\z/i
+  page.assert_selector "tr#integration_#{integration.id} p.fr-badge", text: /\A#{AJOUTEE}\z/i
   page.assert_selector "tr#integration_#{integration.id} select"
   Verify.evidence(DOSSIER, page, 'ligne-confiee', "en_base=#{en_base}")
   abandonner_le_brouillon_de(page, autre)

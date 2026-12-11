@@ -166,4 +166,43 @@ RSpec.describe 'Liste à gauche de la fiche' do
       expect(page.css('input[form=formulaire-fiche][type=hidden]').to_h { [it['name'], it['value']] }).to eq('q' => 'api', 'etat' => 'masquees')
     end
   end
+
+  describe 'fiches vues récemment' do
+    def recentes = page.at_css('nav[aria-labelledby=vues-recemment]')&.css('a')&.map { it.text.squish }
+    def ouvrir(nom) = get("/admin/demarches/#{Demarche.find_by!(nom:).id}/edit")
+
+    it 'rappelle les cinq dernières fiches ouvertes, la plus récente en premier, sans les fiches supprimées' do
+      get '/admin/demarches'
+      expect(recentes).to be_nil
+
+      %w[Aides Bourses Cantine Bourses].each { ouvrir(it) }
+      expect(recentes).to eq(%w[Bourses Cantine Aides])
+      expect(page.at_css('nav[aria-labelledby=vues-recemment] a[aria-current=page]').text).to eq('Bourses')
+
+      %w[Dons Écoles Fêtes].each { ouvrir(Demarche.create!(nom: it).nom) }
+      expect(recentes).to eq(%w[Fêtes Écoles Dons Bourses Cantine])
+
+      Demarche.find_by!(nom: 'Écoles').destroy!
+      get '/admin/demarches'
+      expect(recentes).to eq(%w[Fêtes Dons Bourses Cantine])
+    end
+
+    it 'garde à part les solutions vues récemment' do
+      ouvrir('Aides')
+      get "/admin/solutions/#{api_qf.id}/edit"
+      expect(recentes).to eq(['API QF (API)'])
+    end
+  end
+
+  describe 'filtres repliés' do
+    def bouton = page.at_css('button[aria-controls=filtres-de-la-liste]')
+
+    it 'ferme les filtres sans filtre actif, les ouvre et compte ceux qui sont actifs' do
+      get '/admin/demarches', params: { q: 'aides' }
+      expect([bouton.text.squish, bouton['aria-expanded']]).to eq(%w[Filtres false])
+
+      get '/admin/demarches', params: { etat: 'publiees', usagers: %w[particuliers] }
+      expect([bouton.text.squish, bouton['aria-expanded']]).to eq(['Filtres (2)', 'true'])
+    end
+  end
 end

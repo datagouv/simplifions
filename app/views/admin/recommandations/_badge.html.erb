@@ -1,8 +1,8 @@
-<%# locals: (recommandation:) -%>
+<%# locals: (recommandation:, balise: :p) -%>
 <% if recommandation.retiree? %>
-  <p class="fr-badge fr-badge--sm fr-badge--no-icon fr-badge--warning">Retirée · à publier</p>
+  <%= content_tag balise, "Retirée · à publier", class: "fr-badge fr-badge--sm fr-badge--no-icon fr-badge--warning" %>
 <% elsif recommandation.ajoutee_au_brouillon? %>
-  <p class="fr-badge fr-badge--sm fr-badge--no-icon fr-badge--new">Ajoutée au brouillon</p>
+  <%= content_tag balise, "Ajoutée au brouillon", class: "fr-badge fr-badge--sm fr-badge--no-icon fr-badge--new" %>
 <% elsif recommandation.try(:masquee?) %>
-  <p class="fr-badge fr-badge--sm fr-badge--no-icon">Masquée</p>
+  <%= content_tag balise, "Masquée", class: "fr-badge fr-badge--sm fr-badge--no-icon" %>
 <% end %>

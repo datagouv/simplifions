@@ -5,9 +5,8 @@ class Integration < ApplicationRecord
   has_paper_trail ignore: %i[brouillon]
 
   STATUT_EN_PRODUCTION = '✅ en production'.freeze
-  STATUTS = ['💡 en prospection', '🚧 Intéressé si évolution', '⏳En attente de développement', '⚙️ en développement',
-             '📦 en recette', STATUT_EN_PRODUCTION].freeze
-  TYPE_DE_LISTE = { 'fournies' => 'expose', 'integrees' => 'consomme', 'solutions' => 'consomme', 'sources' => 'redistribue', 'redistributrices' => 'redistribue' }.freeze
+  STATUTS = ['💡 en prospection', '🚧 Intéressé si évolution', '⏳En attente de développement', '⚙️ en développement', '📦 en recette', STATUT_EN_PRODUCTION].freeze
+  TYPE_DE_LISTE = { 'fournies' => 'expose', 'fournisseuses' => 'expose', 'integrees' => 'consomme', 'solutions' => 'consomme', 'integratrices' => 'consomme', 'sources' => 'redistribue', 'redistributrices' => 'redistribue' }.freeze
 
   belongs_to :integratrice, class_name: 'Solution'
   belongs_to :integree, class_name: 'Solution'
@@ -17,11 +16,16 @@ class Integration < ApplicationRecord
   normalizes :grist_id, with: ->(valeur) { valeur.presence }
   validates :grist_id, uniqueness: true, allow_nil: true
   validates :type_integration, presence: true
+  validate :une_seule_fois_sur_la_fiche, if: -> { integratrice_id && integree_id && paire_modifiee? }
   validates :statut, inclusion: { in: STATUTS }, allow_blank: true
+  before_save { self.statut = nil if expose? }
   validate { errors.add(:base, :redistribution_sans_statut) if redistribue? && statut.present? }
   validate { errors.add(:base, :solution_integree_elle_meme) if integratrice_id && integratrice_id == integree_id }
   validate { demarches_hors_regle.each { errors.add(:base, :demarche_hors_regle, nom: it.nom) } }
-  validate :redistribution_entre_donnees, :redistribution_sans_boucle, if: :redistribue?
+  validate { errors.add(:base, redistribue? ? :redistributrice_hors_categorie : :integratrice_hors_fiche) if integratrice && !integratrice.peut_relier_en?(type_integration) }
+  validate { errors.add(:base, redistribue? ? :source_hors_categorie : :fournie_hors_donnees) if integree && !integree.peut_etre_reliee_en?(type_integration) }
+  validate :redistribution_sans_boucle
+  attr_accessor :utiles_retirees
 
   scope :ajoutees, -> { where("integrations.brouillon->>'ajoutee' = '1'") }
   scope :parues, -> { where.not(id: Integration.unscoped.ajoutees) }
@@ -31,7 +35,7 @@ class Integration < ApplicationRecord
     where(":id IN (integrations.brouillon->>'porteuse_id', integrations.brouillon->>'integratrice_id', integrations.brouillon->>'integree_id')", id: solution.id.to_s)
   }
   scope :fournisseuses_des_api_integrees_par, lambda { |solution|
-    expose.parues.where(integree_id: solution.integrations_comme_integratrice.consomme.parues.select(:integree_id)).where.not(integratrice: solution)
+    expose.parues.where(integree_id: solution.integrations_comme_integratrice.consomme.parues.select(:integree_id))
   }
   scope :sur_la_fiche_de, ->(solution) { parues.or(portees_par(solution)) }
   def self.sources_redistribuees_par(solution_ids, sauf: nil)
@@ -62,6 +66,11 @@ class Integration < ApplicationRecord
 
   attribute :retiree, :boolean, default: false
 
+  PAIRE = %w[integratrice_id integree_id type_integration].freeze
+  def valeurs_sur_la_fiche = PAIRE.map { brouillon.to_h.fetch(it, public_send(it)).to_s }
+  def paire_en_base = PAIRE.map { attribute_in_database(it).to_s }
+  def paire_en_attente? = valeurs_sur_la_fiche != paire_en_base
+  def paire_modifiee? = will_save_change_to_integratrice_id? || will_save_change_to_integree_id? || will_save_change_to_type_integration?
   def libelle = "#{integratrice&.libelle_admin} → #{integree&.libelle_admin} (#{type_libelle.downcase})"
   def noms_des_editeurs = integratrice.organisations.flat_map { [it.nom, it.nom_long] }.compact_blank
   def type_libelle = self.class.human_attribute_name("type_integration.#{type_integration}")
@@ -102,19 +111,15 @@ class Integration < ApplicationRecord
   def retirer(fiche:)
     return refuser_hors_de_la_porteuse if en_attente_ailleurs?(fiche&.id)
 
-    existante? && porteuse_du_changement(fiche, copie_avec_le_brouillon({})) ? enregistrer({ 'retiree' => '1' }, fiche:) : destroy!
+    existante? && porteuse_du_changement(fiche, copie_avec_le_brouillon({})) ? enregistrer({ 'retiree' => '1' }, fiche:) : Recommandation.en_retirant_les_utiles_de(self) { destroy! }
   end
 
-  def self.colonne_fixe(liste) = liste.to_s.in?(%w[integratrices redistributrices]) ? :integree : :integratrice
+  def self.colonne_fixe(liste) = liste.to_s.in?(%w[integratrices fournisseuses redistributrices]) ? :integree : :integratrice
   def self.colonne_mobile(liste) = colonne_fixe(liste) == :integree ? :integratrice : :integree
   def solution_fixe(liste) = public_send(self.class.colonne_fixe(liste))
 
-  def de_la_liste?(liste)
-    type_attendu = TYPE_DE_LISTE[liste.to_s]
-    type_attendu ? type_attendu == type_integration && cible_de_la_liste?(liste) : !redistribue?
-  end
-
-  def cible_de_la_liste?(liste) = !consomme? || entre_deux_fiches? == (liste.to_s == 'solutions')
+  def de_la_liste?(liste) = TYPE_DE_LISTE[liste.to_s] == type_integration && cible_de_la_liste?(liste)
+  def cible_de_la_liste?(liste) = liste.to_s.in?(%w[integrees solutions]) ? entre_deux_fiches? == (liste.to_s == 'solutions') : true
   def entre_deux_fiches? = integree.present? && integratrice.present? && integree.fiche? && integratrice.fiche?
 
   scope :dans_l_ordre_de, ->(liste) { liste.to_s == 'fournies' ? dans_l_ordre_public : par_libelle_admin_de(colonne_mobile(liste)) }
@@ -129,6 +134,9 @@ class Integration < ApplicationRecord
   def ajouter(fiche:)
     self.brouillon = ajout_dans(porteuse_du_changement(fiche))
     save
+  rescue ActiveRecord::RecordNotUnique
+    errors.add(:integree_id, :taken)
+    false
   end
 
   def enregistrer(attributs, fiche:)
@@ -136,13 +144,13 @@ class Integration < ApplicationRecord
 
     attributs = attributs.to_h.stringify_keys
     porteuse = porteuse_du_changement(fiche, copie_avec_le_brouillon(attributs))
-    return ecrire_puis_ajouter(attributs, porteuse) unless existante? && porteuse
+    return Recommandation.en_retirant_les_utiles_de(self) { ecrire_puis_ajouter(attributs, porteuse) } unless existante? && porteuse
 
     transaction { enregistrer_dans_le_brouillon(attributs, porteuse) || raise(ActiveRecord::Rollback) } || false
   end
 
   def self.publier_ou_confier_celles_de(solution)
-    refusee = portees_par(solution).find { !it.publier_ou_confier(solution) }
+    refusee = portees_par(solution).find { |ligne| !Recommandation.en_retirant_les_utiles_de(ligne, annoncer_a: solution) { ligne.publier_ou_confier(solution) } }
     return true unless refusee
 
     solution.errors.add(:base, :integration_refusee, libelle: refusee.libelle, erreurs: refusee.errors.full_messages.to_sentence)
@@ -159,7 +167,7 @@ class Integration < ApplicationRecord
   def abandonner_avec_la_porteuse! = ajoutee_au_brouillon? ? destroy! : abandonner_brouillon!
 
   def demarches_autorisees
-    return Demarche.none if redistribue?
+    return Demarche.none unless consomme?
 
     par_la_donnee = Demarche.where(id: Recommandation.where(solution_id: Integration.meme_donnee([integree_id])).select(:demarche_id))
     return par_la_donnee unless integree&.categorie_brique_logicielle?
@@ -167,18 +175,25 @@ class Integration < ApplicationRecord
     par_la_donnee.or(Demarche.where(id: Integration.where(integratrice: integree).joins(:demarches).select('demarches.id')))
   end
 
-  def autorisee_pour?(demarche)
-    !redistribue? && (Integration.meme_donnee(Recommandation.where(demarche:).pluck(:solution_id)).include?(integree_id) || brique_de?(demarche))
-  end
-
+  def autorisee_pour?(demarche) = consomme? && (Integration.meme_donnee(Recommandation.where(demarche:).pluck(:solution_id)).include?(integree_id) || brique_de?(demarche))
   def brique_de?(demarche) = integree&.categorie_brique_logicielle? && demarche.integrations.exists?(integratrice_id: integree_id)
   def demarches_proposees = demarches_autorisees.or(Demarche.where(id: demarche_ids))
+
+  def demarches_a_proposer = expose? ? Recommandation.demarches_de_la_carte(integratrice_id, integree_id) : demarches_proposees
+  def demarches_cochees_ids = expose? ? Recommandation.demarches_ou_utile(integree_id, demarches_a_proposer) : demarche_ids
 
   protected
 
   def ranger_a(rang) = (update!(ordre: rang) unless ordre == rang)
 
   private
+
+  def une_seule_fois_sur_la_fiche
+    deja = type_deja_sur_la_fiche
+    errors.add(:integree_id, deja == type_integration ? :taken : :"taken_#{deja}") if deja
+  end
+
+  def type_deja_sur_la_fiche = Integration.where.not(id:).where("integrations.integratrice_id = :id OR integrations.brouillon->>'integratrice_id' = :id", id: integratrice_id.to_s).flat_map { [it.valeurs_sur_la_fiche, it.paire_en_base] }.find { it.first(2) == [integratrice_id.to_s, integree_id.to_s] }&.last
 
   def publier_avec_la_porteuse(suite = nil)
     appliquer_brouillon
@@ -227,13 +242,8 @@ class Integration < ApplicationRecord
 
   def demarches_ecartees = @demarches_ecartees ||= []
 
-  def redistribution_entre_donnees
-    errors.add(:base, :redistributrice_hors_categorie) if integratrice && !integratrice.redistributrice_possible?
-    errors.add(:base, :source_hors_categorie) if integree&.fiche?
-  end
-
   def redistribution_sans_boucle
-    return unless integratrice && integree && Integration.sources_redistribuees_par(integree.id, sauf: id).include?(integratrice.id)
+    return unless redistribue? && integratrice && integree && Integration.sources_redistribuees_par(integree.id, sauf: id).include?(integratrice.id)
 
     errors.add(:base, :boucle_de_redistribution, source: integree.nom, api: integratrice.nom)
   end

@@ -33,7 +33,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
 
       retirer
       expect(response).to have_http_status(:ok)
-      expect(flux('message-integrations').text.squish).to eq('« Acheteza (Logiciel métier) → API QF (API) (intégrée) » : brouillon enregistré, non publié.')
+      expect(flux('message-integrations').text.squish).to eq('« Acheteza (Logiciel métier) → API QF (API) (l’utilise) » : brouillon enregistré, non publié.')
       expect(Integration.exists?(integration.id)).to be(true)
       expect(pages_publiques).to eq(en_ligne)
 
@@ -41,7 +41,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
       expect(ligne['class']).to include('retiree')
       expect(ligne.at_css('s').text).to eq('API QF (API)')
       expect(ligne.at_css('.fr-badge.fr-badge--warning').text.squish).to eq('Retirée · à publier')
-      expect(ligne.css('button').map { it.text.squish }).to eq(['Remettre l’intégration Acheteza (Logiciel métier) → API QF (API) (intégrée)'])
+      expect(ligne.css('button').map { it.text.squish }).to eq(['Remettre l’intégration Acheteza (Logiciel métier) → API QF (API) (l’utilise)'])
       expect(ligne.css('select')).to be_empty
     end
 
@@ -54,7 +54,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
       patch formulaire['action'], params: champs.merge(bouton['name'] => bouton['value']), as: :turbo_stream
       expect(response).to have_http_status(:ok)
       expect(integration.reload.brouillon).to be_nil
-      expect(ligne_rendue_sur_place.css('button[autofocus]').map { it.text.squish }).to eq(['Supprimer l’intégration Acheteza (Logiciel métier) → API QF (API) (intégrée)'])
+      expect(ligne_rendue_sur_place.css('button[autofocus]').map { it.text.squish }).to eq(['Supprimer l’intégration Acheteza (Logiciel métier) → API QF (API) (l’utilise)'])
 
       ligne = ligne_de_la_fiche(acheteza)
       expect(ligne['class'].to_s).not_to include('retiree')
@@ -141,7 +141,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
     it 'garde hors du site l’intégration passée « en production » jusqu’à la publication de la solution' do
       changer('integrees', statut: Integration::STATUT_EN_PRODUCTION)
       expect(response).to have_http_status(:ok)
-      expect(flux('message-integrations').text.squish).to eq('« Acheteza (Logiciel métier) → API QF (API) (intégrée) » : brouillon enregistré, non publié.')
+      expect(flux('message-integrations').text.squish).to eq('« Acheteza (Logiciel métier) → API QF (API) (l’utilise) » : brouillon enregistré, non publié.')
       expect(pages_publiques).to eq(hors_ligne)
       expect(statut_sur_la_fiche(acheteza)).to eq(Integration::STATUT_EN_PRODUCTION)
 
@@ -152,11 +152,11 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
 
     it 'garde hors du site le changement de type jusqu’à la publication de la solution' do
       integration.update!(statut: Integration::STATUT_EN_PRODUCTION)
-      changer('integratrices', type_integration: 'expose')
+      patch "/admin/integrations/#{integration.id}", params: { integration: { type_integration: 'expose' } }
       expect(integration.reload.type_integration).to eq('consomme')
       expect(sections_de_la_solution).to eq(['Données et API utilisées'])
 
-      publier(api_qf)
+      publier(acheteza)
       expect(integration.reload.type_integration).to eq('expose')
       expect(sections_de_la_solution).to eq(['Données et API fournies'])
     end
@@ -218,13 +218,13 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
 
     it 'range la ligne dans l’onglet de son type en brouillon sur la fiche qui le porte, nombres et rangement compris' do
       api_qf.update!(visible: false)
-      patch "/admin/integrations/#{integration.id}", params: { ligne: 1, liste: 'integratrices', integration: { type_integration: 'expose' } }
+      patch "/admin/integrations/#{integration.id}", params: { integration: { type_integration: 'expose' } }
       fiche(acheteza)
       ligne = "tr##{ActionView::RecordIdentifier.dom_id(integration)}"
       expect(page.at_css("#onglet-api-fournies-panneau #{ligne}")).to be_present
       expect(page.at_css("#onglet-api-integrees-panneau #{ligne}")).to be_nil
       expect(%w[api-fournies api-integrees].map { page.at_css("#onglet-#{it}").text.squish }).to eq(['API/jeu de données fournis (1)', 'API et données intégrées (0)'])
-      expect(page.css("#onglet-api-fournies-panneau #{ligne} button").map { it.text.squish }.grep(/Monter|Descendre/)).to be_empty
+      expect(page.css("#onglet-api-fournies-panneau #{ligne} [data-poignee]")).to be_empty
     end
 
     it 'enregistre tout de suite quand les deux solutions sont masquées' do
@@ -273,6 +273,27 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
       expect(integration.reload.brouillon).to be_nil
     end
 
+    it 'refuse d’ajouter de nouveau l’intégration dont le retrait attend : on la remet' do
+      retirer
+      post '/admin/integrations', params: { ligne: 1, liste: 'integrees', integration: { integratrice_id: acheteza.id, integree_id: api_qf.id, type_integration: 'consomme' } }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include('Déjà dans la liste')
+
+      changer('integrees', retiree: '0')
+      publier(acheteza)
+      expect(Integration.where(integratrice: acheteza, integree: api_qf, type_integration: 'consomme').count).to eq(1)
+    end
+
+    it 'refuse d’ajouter l’API qu’une ligne garde en ligne tant que son changement d’API attend' do
+      api_impot = Solution.create!(nom: 'API Impôt', categorie: 'api', visible: true)
+      changer('integrees', integree_id: api_impot.id, demarche_ids: [''])
+      expect(integration.reload.brouillon).to include('integree_id' => api_impot.id.to_s)
+
+      post '/admin/integrations', params: { ligne: 1, liste: 'integrees', integration: { integratrice_id: acheteza.id, integree_id: api_qf.id, type_integration: 'consomme' } }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include('Déjà dans la liste')
+    end
+
     it 'n’enregistre aucune démarche sur la page de l’intégration quand le changement est refusé' do
       autre_demarche = Demarche.create!(nom: 'Bourses').tap { Recommandation.create!(demarche: it, solution: api_qf, niveau: :niveau_1) }
       autre_api = Solution.create!(nom: 'API Impôt', categorie: 'api')
@@ -292,13 +313,14 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
 
     def ajouter(liste, **champs) = post('/admin/integrations', params: { ligne: 1, liste:, integration: champs }).then { Integration.last }
     def page_publique(slug) = get("/solutions/#{slug}").then { response.body }
+    def fenetre_des_demarches = Nokogiri::HTML5.fragment(response.body).css('turbo-stream[target=formulaires-integrations] template').map { Nokogiri::HTML5.fragment(it.inner_html) }.filter_map { it.at_css('dialog') }.first
 
     def onglet(solution, cle) = fiche(solution).at_css("#onglet-#{cle}").text.squish
 
     it 'garde hors du site la ligne ajoutée, « Ajoutée au brouillon » sur la fiche de sa solution seulement, jusqu’à la publication' do
       ajoutee = ajouter('integrees', integratrice_id: acheteza.id, integree_id: api_impot.id, statut: Integration::STATUT_EN_PRODUCTION)
-      expect(flux('message-integrations').text.squish).to eq('« Acheteza (Logiciel métier) → API Impôt (API) (intégrée) » : brouillon enregistré, non publié.')
-      expect(ligne_de_la_fiche(acheteza, ajoutee).at_css('.fr-badge').text.squish).to eq('Ajoutée au brouillon')
+      expect(flux('message-integrations').text.squish).to eq('« Acheteza (Logiciel métier) → API Impôt (API) (l’utilise) » : brouillon enregistré, non publié.')
+      expect(ligne_de_la_fiche(acheteza, ajoutee).at_css('p.fr-badge').text.squish).to eq('Ajoutée au brouillon')
       expect(onglet(acheteza, 'api-integrees')).to eq('API et données intégrées (2)')
       expect(ligne_de_la_fiche(api_impot, ajoutee)).to be_nil
       expect(onglet(api_impot, 'integratrices')).to eq('Solutions qui l’intègrent (0)')
@@ -346,13 +368,229 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
 
     it 'garde la ligne ajoutée hors des API fournies et des solutions intégratrices sur le site' do
       fournie = ajouter('fournies', integratrice_id: bouquet.id, integree_id: api_impot.id)
-      expect(fiche(bouquet).at_css("#onglet-api-fournies-panneau tr##{ActionView::RecordIdentifier.dom_id(fournie)} .fr-badge").text.squish).to eq('Ajoutée au brouillon')
+      expect(fiche(bouquet).at_css("#onglet-api-fournies-panneau tr##{ActionView::RecordIdentifier.dom_id(fournie)} p.fr-badge").text.squish).to eq('Ajoutée au brouillon')
       ajouter('integrees', integratrice_id: zeta.id, integree_id: api_qf.id, statut: Integration::STATUT_EN_PRODUCTION)
       expect(page_publique('bouquet')).to include('Acheteza')
       expect(page_publique('bouquet')).not_to include('dataservices/impot1', 'Zeta')
 
       [bouquet, zeta].each { publier(it) }
       expect(page_publique('bouquet')).to include('dataservices/impot1', 'Zeta')
+    end
+
+    it 'ouvre après l’ajout une fenêtre pour ajouter l’intégration aux démarches qui recommandent l’API, rien de coché, en tête et signalées celles où la solution figure' do
+      api_cantine = Solution.create!(nom: 'API Cantine', categorie: 'api', visible: true)
+      cantine = Demarche.create!(nom: 'Cantine', icone: '🍽️', slug: 'cantine', visible: true)
+      [demarche, cantine].each { Recommandation.create!(demarche: it, solution: api_cantine, niveau: :niveau_2, visible: true) }
+      ajoutee = ajouter('integrees', integratrice_id: acheteza.id, integree_id: api_cantine.id, statut: Integration::STATUT_EN_PRODUCTION)
+
+      fenetre = fenetre_des_demarches
+      cases = fenetre.css('input[type=checkbox]').map { [fenetre.at_css("label[for='#{it['id']}']").text.squish, it['checked'].present?] }
+      expect([fenetre.at_css('h2').text.squish, cases]).to eq(['Cocher l’intégration dans les démarches', [['Aides Solution déjà référencée ici', false], ['🍽️ Cantine', false]]])
+      expect(fenetre.at_css('label span[aria-hidden=true]').text).to eq('🍽️')
+      expect(fenetre.css('button[type=submit]').map { it.text.squish }).to eq(['Ajouter ces intégrations aux démarches sélectionnées'])
+
+      patch "/admin/integrations/#{ajoutee.id}", params: { ligne: 1, liste: 'integrees', fiche: acheteza.id, integration: { demarche_ids: ['', demarche.id, cantine.id] } }
+      expect(ajoutee.reload.demarche_ids).to contain_exactly(demarche.id, cantine.id)
+    end
+
+    it 'refuse, sans fenêtre, l’API qu’une ligne de la fiche intègre déjà dans le brouillon' do
+      ligne = Integration.create!(integratrice: zeta, integree: api_qf, type_integration: 'consomme')
+      patch "/admin/integrations/#{ligne.id}", params: { ligne: 1, liste: 'integrees', fiche: zeta.id, integration: { integree_id: api_impot.id } }
+      expect(ligne.reload.brouillon['integree_id']).to eq(api_impot.id.to_s)
+
+      expect { ajouter('integrees', integratrice_id: zeta.id, integree_id: api_impot.id) }.not_to change(Integration, :count)
+      expect(flux('message-integrations').text.squish).to include('Déjà dans la liste')
+      expect(fenetre_des_demarches).to be_nil
+    end
+
+    it 'rouvre la fenêtre depuis chaque ligne : « Ajouter aux démarches » sans démarche cochée, sinon « Démarches (N) »' do
+      ligne = Integration.create!(integratrice: zeta, integree: api_qf, type_integration: 'consomme')
+      bouton = ->(solution, cible) { ligne_de_la_fiche(solution, cible).css('a').find { it.text.include?('démarches') } }
+      expect(bouton.call(zeta, ligne).text.squish).to start_with('Ajouter aux démarches ')
+
+      lien = bouton.call(acheteza, integration)
+      expect([lien.text.squish, lien['title']]).to eq(['Démarches (1) : modifier les intégrations aux démarches de l’intégration Acheteza (Logiciel métier) → API QF (API) (l’utilise)', 'Modifier les intégrations aux démarches (1)'])
+      get lien['href'], headers: { 'Accept' => 'text/vnd.turbo-stream.html' }
+      cases = fenetre_des_demarches.css('input[type=checkbox]').map { [it.parent.at_css('label').text.squish, it['checked'].present?] }
+      expect(cases).to eq([['Aides Solution déjà référencée ici', true]])
+    end
+
+    it 'remplace le bouton des démarches par un message sur une ligne dont l’API change dans le brouillon, où l’enregistrement serait refusé' do
+      Recommandation.create!(demarche:, solution: api_impot, niveau: :niveau_2, visible: true)
+      ligne = Integration.create!(integratrice: zeta, integree: api_qf, type_integration: 'consomme')
+      patch "/admin/integrations/#{ligne.id}", params: { ligne: 1, liste: 'integrees', fiche: zeta.id, integration: { integree_id: api_impot.id } }
+
+      rendue = ligne_de_la_fiche(zeta, ligne)
+      expect([rendue.css('a').map { it.text.squish }.grep(/démarches/), rendue.at_css('.fr-hint-text').text.squish]).to eq([[], 'Démarches : à cocher une fois le changement publié.'])
+    end
+
+    it 'mène à la page de l’intégration depuis « Démarches » sans JavaScript' do
+      get "/admin/integrations/#{integration.id}/demarches", params: { liste: 'integrees', fiche: acheteza.id }
+      expect(response).to redirect_to("/admin/integrations/#{integration.id}/edit")
+    end
+
+    it 'dit sur la ligne qu’aucune démarche ne recommande son API' do
+      ligne = Integration.create!(integratrice: zeta, integree: api_impot, type_integration: 'consomme')
+      expect(ligne_de_la_fiche(zeta, ligne).at_css('.fr-hint-text').text.squish).to eq('Aucune démarche ne recommande l’API.')
+    end
+
+    it 'coche pour une API fournie les démarches où elle est utile sous la carte de sa solution, et les change en donnée utile au brouillon de la démarche' do
+      fournie = Integration.find_by!(integratrice: bouquet, integree: api_qf)
+      bouton = -> { ligne_de_la_fiche(bouquet, fournie).css('a').find { it.text.include?('émarches') } }
+      expect(bouton.call).to be_nil
+
+      bouquet.organisations << Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')
+      cantine, bourses = %w[Cantine Bourses].map { Demarche.create!(nom: it, slug: it.downcase, visible: true) }
+      [cantine, bourses].each { Recommandation.create!(demarche: it, solution: bouquet, niveau: :niveau_2, visible: true) }
+      utile = Recommandation.create!(demarche: cantine, solution: api_qf, niveau: :niveau_1, visible: true)
+      lien = bouton.call
+      expect(lien.text.squish).to start_with('Démarches (1)')
+
+      get lien['href'], headers: { 'Accept' => 'text/vnd.turbo-stream.html' }
+      fenetre = fenetre_des_demarches
+      expect([fenetre.at_css('h2').text.squish, fenetre.at_css('legend').text.squish]).to eq(['Cocher les démarches pour lesquelles ces API et jeux de données sont fournis', 'Démarches qui recommandent « Bouquet » :'])
+      expect(fenetre.text).to include('Cochez les démarches où « API QF » doit apparaître comme donnée utile sous la carte « Bouquet ».')
+      expect(fenetre.css('button[type=submit]').map { it.text.squish }).to eq(['Enregistrer les données utiles'])
+      expect(fenetre.css('input[type=checkbox]').map { [it.parent.at_css('label').text.squish, it['checked'].present?] }).to contain_exactly(['Cantine', true], ['Bourses', false])
+      expect(fenetre.at_css('.fr-alert--info').text.squish).to eq('Sur une démarche publiée, l’ajout ou le retrait attend « Publier le brouillon » sur la démarche.')
+
+      formulaire = fenetre.at_css('form')
+      patch formulaire['action'], params: { ligne: 1, liste: 'fournies', fiche: bouquet.id, demarche_ids: ['', bourses.id] }
+      expect(response).to have_http_status(:ok)
+      expect(flux('message-integrations').text.squish).to be_empty
+      message = flux('message-de-l-etat')
+      expect(message.text.squish).to eq('Données utiles au brouillon de : Bourses, Cantine — à publier depuis chaque démarche.')
+      expect(message.css('a').pluck('href')).to eq(["/admin/demarches/#{bourses.id}/edit", "/admin/demarches/#{cantine.id}/edit"])
+      expect(utile.reload.brouillon['retiree']).to eq('1')
+      ajoutee = Recommandation.find_by!(demarche: bourses, solution: api_qf)
+      expect([ajoutee.niveau, ajoutee.ajoutee_au_brouillon?]).to eq(['niveau_1', true])
+      expect(get('/demarches/bourses').then { response.body }).not_to include('qf123')
+    end
+
+    describe 'API fournie qui n’est plus fournie' do
+      let!(:dinum) { Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public').tap { bouquet.organisations << it } }
+      let!(:cantine) { Demarche.create!(nom: 'Cantine', slug: 'cantine', visible: true) }
+      let!(:bourses) { Demarche.create!(nom: 'Bourses', slug: 'bourses', visible: true) }
+      let(:fournie) { Integration.find_by!(integratrice: bouquet, integree: api_qf) }
+
+      before do
+        autre = Solution.create!(nom: 'Autre bouquet', categorie: 'brique_logicielle', visible: true, organisations: [dinum])
+        Integration.create!(integratrice: autre, integree: api_qf, type_integration: 'expose')
+        [cantine, bourses].each { Recommandation.create!(demarche: it, solution: bouquet, niveau: :niveau_2, visible: true) }
+        Recommandation.create!(demarche: bourses, solution: autre, niveau: :niveau_2, visible: true)
+        [cantine, bourses].each { Recommandation.create!(demarche: it, solution: api_qf, niveau: :niveau_1, visible: true, description: "Utile pour #{it.nom}") }
+      end
+
+      def utile_dans = Recommandation.niveau_1.where(solution: api_qf).map { it.demarche.nom }.sort
+      def retirer_la_fournie = delete("/admin/integrations/#{fournie.id}", params: { ligne: 1, liste: 'fournies', fiche: bouquet.id })
+
+      def ligne_du_flux = Nokogiri::HTML5.fragment(flux(ActionView::RecordIdentifier.dom_id(fournie)).at_css('template').inner_html)
+
+      def cliquer(bouton)
+        formulaire = fiche(bouquet).at_css("form##{bouton['form']}")
+        champs = formulaire.css('input[type=hidden]').map { [it['name'], it['value']] }
+        send(formulaire.at_css('input[name=_method]')&.[]('value') || :post, formulaire['action'], params: Rack::Utils.parse_nested_query(URI.encode_www_form(champs)))
+      end
+
+      it 'annonce sur la ligne retirée les démarches dont l’API sera retirée à la publication, « Annuler » à la place de « Remettre », et le dit à la publication' do
+        retirer_la_fournie
+        expect(utile_dans).to eq(%w[Bourses Cantine])
+        annonce = ligne_du_flux.at_css('.fr-alert--info')
+        expect(annonce.text.squish).to eq('Quand cette fiche sera publiée, cette API sera retirée des données utiles de : Cantine.')
+        expect(annonce.css('a').pluck('href')).to eq(["/admin/demarches/#{cantine.id}/edit"])
+        expect(ligne_du_flux.css('button').map { it.text.squish }).to eq(["Annuler le retrait de l’intégration #{fournie.libelle}"])
+
+        cliquer(ligne_du_flux.at_css('button'))
+        expect(fournie.reload.retrait_en_attente?).to be(false)
+        expect(ligne_du_flux.at_css('.fr-alert--info')).to be_nil
+
+        retirer_la_fournie
+        publier(bouquet)
+        expect(utile_dans).to eq(%w[Bourses])
+        follow_redirect!
+        expect(page.at_css('#message-de-l-etat').text.squish).to eq('Démarches modifiées et publiées : Cantine — « API QF » retirée de leurs données utiles.')
+        expect(page.css('.fr-alert').text).not_to include('Démarches modifiées')
+      end
+
+      it 'annonce sur la ligne le retrait de l’ancienne API quand elle en fournit une autre, propose de l’annuler, et le fait à la publication' do
+        patch "/admin/integrations/#{fournie.id}", params: { ligne: 1, liste: 'fournies', fiche: bouquet.id, integration: { integree_id: api_impot.id } }
+        expect(ligne_du_flux.at_css('.fr-alert--info').text.squish).to eq('Quand cette fiche sera publiée, « API QF » sera retirée des données utiles de : Cantine.')
+        expect(utile_dans).to eq(%w[Bourses Cantine])
+
+        cliquer(ligne_du_flux.css('button').find { it.text.squish.start_with?('Annuler') })
+        expect(fournie.reload.brouillon.to_h['integree_id']).to be_nil
+        expect(ligne_du_flux.at_css('.fr-alert--info')).to be_nil
+
+        patch "/admin/integrations/#{fournie.id}", params: { ligne: 1, liste: 'fournies', fiche: bouquet.id, integration: { integree_id: api_impot.id } }
+
+        publier(bouquet)
+        expect(utile_dans).to eq(%w[Bourses])
+      end
+
+      it 'garde la donnée utile saisie à la main quand on supprime l’API fournie ajoutée au brouillon' do
+        saisie = Recommandation.create!(demarche: cantine, solution: api_impot, niveau: :niveau_1, visible: true, description: 'Saisie à la main')
+        ajoutee = ajouter('fournies', integratrice_id: bouquet.id, integree_id: api_impot.id)
+        delete "/admin/integrations/#{ajoutee.id}", params: { ligne: 1, liste: 'fournies', fiche: bouquet.id }
+        expect([Integration.exists?(ajoutee.id), saisie.reload.description]).to eq([false, 'Saisie à la main'])
+      end
+
+      it 'garde la donnée utile saisie à la main quand on abandonne le brouillon qui ajoute l’API fournie' do
+        saisie = Recommandation.create!(demarche: cantine, solution: api_impot, niveau: :niveau_1, visible: true, description: 'Saisie à la main')
+        ajoutee = ajouter('fournies', integratrice_id: bouquet.id, integree_id: api_impot.id)
+        abandonner(bouquet)
+        expect([Integration.exists?(ajoutee.id), saisie.reload.description]).to eq([false, 'Saisie à la main'])
+      end
+
+      it 'cache « Démarches » et n’enregistre aucune donnée utile tant que la solution de l’API fournie attend au brouillon' do
+        expect(fournie.enregistrer({ 'integratrice_id' => zeta.id }, fiche: bouquet)).to be(true)
+        ligne = ligne_de_la_fiche(bouquet, fournie)
+        expect([ligne.css('a').map { it.text.squish }.grep(/émarches/), ligne.at_css('.fr-hint-text').text.squish]).to eq([[], 'Démarches : à cocher une fois le changement publié.'])
+
+        patch "/admin/integrations/#{fournie.id}/donnees_utiles", params: { ligne: 1, liste: 'fournies', fiche: bouquet.id, demarche_ids: [''] }
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(Recommandation.niveau_1.where(solution: api_qf).map { [it.demarche.nom, it.retrait_en_attente?] }.sort).to eq([['Bourses', false], ['Cantine', false]])
+      end
+
+      it 'garde « Démarches » quand seul le statut de l’API fournie change au brouillon' do
+        patch "/admin/integrations/#{fournie.id}", params: { ligne: 1, liste: 'fournies', fiche: bouquet.id, integration: { integree_id: api_qf.id, statut: Integration::STATUT_EN_PRODUCTION } }
+        expect(fournie.reload.brouillon).to include('integree_id', 'statut')
+        expect(ligne_de_la_fiche(bouquet, fournie).css('a').map { it.text.squish }.grep(/\ADémarches \(2\)/).size).to eq(1)
+      end
+
+      it 'efface les données utiles de ses API fournies avec la solution supprimée, sauf là où une autre carte les fournit, et le dit' do
+        expect(Recommandation.where(solution_id: bouquet.id).map { it.demarche.nom }.sort).to eq(%w[Bourses Cantine])
+        expect(get('/demarches/cantine').then { page.css('.reco-card').text }).to include('Bouquet')
+        delete "/admin/solutions/#{bouquet.id}"
+        expect([Recommandation.where(solution_id: bouquet.id).count, utile_dans]).to eq([0, %w[Bourses]])
+        follow_redirect!
+        expect(page.at_css('.fr-alert').text.squish).to eq('« Bouquet (Brique technique) » supprimé.')
+        expect(page.at_css('#message-de-l-etat').text.squish).to eq('Démarches modifiées et publiées : Cantine — « API QF » retirée de leurs données utiles.')
+        expect(get('/demarches/cantine').then { page.css('.reco-card').text }).not_to include('Bouquet')
+      end
+
+      it 'annonce à la publication le retrait de l’API de très nombreuses démarches' do
+        nombreuses = Array.new(45) { Demarche.create!(nom: "Démarche au nom assez long pour remplir le cookie #{it}", slug: "longue-#{it}", visible: true) }
+        nombreuses.each do |demarche|
+          Recommandation.create!(demarche:, solution: bouquet, niveau: :niveau_2, visible: true)
+          Recommandation.create!(demarche:, solution: api_qf, niveau: :niveau_1, visible: true)
+        end
+        retirer_la_fournie
+        publier(bouquet)
+        follow_redirect!
+        expect(page.at_css('#message-de-l-etat').text).to include('Démarche au nom assez long pour remplir le cookie 44', 'Cantine')
+      end
+
+      it 'retire tout de suite l’API des données utiles quand la fiche n’est pas publiée, et le dit' do
+        [bouquet, api_qf].each { it.update!(visible: false) }
+        retirer_la_fournie
+        expect(utile_dans).to eq(%w[Bourses])
+        expect(flux('message-de-l-etat').text.squish).to eq('Démarches modifiées et publiées : Cantine — « API QF » retirée de leurs données utiles.')
+      end
+    end
+
+    it 'n’ouvre pas de fenêtre de démarches quand aucune ne recommande l’API ajoutée' do
+      ajouter('integrees', integratrice_id: zeta.id, integree_id: api_impot.id)
+      expect(fenetre_des_demarches).to be_nil
     end
 
     it 'garde hors de la couverture de la démarche la ligne ajoutée depuis la page des intégrations, ses démarches cochées tout de suite' do
@@ -367,18 +605,18 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
 
     it 'marque « Ajoutée au brouillon » sur la carte de la démarche la ligne ajoutée au brouillon d’une solution' do
       post '/admin/integrations', params: { integration: { integratrice_id: zeta.id, integree_id: api_qf.id, type_integration: 'consomme', statut: Integration::STATUT_EN_PRODUCTION, demarche_ids: [demarche.id] } }
-      integrations_de_la_carte = -> { get("/admin/demarches/#{demarche.id}/edit").then { page.css('.integrations-de-la-carte li').map { it.text.squish } } }
-      expect(integrations_de_la_carte.call).to eq(['Acheteza (Logiciel métier) → API QF (API) (intégrée)', 'Zeta (Logiciel métier) → API QF (API) (intégrée) Ajoutée au brouillon'])
+      integrations_de_la_carte = -> { get("/admin/demarches/#{demarche.id}/edit").then { page.css('.integratrices-par-categorie li').map { it.text.squish } } }
+      expect(integrations_de_la_carte.call).to eq(['Logiciel métier (2) : Acheteza, Zeta Ajoutée au brouillon'])
 
       publier(zeta)
-      expect(integrations_de_la_carte.call).to eq(['Acheteza (Logiciel métier) → API QF (API) (intégrée)', 'Zeta (Logiciel métier) → API QF (API) (intégrée)'])
+      expect(integrations_de_la_carte.call).to eq(['Logiciel métier (2) : Acheteza, Zeta'])
     end
 
     it 'garde hors du site les changements de la ligne ajoutée' do
       ajoutee = ajouter('integrees', integratrice_id: acheteza.id, integree_id: api_impot.id)
       patch "/admin/integrations/#{ajoutee.id}", params: { ligne: 1, liste: 'integrees', integration: { statut: Integration::STATUT_EN_PRODUCTION } }
       expect(ajoutee.reload.statut).to eq(Integration::STATUT_EN_PRODUCTION)
-      expect(ligne_de_la_fiche(acheteza, ajoutee).at_css('.fr-badge').text.squish).to eq('Ajoutée au brouillon')
+      expect(ligne_de_la_fiche(acheteza, ajoutee).at_css('p.fr-badge').text.squish).to eq('Ajoutée au brouillon')
       expect(page_publique('acheteza')).not_to include('dataservices/impot1')
     end
 
@@ -402,7 +640,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
   describe 'changement depuis la fiche de la solution masquée, l’autre publiée' do
     before { api_qf.update!(visible: false) }
 
-    def badge_sur_la_fiche(solution) = ligne_de_la_fiche(solution).at_css('.fr-badge')&.text&.squish
+    def badge_sur_la_fiche(solution) = ligne_de_la_fiche(solution).at_css('p.fr-badge')&.text&.squish
 
     it 'met le retrait dans le brouillon de la solution publiée, dont la fiche le montre et l’abandon le défait' do
       delete "/admin/integrations/#{integration.id}", params: { ligne: 1, liste: 'integratrices' }
@@ -455,11 +693,11 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
         ajoutee = Integration.last
         expect(ajoutee.brouillon).to include('ajoutee' => '1', 'porteuse_id' => zeta.id)
         expect(dans_la_reponse?(ajoutee)).to be(false)
-        expect(message).to eq('« Zeta (Logiciel métier) → API QF (API) (intégrée) » : en attente dans le brouillon de Zeta (Logiciel métier), sur sa fiche.')
+        expect(message).to eq('« Zeta (Logiciel métier) → API QF (API) (l’utilise) » : en attente dans le brouillon de Zeta (Logiciel métier), sur sa fiche.')
         expect(flux('onglet-integratrices').text.squish).to eq('Solutions qui l’intègrent (1)')
 
         expect(ligne_de_la_fiche(api_qf, ajoutee)).to be_nil
-        expect(ligne_de_la_fiche(zeta, ajoutee).at_css('.fr-badge').text.squish).to eq('Ajoutée au brouillon')
+        expect(ligne_de_la_fiche(zeta, ajoutee).at_css('p.fr-badge').text.squish).to eq('Ajoutée au brouillon')
       end
 
       it 'garde sur la fiche masquée, en attente dans le brouillon de la solution publiée, la ligne entre deux solutions masquées dont l’autre côté devient celle-ci' do
@@ -472,9 +710,9 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
         expect(ligne_de_la_fiche(api_qf).text.squish).to include('En attente dans le brouillon de Zeta (Logiciel métier)')
 
         sur_zeta = ligne_de_la_fiche(zeta)
-        expect(sur_zeta.at_css('.fr-badge').text.squish).to eq('Ajoutée au brouillon')
+        expect(sur_zeta.at_css('p.fr-badge').text.squish).to eq('Ajoutée au brouillon')
         expect(sur_zeta.css('select')).not_to be_empty
-        expect(sur_zeta.css('[title^=Monter]')).to be_empty
+        expect(sur_zeta.css('[data-poignee]')).to be_empty
         expect(confirmation_de_suppression(zeta)).not_to include(I18n.t('admin.suppression.immediate'))
       end
 
@@ -581,7 +819,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
     it 'garde l’API fournie telle quelle, ses nouveaux côtés confiés à la solution publiée que lui donne le brouillon, une fois ses deux solutions masquées, jusqu’à sa publication' do
       alpha, zeta = %w[alpha zeta].map { Solution.create!(nom: it.capitalize, categorie: 'brique_logicielle', slug: it, visible: true) }
       fournie = Integration.create!(integratrice: alpha, integree: api_qf, type_integration: 'expose')
-      patch "/admin/integrations/#{fournie.id}", params: { ligne: 1, liste: 'integratrices', integration: { integratrice_id: zeta.id, type_integration: 'expose' } }
+      patch "/admin/integrations/#{fournie.id}", params: { ligne: 1, liste: 'fournisseuses', integration: { integratrice_id: zeta.id } }
       expect(fournie.reload.brouillon).to include('integratrice_id' => zeta.id.to_s, 'porteuse_id' => api_qf.id)
 
       [alpha, api_qf].each { masquer(it) }
@@ -590,7 +828,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
       expect(fournie.brouillon).to include('integratrice_id' => zeta.id.to_s, 'porteuse_id' => zeta.id)
       expect(fournie.brouillon).not_to have_key('ajoutee')
       expect(get('/solutions/zeta').then { response.body }).not_to include('Acheteza')
-      expect(fiche(zeta).at_css("#onglet-api-fournies-panneau tr##{ActionView::RecordIdentifier.dom_id(fournie)} .fr-badge").text.squish).to eq('Ajoutée au brouillon')
+      expect(fiche(zeta).at_css("#onglet-api-fournies-panneau tr##{ActionView::RecordIdentifier.dom_id(fournie)} p.fr-badge").text.squish).to eq('Ajoutée au brouillon')
 
       get "/admin/historique/integrations/#{fournie.id}"
       expect(response).to have_http_status(:ok)
@@ -699,8 +937,8 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
       expect(w.reload.brouillon).to include('integratrice_id' => autre.id.to_s, 'porteuse_id' => acheteza.id)
 
       ligne = ligne_de_la_fiche(acheteza, w)
-      expect(ligne.at_css('.fr-badge')).to be_nil
-      expect(ligne.css('[title^=Monter]')).not_to be_empty
+      expect(ligne.at_css('p.fr-badge')).to be_nil
+      expect(ligne.css('[data-poignee]')).not_to be_empty
     end
 
     it 'range seulement les API que l’onglet montre quand une API fournie passe en intégrée dans le brouillon' do
@@ -768,12 +1006,12 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
     end
 
     it 'n’annonce de suppression immédiate que sur une ligne ajoutée au brouillon' do
-      expect(confirmation_de_suppression(acheteza, integration)).to eq('Supprimer l’intégration Acheteza (Logiciel métier) → API QF (API) (intégrée) ?')
+      expect(confirmation_de_suppression(acheteza, integration)).to eq('Supprimer l’intégration Acheteza (Logiciel métier) → API QF (API) (l’utilise) ?')
       get "/admin/integrations/#{integration.id}/edit"
-      expect(page.at_css('form[data-turbo-confirm]')['data-turbo-confirm']).to eq('Supprimer « Acheteza (Logiciel métier) → API QF (API) (intégrée) » ?')
+      expect(page.at_css('form[data-turbo-confirm]')['data-turbo-confirm']).to eq('Supprimer « Acheteza (Logiciel métier) → API QF (API) (l’utilise) » ?')
 
       post '/admin/integrations', params: { ligne: 1, liste: 'integrees', integration: { integratrice_id: acheteza.id, integree_id: Solution.create!(nom: 'API Impôt', categorie: 'api').id } }
-      expect(confirmation_de_suppression(acheteza, Integration.last)).to eq("Supprimer l’intégration Acheteza (Logiciel métier) → API Impôt (API) (intégrée) ? #{immediate}")
+      expect(confirmation_de_suppression(acheteza, Integration.last)).to eq("Supprimer l’intégration Acheteza (Logiciel métier) → API Impôt (API) (l’utilise) ? #{immediate}")
     end
   end
 end

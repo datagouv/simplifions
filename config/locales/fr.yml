@@ -110,8 +110,8 @@ fr:
         niveau_1: "Donnée utile (API ou jeu de données)"
         niveau_2: "Solution recommandée"
       integration/type_integration:
-        expose: "Fournie"
-        consomme: "Intégrée"
+        expose: "La fournit"
+        consomme: "L’utilise"
         redistribue: "Redistribuée"
     hints:
       vocabulaire:
@@ -139,7 +139,8 @@ fr:
         parametres_a_saisir: "Markdown accepté"
         description: "Markdown accepté"
       integration:
-        type_integration: "Fournie : la solution met l’API ou le jeu de données à disposition. Intégrée : la solution l’utilise."
+        type_integration: "La fournit : la solution met l’API ou le jeu de données à disposition. L’utilise : la solution s’en sert."
+        statut: "Seulement pour « L’utilise » : laissé vide pour une API fournie."
       type_acteur:
         description: "Mémo interne, non affiché sur le site"
         codes_juridiques: "Mémo interne, non affiché sur le site"
@@ -165,6 +166,12 @@ fr:
             integree:
               format: "%{message}"
               required: "Choisissez une API ou un jeu de données"
+            integree_id:
+              format: "%{message}"
+              taken: "Déjà dans la liste : une solution n’intègre ou ne fournit qu’une fois la même solution, API ou jeu de données"
+              taken_consomme: "Déjà dans la liste des API et données intégrées : une solution n’intègre ou ne fournit qu’une fois la même solution, API ou jeu de données"
+              taken_expose: "Déjà dans la liste des API et données fournies : une solution n’intègre ou ne fournit qu’une fois la même solution, API ou jeu de données"
+              taken_redistribue: "Déjà dans la liste des sources redistribuées : une solution n’intègre ou ne fournit qu’une fois la même solution, API ou jeu de données"
         solution:
           present: "doit rester vide : une API ou un jeu de données n’a pas de fiche sur le site"
   attributes:
@@ -186,6 +193,8 @@ fr:
       redistributrice_hors_categorie: "Seule une API ou un jeu de données redistribue une source"
       redistribution_sans_statut: "Une source redistribuée n’a pas de statut"
       source_hors_categorie: "La source redistribuée est une API, un jeu de données ou un système d’information source"
+      integratrice_hors_fiche: "Seule une brique, un logiciel ou un portail intègre ou fournit une API"
+      fournie_hors_donnees: "Seule une API, un jeu de données ou un système d’information source est fourni"
       boucle_de_redistribution: "Boucle refusée : « %{source} » redistribue déjà « %{api} », directement ou non"
       systeme_source_publie: "Un système d’information source ne se publie pas : il sert seulement au calcul des données intégrées"
       demarche_hors_regle: "La démarche « %{nom} » ne recommande pas l’API ou le jeu de données intégré"
@@ -199,6 +208,7 @@ fr:
       categorie_du_type_api: "reste « Type de solution » : ce mot repère les solutions de type API"
       integration_refusee: "L’intégration « %{libelle} » ne peut pas être publiée : %{erreurs}"
       en_attente_ailleurs: "L’intégration attend dans le brouillon de « %{nom} » : elle se modifie depuis cette fiche"
+      donnees_utiles_refusees: "Les démarches cochées n’ont pas pu recevoir l’API comme donnée utile"
   views:
     pagination:
       first: "Première page"
@@ -299,11 +309,14 @@ fr:
       integrees: "API et données intégrées"
       solutions: "Solutions qu’elle intègre"
       solutions_integrees: "Solutions qu’elle intègre"
+      fournisseuses: "Solutions qui la fournissent"
       integratrices: "Solutions qui l’intègrent"
       sources: "Sources redistribuées"
       redistributrices: "API qui la redistribuent"
     colonnes_des_integrations:
       solutions: "Brique, logiciel ou portail"
+      fournisseuses: "Brique, logiciel ou portail"
+      integratrices: "Brique, logiciel ou portail"
       sources: "Source redistribuée : API, jeu de données ou système d’information source"
       redistributrices: "API ou jeu de données qui la redistribue"
     erreurs:

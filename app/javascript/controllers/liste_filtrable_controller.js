@@ -4,7 +4,7 @@ const sansAccent = (texte) => texte.normalize("NFD").replace(/\p{Diacritic}/gu, 
 const pluriel = (nombre, mot) => `${nombre} ${mot}${nombre > 1 ? "s" : ""}`
 
 export default class extends Controller {
-  static targets = ["filtre", "element", "compte", "resultats"]
+  static targets = ["filtre", "element", "compte", "resultats", "production"]
 
   connect() {
     this.filtrer()
@@ -36,9 +36,12 @@ export default class extends Controller {
 
   filtrer() {
     const mots = sansAccent(this.filtreTarget.value).split(/\s+/).filter(Boolean)
+    const seulementEnProduction = this.hasProductionTarget && this.productionTarget.checked
     this.elementTargets.forEach((element) => {
       const texte = sansAccent(`${element.querySelector("label").textContent} ${element.dataset.listeFiltrableMotsCles ?? ""}`)
-      const visible = mots.length ? mots.every((mot) => texte.includes(mot)) : this.ouvert || element.querySelector("input").checked
+      const cochee = element.querySelector("input").checked
+      const ecartee = seulementEnProduction && element.dataset.listeFiltrableEnProduction === "false" && !cochee
+      const visible = !ecartee && (mots.length ? mots.every((mot) => texte.includes(mot)) : this.ouvert || cochee)
       element.classList.toggle("fr-hidden", !visible)
     })
     this.resultatsTarget.classList.toggle("fr-background-alt--grey", this.ouvert || mots.length > 0)

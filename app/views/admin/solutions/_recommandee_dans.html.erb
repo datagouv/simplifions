@@ -1,0 +1,7 @@
+<%# locals: (demarches:, via_ses_fournisseurs:) -%>
+<% directes = demarches - via_ses_fournisseurs.values.flatten %>
+<%= render "admin/liens_vers_les_fiches", lignes: directes, vide: "Aucune démarche ne la recommande." if directes.any? || via_ses_fournisseurs.empty? %>
+<% via_ses_fournisseurs.each do |fournisseur, demarches_du_fournisseur| %>
+  <p class="fr-mb-1w">Utile à la solution <%= link_to fournisseur.libelle_admin, edit_admin_solution_path(fournisseur), class: "fr-link" %>, recommandée pour :</p>
+  <%= render "admin/liens_vers_les_fiches", lignes: demarches_du_fournisseur, vide: nil %>
+<% end %>

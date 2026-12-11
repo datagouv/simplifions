@@ -25,6 +25,63 @@ class Recommandation < ApplicationRecord
   def libelle = "#{demarche&.nom} → #{solution&.libelle_admin}"
   def solutions_proposables = Solution.recommandables(solution_id)
 
+  def self.demarches_de_la_carte(solution_id, donnee_id) = Demarche.where(id: niveau_2.where(solution_id:).select(:demarche_id)).where.not(id: niveau_2.where(solution_id: donnee_id).select(:demarche_id))
+  def self.demarches_ou_utile(donnee_id, demarches) = niveau_1.where(solution_id: donnee_id, demarche: demarches).reject(&:retrait_en_attente?).map(&:demarche_id)
+
+  def self.utiles_a_retirer(donnee_id, carte_id, sauf: nil)
+    fournisseuses = Integration.expose.parues.where(integree_id: donnee_id).where.not(id: sauf).select(:integratrice_id)
+    niveau_1.where(solution_id: donnee_id, demarche_id: cartes_de(carte_id)).where.not(demarche_id: cartes_de(fournisseuses)).includes(:demarche, :solution)
+  end
+
+  def self.cartes_de(solutions) = niveau_2.where(solution_id: solutions).select(:demarche_id)
+
+  def self.a_retirer_a_la_publication(integration)
+    return [] unless integration.expose? && integration.existante?
+    return [] unless integration.retrait_en_attente? || integration.paire_en_attente?
+
+    utiles_a_retirer(integration.integree_id, integration.integratrice_id, sauf: integration.id).to_a
+  end
+
+  def self.retirer_des_utiles(donnee_id, carte_id) = par_donnee(utiles_a_retirer(donnee_id, carte_id).destroy_all)
+  def self.par_donnee(utiles) = utiles.group_by(&:solution_id).transform_values { it.map(&:demarche_id) }
+
+  def self.retirer_les_utiles_fournies_par(solution)
+    par_donnee(Integration.expose.parues.where(integratrice: solution).flat_map { utiles_a_retirer(it.integree_id, solution.id, sauf: it.id).destroy_all })
+  end
+
+  def self.en_retirant_les_utiles_de(integration, annoncer_a: integration)
+    avant = paire_fournie_en_ligne(integration)
+    transaction do
+      ecrite = yield || raise(ActiveRecord::Rollback)
+      annoncer_a.utiles_retirees = annoncer_a.utiles_retirees.to_h.merge(retirer_des_utiles(avant[1], avant[0])) { |_, deja, ajoutees| deja | ajoutees } if avant && (integration.destroyed? || integration.paire_en_base != avant)
+      ecrite
+    end || false
+  end
+
+  def self.paire_fournie_en_ligne(integration) = (integration.paire_en_base if integration.existante? && integration.attribute_in_database(:type_integration) == 'expose')
+
+  def self.rendre_utile(integration, voulues)
+    return false if !integration.expose? || integration.paire_en_attente?
+
+    changees = demarches_a_changer(integration, voulues)
+    enregistrees = transaction { changees.all? { utile_ou_non(it, integration.integree_id, it.id.in?(voulues)) } || raise(ActiveRecord::Rollback) }
+    enregistrees ? Demarche.where(id: changees).en_brouillon.order(:nom) : false
+  end
+
+  def self.demarches_a_changer(integration, voulues)
+    cochees = integration.demarches_cochees_ids
+    integration.demarches_a_proposer.reject { it.id.in?(voulues) == it.id.in?(cochees) }
+  end
+
+  def self.utile_ou_non(demarche, donnee_id, voulue)
+    utile = niveau_1.find_by(demarche:, solution_id: donnee_id)
+    return utile.nil? || utile.retrait_en_attente? || utile.retirer unless voulue
+    return new(demarche:, solution_id: donnee_id, niveau: :niveau_1).enregistrer('modifie_le' => Time.current) if utile.nil?
+    return utile.enregistrer('retiree' => '0', 'modifie_le' => Time.current) if utile.retrait_en_attente?
+
+    true
+  end
+
   def self.sur_la_fiche = includes(:solution).map(&:appliquer_brouillon).sort_by { [it.ordre ? 0 : 1, it.ordre.to_i, it.id] }
   def rangees = demarche.recommandations.sur_la_fiche.select { it.niveau == niveau }
   def ajoutee_au_brouillon? = brouillon.to_h['visible'] == '1'

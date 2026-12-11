@@ -1,5 +1,5 @@
 class Admin::IntegrationsController < Admin::BaseController
-  before_action :set_integration, only: %i[edit update destroy position]
+  before_action :set_integration, only: %i[edit update destroy position demarches donnees_utiles]
   before_action :lire_la_liste, only: %i[create update]
   helper_method :solution_de_la_fiche
 
@@ -33,6 +33,22 @@ class Admin::IntegrationsController < Admin::BaseController
     redirect_to admin_integrations_path, notice: t('admin.supprime', nom: nom_de(@integration)), status: :see_other
   end
 
+  def demarches
+    @liste = liste_de(params[:liste]) || :integrees
+    @integration = @integration.telle_que_sur_la_fiche_de(solution_de_la_fiche)
+    respond_to do |format|
+      format.turbo_stream { render :demarches }
+      format.html { redirect_to edit_admin_integration_path(@integration), status: :see_other }
+    end
+  end
+
+  def donnees_utiles
+    @liste = liste_de(params[:liste]) || :fournies
+    @demarches_au_brouillon = Recommandation.rendre_utile(@integration, demarches_voulues)
+    @integration.errors.add(:base, :donnees_utiles_refusees) unless @demarches_au_brouillon
+    enregistrer_puis_repondre(:edit, @demarches_au_brouillon)
+  end
+
   def position
     @deplacee = deplacer
     respond_to do |format|
@@ -43,6 +59,8 @@ class Admin::IntegrationsController < Admin::BaseController
 
   private
 
+  def demarches_voulues = Array(params[:demarche_ids]).compact_blank.map(&:to_i)
+
   def deplacer = params[:sens] ? @integration.deplacer_d_un_rang(params[:sens]) : @integration.deplacer_a(params.expect(:position).to_i)
 
   def message_de_deplacement
@@ -51,7 +69,7 @@ class Admin::IntegrationsController < Admin::BaseController
     { alert: t('admin.non_deplacee', erreurs: @integration.errors.full_messages.to_sentence) }
   end
 
-  def liste_de(valeur) = valeur.presence_in(%w[fournies integrees solutions integratrices sources redistributrices])&.to_sym
+  def liste_de(valeur) = valeur.presence_in(%w[fournies fournisseuses integrees solutions integratrices sources redistributrices])&.to_sym
   def lire_la_liste = (@liste = liste_de(params.expect(:liste)) || :integrees if params[:ligne])
 
   def solution_de_la_fiche = (@solution_de_la_fiche ||= @integration.fiche_de(@liste, params[:fiche]) if @liste)

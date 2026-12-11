@@ -1,0 +1,8 @@
+<%# locals: (en_base:, a_retirer:, nom:, fiche:, focus: nil) -%>
+<% retrait = en_base.retrait_en_attente? %>
+<div class="fr-alert fr-alert--info fr-alert--sm fr-my-1w">
+  <p class="fr-text--sm">Quand <%= en_base.portee_par?(fiche) ? "cette fiche" : "la fiche « #{en_base.porteuse&.nom} »" %> sera publiée, <%= retrait ? "cette API" : "« #{en_base.integree.nom} »" %> sera retirée des données utiles de : <%= safe_join(a_retirer.map(&:demarche).sort_by(&:nom).map { link_to it.nom, edit_admin_demarche_path(it) }, ", ") %>.</p>
+</div>
+<div class="ligne-rangee fr-grid-row--right">
+  <%= tag.button type: "submit", form: dom_id(en_base, :annulation), autofocus: focus == "remettre", class: "fr-btn fr-btn--sm fr-btn--secondary" do %>Annuler<span class="fr-sr-only"> <%= retrait ? "le retrait de" : "le changement de" %> <%= nom %></span><% end %>
+</div>

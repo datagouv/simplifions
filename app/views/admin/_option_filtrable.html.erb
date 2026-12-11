@@ -1,0 +1,7 @@
+<%# locals: (b:, attributs: {}) -%>
+<%= tag.div class: "fr-fieldset__element", data: { choix_filtrable_target: "element", choix_filtrable_nom: nom_du_choix(b.object), choix_filtrable_mots_cles: b.object.noms_du_fournisseur.join(" ") } do %>
+  <div class="fr-radio-group">
+    <%= b.radio_button(**attributs, data: { action: "change->choix-filtrable#choisir" }) %>
+    <%= b.label(class: "fr-label") %>
+  </div>
+<% end %>

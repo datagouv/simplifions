@@ -153,7 +153,9 @@ RSpec.describe Grist::Import do
     result
     fc = Integration.find_by!(grist_id: 'API_et_datasets_integres:101')
     eau = Demarche.find_by!(grist_id: 'Cas_d_usages:6')
-    fc.update!(integree: Solution.find_by!(grist_id: 'APIs_et_datasets:1'))
+    api_de_l_eau = Solution.find_by!(grist_id: 'APIs_et_datasets:1')
+    Integration.where(integratrice: fc.integratrice, integree: api_de_l_eau, type_integration: 'consomme').destroy_all
+    fc.update!(integree: api_de_l_eau)
     fc.demarches << eau
 
     deuxieme = described_class.call

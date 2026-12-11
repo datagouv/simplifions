@@ -1,6 +1,6 @@
 # Choisir les éléments liés dans une liste filtrable
 
-A list of 10 linked rows or fewer in an admin form shows every box on load, checked or not, with no filter field. Every longer list (intégrations, démarches, solutions, organisations, fournisseurs de services) shows only its checked boxes on load, with a filter field labelled with the list's name (`Intégrations`, `Organisations`…; the legend is read by screen readers only): a click in it or ArrowDown shows every box in a grey frame under the field, typing shows the matching ones (an intégration also by the name of its intégratrice's organisations, not shown), the `Effacer le filtre des <liste>` cross or leaving the list with an empty filter brings back the checked boxes only. Vocabulaires stay plain checkboxes, grouped by category (`Usager`, `Catégorie de solution`, `Type de simplification`).
+A list of 10 linked rows or fewer in an admin form shows every box on load, checked or not, with no filter field. Every longer list (intégrations, démarches, solutions, organisations, fournisseurs de services) shows only its checked boxes on load, with a filter field labelled with the list's name (`Intégrations`, `Organisations`…; the legend is read by screen readers only): a click in it or ArrowDown shows every box in a grey frame under the field, typing shows the matching ones (an intégration also by the name of its intégratrice's organisations, not shown), the `Effacer le filtre des <liste>` cross or leaving the list with an empty filter brings back the checked boxes only. In a démarche's intégrations window, a box `Seulement les intégrations « ✅ en production »`, checked on load, sits above the field and hides the intégrations not in production, unless checked. Vocabulaires stay plain checkboxes, grouped by category (`Usager`, `Catégorie de solution`, `Type de simplification`).
 
 ## Sub-features
 
@@ -17,15 +17,16 @@ A list of 10 linked rows or fewer in an admin form shows every box on load, chec
 
 Drive: `features/admin-liste-filtrable.rb` (SKILL.md § Drive).
 
-Preconditions: logged in. The drive creates `Vérif verify-map <browser>`, recommending as a solution recommandée the API with the most intégrations and linked to the first two of them, removed at the end; no catalogue row is touched.
+Preconditions: logged in. The drive creates `Vérif verify-map <browser>`, recommending as a solution recommandée the API with the most intégrations and linked to the first two « L’utilise » ones (a « La fournit » one is never linked to a démarche), removed at the end; no catalogue row is touched.
 
 - **Short list.** The first intégration with 1 to 10 proposed démarches: under `Démarches`, every box shown, no filter field.
-- **Groups.** On a démarche, the vocabulaires groups read `Démarche à destination de :`, `Catégorie de solution`, `Type de simplification`, in that order; one `?` per vocabulaire offered to a démarche (`API` and `Jeu de données` are not) across them.
-- **Checked only.** The card's `Ajouter une intégration à <API>`: 2 boxes shown, both checked; live line `2 cochés sur <that API's intégrations>`.
-- **Tab passes through.** Focus the window's `Fermer`, Tab: focus lands in the `Intégrations` filter, still 2 boxes; 6 more Tab (cross, 2 boxes, 2 `Voir la fiche`) leave the list.
+- **Groups.** On a démarche, the vocabulaires groups read `Démarche à destination de :`, `Catégorie de solution`, `Type de simplification`, in that order; one `?` per vocabulaire of these three categories offered to a démarche (`API` and `Jeu de données` are not; `Type de solution` is offered to solutions only) across them.
+- **Checked only.** The card's `Ajouter une intégration à <API>`: 2 boxes shown, both checked; live line `2 cochés sur <the intégrations the card offers, through a brique too>`.
+- **Tab passes through.** Focus the window's `Fermer`, Tab: focus on `Seulement les intégrations « ✅ en production »`; Tab: focus lands in the `Intégrations` filter, still 2 boxes; 6 more Tab (cross, 2 boxes, 2 `Voir la fiche`) leave the list.
+- **Production only.** `Seulement les intégrations « ✅ en production »` is checked; click the field: shown, the 2 checked boxes and the intégrations `✅ en production` only; uncheck it: every box shown; the cross closes the list.
 - **Click shows all, framed.** Click the field: every box shown, live line unchanged, `resultats` background no longer transparent.
 - **Cross.** Type, click `Effacer le filtre des intégrations`: field empty, 2 boxes, no frame, focus back in the field.
-- **ArrowDown, then leave.** ArrowDown shows all; Shift+Tab out of the fieldset: 2 boxes, no frame.
+- **ArrowDown, then leave.** ArrowDown shows all; Shift+Tab twice (over `Seulement les intégrations « ✅ en production »`) out of the fieldset: 2 boxes, no frame.
 - **Editor or software.** Fill the `Intégrations` filter with the name of an organisation of an intégration's intégratrice, a name its libelle does not hold: that box shown, its label unchanged; then with the intégratrice's name: still shown. The cross clears the filter.
 - **Filter and keyboard.** Fill the `Intégrations` filter with the last intégration's libelle, transliterated and upcased; Enter does not save; Tab until its box has focus, Space; live line `1 résultat sur …, 3 cochés`.
 - **Save.** Clear the filter: the new box is still shown, checked. The window's `Enregistrer`: window closed, `integration_ids` in base has 3 ids, the target among them.

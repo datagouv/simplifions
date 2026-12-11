@@ -38,6 +38,24 @@ def publier_sur_la_demarche(page, ctx, saisie)
   title_seo_publie(page, saisie.empty? ? 'demarche-videe' : 'demarche-publiee', "/demarches/#{ctx[:slug]}")
 end
 
+def avertissement(page) = page.all('.fr-message--warning', text: 'Plus de 60 caractères', visible: true).first
+
+def trop_long_sur_la_demarche(page, ctx)
+  Verify.ouvrir_fiche(page, ctx[:nom])
+  page.fill_in 'Title SEO', with: 'x' * 61
+  message = avertissement(page) || raise('61 caractères : pas d’avertissement')
+  decrit = page.find_field('Title SEO')['aria-describedby']
+  raise "champ décrit par #{decrit.inspect}" unless decrit == message[:id]
+
+  Verify.evidence(DOSSIER, page, 'demarche-trop-long', "61 caractères : #{message.text}")
+  page.fill_in 'Title SEO', with: 'x' * 60
+  raise '60 caractères : avertissement encore affiché' if avertissement(page)
+  raise '60 caractères : champ encore décrit' if page.find_field('Title SEO')['aria-describedby']
+
+  page.accept_confirm('Quitter sans enregistrer les modifications ?') { page.find('.fr-breadcrumb').click_link 'Démarches' }
+  page.assert_selector 'h1', text: 'Démarches'
+end
+
 def sans_champ_sur_l_api(page, api)
   page.visit("/admin/solutions/#{api.id}/edit")
   page.assert_no_selector :field, 'Title SEO'
@@ -63,6 +81,7 @@ Verify.drive(__FILE__) do |page|
   Verify.login(page)
   ctx = creer_les_fiches(nom, slug)
   defaut = Verify.check('Default') { titre_par_defaut(page, nom, slug) }
+  Verify.check('Too long') { trop_long_sur_la_demarche(page, ctx) }
   Verify.check('Démarche') do
     publie = publier_sur_la_demarche(page, ctx, saisie)
     raise "démarche : #{publie}, base #{ctx[:demarche].reload.titre_seo.inspect}" unless publie == attendu

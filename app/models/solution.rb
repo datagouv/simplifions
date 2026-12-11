@@ -88,6 +88,9 @@ class Solution < ApplicationRecord
 
   def fiche? = HORS_FICHES.exclude?(categorie)
   def redistributrice_possible? = CATEGORIES_DE_DONNEES.include?(categorie)
+  def peut_relier_en?(type_integration) = type_integration.to_s == 'redistribue' ? redistributrice_possible? : fiche?
+  def peut_etre_reliee_en?(type_integration) = type_integration.to_s == 'consomme' || !fiche?
+  def integre?(solution) = integrations_comme_integratrice.consomme.exists?(integree: solution)
   def page_publique? = visible? && slug.present?
 
   def champ_masque?(champ)
@@ -123,6 +126,12 @@ class Solution < ApplicationRecord
 
   def fournies = [self, *exposees]
 
+  def demarches_utiles_via_ses_fournisseurs
+    fournisseurs = Integration.expose.parues.where(integree: self).select(:integratrice_id)
+    utiles = Recommandation.niveau_1.where(solution: self).select(:demarche_id)
+    Recommandation.niveau_2.where(solution_id: fournisseurs, demarche_id: utiles).includes(:solution, :demarche).group_by(&:solution).transform_values { it.map(&:demarche).sort_by(&:nom) }
+  end
+
   def donnees_affichees = { integrees: consommees, fournies: exposees }.find { |_, apis| apis.any? { it.visible? && it.uid_datagouv.present? } }&.first
 
   def api_fournies_dans_l_ordre = exposees.order(Integration.ordre_public)
@@ -134,12 +143,11 @@ class Solution < ApplicationRecord
   end
 
   def nombres_d_integrations
-    {
-      fournies: Integration.de_la_fiche(self, :fournies).size,
-      integrees: Integration.de_la_fiche(self, :integrees).size,
+    listes = fiche? ? %i[fournies integrees] : %i[fournisseuses]
+    listes.index_with { Integration.de_la_fiche(self, it).size }.merge(
       solutions_integrees: (nombre_de_solutions_integrees if fiche?),
       integratrices: Integration.de_la_fiche(self, :integratrices).size + integrations_de_ses_api.distinct.count
-    }.compact
+    ).compact
   end
 
   def nombre_de_solutions_integrees = Integration.de_la_fiche(self, :solutions).size + Integration.fournisseuses_des_api_integrees_par(self).count
@@ -158,6 +166,8 @@ class Solution < ApplicationRecord
       .sort_by { |integratrice| [-nb_donnees.fetch(integratrice.id, 0), integratrice.nom] }
       .group_by(&:categorie).slice(*CATEGORIES_INTEGRATRICES)
   end
+
+  def noms_du_fournisseur = [datagouv_organisation, *organisations.flat_map { [it.nom, it.nom_long] }].compact_blank
 
   def producteur = datagouv_organisation.presence || organisations.first&.then { |orga| orga.nom_long.presence || orga.nom }
 
