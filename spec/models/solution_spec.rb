@@ -443,6 +443,20 @@ RSpec.describe Solution do
       expect(described_class.create!(nom: 'API Quotient familial', categorie: 'api')).not_to be_privee
       expect(described_class.create!(nom: 'Jeu RNA', categorie: 'base_de_donnees')).not_to be_privee
     end
+
+    it 'applies to an API with its own page once its operators are filled in, like a brique' do
+      expect(described_class.create!(nom: 'API SFIP', categorie: 'api', a_une_fiche: true,
+        organisations: [Organisation.create!(nom: 'Éditeur SAS', public_ou_prive: 'Privé')])).to be_privee
+      expect(described_class.create!(nom: 'API Impôt particulier', categorie: 'api', a_une_fiche: true,
+        organisations: [Organisation.create!(nom: 'DGFIP', public_ou_prive: 'Public')])).not_to be_privee
+    end
+
+    it 'spares an API with its own page whose operators are not filled in yet, so it stays recommendable' do
+      api = described_class.create!(nom: 'API SFIP', categorie: 'api', a_une_fiche: true)
+
+      expect(api).not_to be_privee
+      expect(Recommandation.new(demarche: Demarche.create!(nom: 'Démarche'), solution: api, niveau: :niveau_1)).to be_valid
+    end
   end
 
   describe '.catalogue' do

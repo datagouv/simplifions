@@ -34,7 +34,8 @@ ActiveRecordDoctor.configure do
     # tableaux default: [] : vide est une valeur valide, presence la refuserait
     "Demarche.mots_clefs", "Solution.datagouv_organisation_badges", "Solution.types_solution", "TypeActeur.slugs",
     # booléens null: false : presence refuserait false
-    "Demarche.visible", "Recommandation.visible", "Solution.visible", "Solution.france_connectee"
+    "Demarche.visible", "Recommandation.visible", "Solution.visible", "Solution.france_connectee",
+    "Solution.a_une_fiche"
   ]
 
   detector :incorrect_dependent_option, ignore_associations: [

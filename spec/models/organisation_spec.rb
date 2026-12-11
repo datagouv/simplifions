@@ -16,10 +16,11 @@ RSpec.describe Organisation do
     let(:partagee) { Solution.create!(nom: 'Partagée', organisations: [dinum, described_class.create!(nom: 'ANCT', public_ou_prive: 'Public')]) }
     let(:avec_prive) { Solution.create!(nom: 'Avec privé', organisations: [dinum, described_class.create!(nom: 'Éditeur', public_ou_prive: 'Privé')]) }
     let(:api) { Solution.create!(nom: 'API QF', categorie: 'api', organisations: [dinum]) }
+    let(:api_avec_page) { Solution.create!(nom: 'API SFIP', categorie: 'api', a_une_fiche: true, organisations: [dinum]) }
 
-    it 'donne les fiches dont elle est le seul opérateur public' do
-      [seule, partagee, avec_prive, api]
-      expect(dinum.solutions_rendues_privees).to contain_exactly(seule, avec_prive)
+    it 'donne les solutions avec page dont elle est le seul opérateur public' do
+      [seule, partagee, avec_prive, api, api_avec_page]
+      expect(dinum.solutions_rendues_privees).to contain_exactly(seule, avec_prive, api_avec_page)
     end
 
     it 'ne rend rien privé quand elle n’est pas publique' do
