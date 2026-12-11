@@ -4,6 +4,7 @@ class Solution < ApplicationRecord
   include Brouillonnable
   include MotsHistorises
   include IntegrationsBrouillonnables
+  include PageDeSolution
 
   has_paper_trail ignore: %i[modifie_le brouillon]
 
@@ -11,10 +12,6 @@ class Solution < ApplicationRecord
   normalizes :grist_id, :slug, with: ->(valeur) { valeur.presence }
   validates :grist_id, :slug, uniqueness: true, allow_nil: true
   validates :slug, format: { with: FORMAT_SLUG, message: :format_slug }, allow_nil: true
-  validates :slug, presence: true, if: -> { visible? && avec_page? }
-  before_validation :tirer_le_slug_du_nom, if: -> { slug.blank? && nom.present? && avec_page? && (!visible_in_database || a_une_fiche_changed?(to: true)) }
-  before_validation -> { assign_attributes(a_une_fiche_changed?(from: true) ? CHAMPS_DE_FICHE.index_with(nil) : { slug: nil }) }, unless: -> { avec_page? || slug_changed? || visible_in_database }
-  after_validation :oublier_le_slug_tire_si_refus
 
   normalizes :site_internet, :url_demande_acces, with: lambda { |url|
     url = url.strip
@@ -23,10 +20,6 @@ class Solution < ApplicationRecord
   }
   normalizes :uid_datagouv, with: ->(uid) { uid.strip }
   validate :uid_datagouv_libre, on: :admin, if: -> { uid_datagouv.present? && uid_datagouv_changed? }
-  CHAMPS_DE_FICHE = %i[slug site_internet url_demande_acces image legende_image description_courte permet ne_permet_pas].freeze
-  validates(*CHAMPS_DE_FICHE, absence: true, unless: :avec_page?)
-  validate -> { errors.add(:a_une_fiche, :fiche_publiee) }, on: :admin, if: -> { visible_in_database && a_une_fiche_changed?(from: true, to: false) }
-  validate -> { errors.add(:categorie, :page_publique) unless categorie_possible?(categorie) }, on: :admin, if: :categorie_changed?
 
   has_one_attached :image
   TYPES_IMAGE = %w[image/png image/jpeg image/webp].freeze
@@ -65,7 +58,6 @@ class Solution < ApplicationRecord
   scope :visibles, -> { where(visible: true) }
   scope :sur_datagouv, -> { where.not(uid_datagouv: [nil, '']) }
   scope :fiches, -> { where(categorie: [nil, *categories.keys - HORS_FICHES]) }
-  scope :avec_page, -> { fiches.or(categorie_api.where(a_une_fiche: true)) }
   scope :franceconnectees, -> { visibles.categorie_api.where(france_connectee: true).sur_datagouv.includes(:organisations).order(:id) }
   def chapo = description_courte.to_s.lines.first&.strip
   def usagers = vocabulaires.select(&:categorie_usager?).map(&:nom)
@@ -89,42 +81,12 @@ class Solution < ApplicationRecord
       .recherche(params['q']).order(TRIS.fetch(params['sort'], {})).order(:id)
   end
 
-  def enregistrer(attributs, contexte: nil)
-    return super unless visible? && attributs.to_h.stringify_keys.values_at('visible', 'a_une_fiche') == %w[0 0]
-
-    transaction { (update(visible: false) && super) || raise(ActiveRecord::Rollback) } || false
-  end
-
   def fiche? = HORS_FICHES.exclude?(categorie)
-  def avec_page? = fiche? || (categorie_api? && a_une_fiche?)
   def redistributrice_possible? = CATEGORIES_DE_DONNEES.include?(categorie)
   def peut_relier_en?(type_integration) = type_integration.to_s == 'redistribue' ? redistributrice_possible? : fiche?
   def peut_etre_reliee_en?(type_integration) = type_integration.to_s == 'consomme' || !fiche?
   def integre?(solution) = integrations_comme_integratrice.consomme.exists?(integree: solution)
   def page_publique? = visible? && slug.present?
-
-  def champ_masque?(champ)
-    hors_de_sa_categorie = champ == :uid_datagouv ? fiche? : !avec_page?
-    hors_de_sa_categorie && public_send(champ).blank? &&
-      (categorie_changed? || (!will_save_change_to_attribute?(champ) && !attachment_changes.key?(champ.to_s)))
-  end
-
-  def categorie_possible?(nouvelle)
-    !(visible_in_database && HORS_FICHES.exclude?(categorie_in_database) && HORS_FICHES.include?(nouvelle))
-  end
-
-  def champs_effaces_par(nouvelle)
-    return [] if nouvelle == categorie || HORS_FICHES.exclude?(nouvelle)
-
-    fiche? ? CHAMPS_DE_FICHE : %i[uid_datagouv]
-  end
-
-  def changement_de_categorie(nouvelle)
-    return {} unless self.class.categories.key?(nouvelle)
-
-    telle_qu_affichee = brouillon? ? self.class.find(id).appliquer_brouillon : self
-    telle_qu_affichee.champs_effaces_par(nouvelle).index_with(nil).merge(categorie: nouvelle)
-  end
 
   scope :de_la_categorie, ->(categorie) { categories.key?(categorie) || categorie == 'sans_categorie' ? where(categorie: categories[categorie]) : all }
   scope :par_libelle_admin, -> { order(:nom, :categorie) }
