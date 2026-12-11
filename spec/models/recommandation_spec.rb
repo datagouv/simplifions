@@ -28,6 +28,14 @@ RSpec.describe Recommandation do
       expect(reco.lien_demande_acces).to eq('https://datapass.api.gouv.fr/demandes/api_entreprise/nouveau?use_case=marches_publics')
     end
 
+    it 'garde le bouton quand le lien saisi a des espaces autour' do
+      demarche = Demarche.create!(nom: 'Cantine', slug: 'cantine')
+      solution = Solution.create!(nom: 'Bouquet', categorie: 'brique_logicielle', organisations: [Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')])
+      reco = described_class.create!(demarche:, solution:, niveau: :niveau_1, url_demande_acces: ' https://datapass.example/bouquet?use_case=cantine ')
+
+      expect(reco.lien_demande_acces).to eq('https://datapass.example/bouquet?use_case=cantine')
+    end
+
     it 'refuse toute URL qui n’est pas http(s), le contenu Grist étant semi-confiance' do
       demarche = Demarche.create!(nom: 'Cantine', slug: 'cantine')
       solution = Solution.create!(nom: 'Bouquet', categorie: 'brique_logicielle', organisations: [Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')])

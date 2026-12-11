@@ -11,6 +11,7 @@ class Recommandation < ApplicationRecord
   validates :niveau, presence: true
   normalizes :grist_id, with: ->(valeur) { valeur.presence }
   validates :grist_id, uniqueness: true, allow_nil: true
+  normalizes :url_demande_acces, with: ->(url) { url.strip }
 
   validates :solution_id, uniqueness: { scope: :demarche_id }
 
