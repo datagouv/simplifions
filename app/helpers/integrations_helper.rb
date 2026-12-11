@@ -69,7 +69,7 @@ module IntegrationsHelper
                tag.span(solution.nom, class: 'fr-tooltip fr-placement', id: infobulle, role: 'tooltip', aria: { hidden: true })])
   end
 
-  ONGLETS_D_INTEGRATIONS = { fournies: 'api-fournies', integrees: 'api-integrees', solutions_integrees: 'solutions-integrees',
+  ONGLETS_D_INTEGRATIONS = { fournies: 'api-fournies', integrees: 'api-integrees', solutions_integrees: 'solutions-integrees', fournisseuses: 'fournisseuses',
                              integratrices: 'integratrices', sources: 'sources', redistributrices: 'redistributrices' }.freeze
 
   def libelles_des_onglets_d_integrations(solution)
@@ -88,7 +88,7 @@ module IntegrationsHelper
   end
 
   def solutions_de_la_liste(liste, fiche)
-    cle = fiche&.fiche? && liste.to_s.in?(%w[integrees solutions]) ? liste.to_s : 'toutes'
+    cle = { 'integratrices' => 'solutions', 'fournisseuses' => 'solutions' }.fetch(liste.to_s) { fiche&.fiche? && liste.to_s.in?(%w[integrees solutions]) ? liste.to_s : 'toutes' }
     solutions = { 'integrees' => Solution.where(categorie: Solution::HORS_FICHES), 'solutions' => Solution.fiches }.fetch(cle, Solution.all)
     (@solutions_par_liste ||= {})[cle] ||= solutions.par_libelle_admin.includes(:organisations).to_a
   end

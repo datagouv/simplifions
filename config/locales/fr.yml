@@ -308,11 +308,14 @@ fr:
       integrees: "API et données intégrées"
       solutions: "Solutions qu’elle intègre"
       solutions_integrees: "Solutions qu’elle intègre"
+      fournisseuses: "Solutions qui la fournissent"
       integratrices: "Solutions qui l’intègrent"
       sources: "Sources redistribuées"
       redistributrices: "API qui la redistribuent"
     colonnes_des_integrations:
       solutions: "Brique, logiciel ou portail"
+      fournisseuses: "Brique, logiciel ou portail"
+      integratrices: "Brique, logiciel ou portail"
       sources: "Source redistribuée : API, jeu de données ou système d’information source"
       redistributrices: "API ou jeu de données qui la redistribue"
     erreurs:

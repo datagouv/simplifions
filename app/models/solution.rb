@@ -137,12 +137,11 @@ class Solution < ApplicationRecord
   end
 
   def nombres_d_integrations
-    {
-      fournies: Integration.de_la_fiche(self, :fournies).size,
-      integrees: Integration.de_la_fiche(self, :integrees).size,
+    listes = fiche? ? %i[fournies integrees] : %i[fournisseuses]
+    listes.index_with { Integration.de_la_fiche(self, it).size }.merge(
       solutions_integrees: (nombre_de_solutions_integrees if fiche?),
       integratrices: Integration.de_la_fiche(self, :integratrices).size + integrations_de_ses_api.distinct.count
-    }.compact
+    ).compact
   end
 
   def nombre_de_solutions_integrees = Integration.de_la_fiche(self, :solutions).size + Integration.fournisseuses_des_api_integrees_par(self).count

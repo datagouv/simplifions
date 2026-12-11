@@ -152,11 +152,11 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
 
     it 'garde hors du site le changement de type jusqu’à la publication de la solution' do
       integration.update!(statut: Integration::STATUT_EN_PRODUCTION)
-      changer('integratrices', type_integration: 'expose')
+      patch "/admin/integrations/#{integration.id}", params: { integration: { type_integration: 'expose' } }
       expect(integration.reload.type_integration).to eq('consomme')
       expect(sections_de_la_solution).to eq(['Données et API utilisées'])
 
-      publier(api_qf)
+      publier(acheteza)
       expect(integration.reload.type_integration).to eq('expose')
       expect(sections_de_la_solution).to eq(['Données et API fournies'])
     end
@@ -218,7 +218,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
 
     it 'range la ligne dans l’onglet de son type en brouillon sur la fiche qui le porte, nombres et rangement compris' do
       api_qf.update!(visible: false)
-      patch "/admin/integrations/#{integration.id}", params: { ligne: 1, liste: 'integratrices', integration: { type_integration: 'expose' } }
+      patch "/admin/integrations/#{integration.id}", params: { integration: { type_integration: 'expose' } }
       fiche(acheteza)
       ligne = "tr##{ActionView::RecordIdentifier.dom_id(integration)}"
       expect(page.at_css("#onglet-api-fournies-panneau #{ligne}")).to be_present
@@ -818,7 +818,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
     it 'garde l’API fournie telle quelle, ses nouveaux côtés confiés à la solution publiée que lui donne le brouillon, une fois ses deux solutions masquées, jusqu’à sa publication' do
       alpha, zeta = %w[alpha zeta].map { Solution.create!(nom: it.capitalize, categorie: 'brique_logicielle', slug: it, visible: true) }
       fournie = Integration.create!(integratrice: alpha, integree: api_qf, type_integration: 'expose')
-      patch "/admin/integrations/#{fournie.id}", params: { ligne: 1, liste: 'integratrices', integration: { integratrice_id: zeta.id, type_integration: 'expose' } }
+      patch "/admin/integrations/#{fournie.id}", params: { ligne: 1, liste: 'fournisseuses', integration: { integratrice_id: zeta.id } }
       expect(fournie.reload.brouillon).to include('integratrice_id' => zeta.id.to_s, 'porteuse_id' => api_qf.id)
 
       [alpha, api_qf].each { masquer(it) }

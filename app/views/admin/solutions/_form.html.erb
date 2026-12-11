@@ -1,5 +1,5 @@
 <% if en_base %>
-  <% listes_de_la_fiche = [:fournies, :integrees, (:solutions if en_base.fiche?), :integratrices, (:sources if en_base.redistributrice_possible?), (:redistributrices unless en_base.fiche?)].compact %>
+  <% listes_de_la_fiche = en_base.fiche? ? %i[fournies integrees solutions integratrices] : [:fournisseuses, :integratrices, (:sources if en_base.redistributrice_possible?), :redistributrices].compact %>
   <% listes = listes_de_la_fiche.index_with { |liste| lignes_d_integrations(en_base, liste) } %>
   <% integrations_de_ses_api = Integration.where(id: en_base.integrations_de_ses_api.select(:id)).par_libelle_admin_de(:integratrice).preload(:integratrice, :integree).load %>
   <% integrations_des_fournisseurs = Integration.fournisseuses_des_api_integrees_par(en_base).par_libelle_admin_de(:integratrice).preload(:integratrice, :integree).load %>
@@ -84,8 +84,9 @@
     <div id="message-integrations" role="status"></div>
     <%= render "admin/onglets", objet: solution, onglets: {
           "fiche" => ["Fiche", fiche],
-          "api-fournies" => [libelles["api-fournies"], render("integrations", liste: :fournies, lignes: listes[:fournies])],
-          "api-integrees" => [libelles["api-integrees"], render("integrations", liste: :integrees, lignes: listes[:integrees])],
+          "api-fournies" => ([libelles["api-fournies"], render("integrations", liste: :fournies, lignes: listes[:fournies])] if listes.key?(:fournies)),
+          "api-integrees" => ([libelles["api-integrees"], render("integrations", liste: :integrees, lignes: listes[:integrees])] if listes.key?(:integrees)),
+          "fournisseuses" => ([libelles["fournisseuses"], render("integrations", liste: :fournisseuses, lignes: listes[:fournisseuses])] if listes.key?(:fournisseuses)),
           "solutions-integrees" => ([libelles["solutions-integrees"], render("integrations", liste: :solutions, lignes: listes[:solutions]) + render("solutions_integrees", integrations: integrations_des_fournisseurs)] if listes.key?(:solutions)),
           "integratrices" => [libelles["integratrices"], integratrices],
           "sources" => ([libelles["sources"], render("integrations", liste: :sources, lignes: listes[:sources])] if listes.key?(:sources)),

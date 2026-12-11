@@ -25,7 +25,6 @@
     <% elsif ligne.persisted? && ligne.en_attente_hors_de_la_fiche?(liste) %>
       <p class="fr-mb-1w"><%= ligne.public_send(Integration.colonne_mobile(liste)).libelle_admin %></p>
       <p class="fr-text--sm fr-mb-1w">
-        <% if liste == :integratrices %><%= Integration.human_attribute_name(:type_integration) %> : <%= ligne.type_libelle %> · <% end %>
         <% unless ligne.redistribue? %><%= Integration.human_attribute_name(:statut) %> : <%= ligne.statut.presence || "non renseigné" %><% end %>
       </p>
       <%= tag.p class: "fr-text--sm fr-mb-1w", tabindex: (-1 if focus == "en_attente"), autofocus: focus == "en_attente" do %>En attente dans le brouillon de <%= link_to ligne.porteuse.libelle_admin, edit_admin_solution_path(ligne.porteuse) %><% end %>
@@ -46,12 +45,6 @@
               </div>
             </div>
             <div>
-              <% if liste == :integratrices %>
-                <%= tag.div class: class_names("fr-select-group fr-mb-1w", "fr-select-group--error" => champs_en_erreur.include?(:type_integration)) do %>
-                  <%= f.label :type_integration, class: "fr-label" do %><%= Integration.human_attribute_name(:type_integration) %><span class="fr-sr-only"> de <%= nom %></span> (obligatoire)<% end %>
-                  <%= f.select :type_integration, options_traduites(Integration, :type_integration).reject { it.last == "redistribue" }, { include_blank: true }, class: "fr-select", form: formulaire, aria: { required: true, **invalide } %>
-                <% end %>
-              <% end %>
               <% unless ligne.redistribue? %>
                 <%= tag.div class: class_names("fr-select-group fr-mb-1w", "fr-select-group--error" => champs_en_erreur.include?(:statut)) do %>
                   <%= f.label :statut, class: "fr-label" do %>Statut<span class="fr-sr-only"> de <%= nom %></span><% end %>
@@ -65,7 +58,7 @@
       <% if ligne.persisted? && ligne.ajoutee_a_la_fiche?(liste) %>
         <p class="fr-badge fr-badge--sm fr-badge--no-icon fr-badge--new">Ajoutée au brouillon</p>
       <% end %>
-      <% vers_une_api = liste.in?(%i[integrees fournies]) && ligne.persisted? %>
+      <% vers_une_api = liste.in?(%i[integrees fournies fournisseuses]) && ligne.persisted? %>
       <% paire_en_attente = vers_une_api && ligne.paire_en_attente? %>
       <% avec_demarches = vers_une_api && !paire_en_attente %>
       <% recommandee = avec_demarches && ligne.demarches_a_proposer.exists? %>

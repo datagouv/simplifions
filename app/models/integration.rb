@@ -6,7 +6,7 @@ class Integration < ApplicationRecord
 
   STATUT_EN_PRODUCTION = '✅ en production'.freeze
   STATUTS = ['💡 en prospection', '🚧 Intéressé si évolution', '⏳En attente de développement', '⚙️ en développement', '📦 en recette', STATUT_EN_PRODUCTION].freeze
-  TYPE_DE_LISTE = { 'fournies' => 'expose', 'integrees' => 'consomme', 'solutions' => 'consomme', 'sources' => 'redistribue', 'redistributrices' => 'redistribue' }.freeze
+  TYPE_DE_LISTE = { 'fournies' => 'expose', 'fournisseuses' => 'expose', 'integrees' => 'consomme', 'solutions' => 'consomme', 'integratrices' => 'consomme', 'sources' => 'redistribue', 'redistributrices' => 'redistribue' }.freeze
 
   belongs_to :integratrice, class_name: 'Solution'
   belongs_to :integree, class_name: 'Solution'
@@ -113,16 +113,12 @@ class Integration < ApplicationRecord
     existante? && porteuse_du_changement(fiche, copie_avec_le_brouillon({})) ? enregistrer({ 'retiree' => '1' }, fiche:) : Recommandation.en_retirant_les_utiles_de(self) { destroy! }
   end
 
-  def self.colonne_fixe(liste) = liste.to_s.in?(%w[integratrices redistributrices]) ? :integree : :integratrice
+  def self.colonne_fixe(liste) = liste.to_s.in?(%w[integratrices fournisseuses redistributrices]) ? :integree : :integratrice
   def self.colonne_mobile(liste) = colonne_fixe(liste) == :integree ? :integratrice : :integree
   def solution_fixe(liste) = public_send(self.class.colonne_fixe(liste))
 
-  def de_la_liste?(liste)
-    type_attendu = TYPE_DE_LISTE[liste.to_s]
-    type_attendu ? type_attendu == type_integration && cible_de_la_liste?(liste) : !redistribue?
-  end
-
-  def cible_de_la_liste?(liste) = !consomme? || entre_deux_fiches? == (liste.to_s == 'solutions')
+  def de_la_liste?(liste) = TYPE_DE_LISTE[liste.to_s] == type_integration && cible_de_la_liste?(liste)
+  def cible_de_la_liste?(liste) = liste.to_s.in?(%w[integrees solutions]) ? entre_deux_fiches? == (liste.to_s == 'solutions') : true
   def entre_deux_fiches? = integree.present? && integratrice.present? && integree.fiche? && integratrice.fiche?
 
   scope :dans_l_ordre_de, ->(liste) { liste.to_s == 'fournies' ? dans_l_ordre_public : par_libelle_admin_de(colonne_mobile(liste)) }
