@@ -17,4 +17,9 @@ module SolutionsHelper
 
     "#{donnees.size} API et jeux de données utilisables"
   end
+
+  def couverture_utile(solution, demarche)
+    couverture = demarche.couverture(solution)
+    couverture if couverture.last.positive?
+  end
 end
