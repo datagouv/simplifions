@@ -186,12 +186,12 @@ RSpec.describe 'Administration' do
     let(:aucun) { 'Aucune intégration' }
     let(:collection) { 'Intégrations' }
     let(:attributs) do
-      { integratrice_id: Solution.create!(nom: 'Bouquet').id, integree_id: Solution.create!(nom: 'API QF').id, type_integration: 'expose' }
+      { integratrice_id: Solution.create!(nom: 'Bouquet').id, integree_id: Solution.create!(nom: 'API QF', categorie: 'api').id, type_integration: 'expose' }
     end
-    let(:nouveaux) { attributs.merge(integree_id: Solution.create!(nom: 'API QF').id) }
+    let(:nouveaux) { attributs.merge(integree_id: Solution.create!(nom: 'API QF', categorie: 'api').id) }
     let(:modification) { { statut: '✅ en production' } }
     let(:invalide) { [{ integratrice_id: '' }, 'Choisissez une solution'] }
-    let(:nom) { 'Bouquet → API QF (la fournit)' }
+    let(:nom) { 'Bouquet → API QF (API) (la fournit)' }
     let(:nom_liste) { 'Bouquet' }
   end
 
@@ -1122,7 +1122,7 @@ RSpec.describe 'Administration' do
     end
 
     it 'renvoie sur la ligne l’intégration d’une solution avec elle-même, reliée à ses champs' do
-      patch "/admin/integrations/#{integration.id}", params: { ligne: 1, liste: 'integratrices', integration: { integratrice_id: api_qf.id } }
+      patch "/admin/integrations/#{integration.id}", params: { ligne: 1, liste: 'integrees', integration: { integree_id: bouquet.id } }
 
       expect(response).to have_http_status(:unprocessable_content)
       erreur = ligne_renvoyee.at_css('.fr-error-text')
@@ -1200,7 +1200,7 @@ RSpec.describe 'Administration' do
     end
 
     it 'ne demande le type d’intégration que dans l’onglet Solutions qui l’intègrent' do
-      Integration.create!(integratrice: Solution.create!(nom: 'Mes Aides'), integree: bouquet, type_integration: 'expose')
+      Integration.create!(integratrice: Solution.create!(nom: 'Mes Aides'), integree: bouquet, type_integration: 'consomme')
       get "/admin/solutions/#{bouquet.id}/edit"
 
       par_onglet = %w[api-fournies api-integrees integratrices].index_with do |onglet|
@@ -1721,7 +1721,7 @@ RSpec.describe 'Administration' do
       expect(response.parsed_body.css('.fr-alert--error a').pluck('href')).to include('#recommandation_demarche_id')
 
       bouquet = Solution.create!(nom: 'Bouquet')
-      post '/admin/integrations', params: { integration: { integratrice_id: bouquet.id, integree_id: bouquet.id, type_integration: 'expose' } }
+      post '/admin/integrations', params: { integration: { integratrice_id: bouquet.id, integree_id: bouquet.id, type_integration: 'consomme' } }
       recapitulatif = response.parsed_body.at_css('.fr-alert--error')
       expect(recapitulatif.at_css('.fr-alert__title').text).to eq('1 erreur à corriger')
       expect(recapitulatif.at_css('li').text.strip).to eq('Une solution ne peut pas s’intégrer elle-même')
@@ -3546,15 +3546,6 @@ RSpec.describe 'Administration' do
       expect(panneau('Solutions qui l’intègrent').css('.fr-message--warning').map { it.text.squish }).to eq([avertissement])
     end
 
-    it 'garde sous « API et données intégrées » d’une API sa ligne vers un logiciel, faute d’onglet « Solutions qu’elle intègre »' do
-      api = Solution.create!(nom: 'API Sirene', categorie: 'api')
-      Integration.create!(integratrice: api, integree: Solution.create!(nom: 'Profil acheteur', categorie: 'logiciel_metier_cle_en_main'), type_integration: 'consomme')
-
-      get "/admin/solutions/#{api.id}/edit"
-
-      expect(lignes_par_titre('API et données intégrées')).to eq('API et données intégrées' => [['Profil acheteur (Logiciel métier)', nil], [nil, nil]])
-    end
-
     it 'choisit l’API d’une ligne dans une liste filtrable à choix unique, son choix dans le champ, filtrée aussi par le nom de son fournisseur' do
       bouquet = Solution.create!(nom: 'Bouquet')
       api = Solution.create!(nom: 'API QF', categorie: 'api', datagouv_organisation: 'Caisse nationale des allocations familiales')
@@ -3932,7 +3923,9 @@ RSpec.describe 'Administration' do
     end
 
     it 'range les recommandations dans l’ordre de la fiche, chaque donnée utile après sa carte, même enregistrées dans un autre ordre' do
-      sans_carte, deuxieme, de_la_premiere, premiere = ['Sans carte', 'Deuxième', 'De la première', 'Première'].map { Solution.create!(nom: it, categorie: 'api') }
+      sans_carte, de_la_premiere = ['Sans carte', 'De la première'].map { Solution.create!(nom: it, categorie: 'api') }
+      publique = Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')
+      deuxieme, premiere = %w[Deuxième Première].map { Solution.create!(nom: it, categorie: 'brique_logicielle', organisations: [publique]) }
       Integration.create!(integratrice: premiere, integree: de_la_premiere, type_integration: 'expose')
       { sans_carte => [:niveau_1, nil], deuxieme => [:niveau_2, 2], de_la_premiere => [:niveau_1, nil], premiere => [:niveau_2, 1] }.each do |solution, (niveau, ordre)|
         Recommandation.create!(demarche:, solution:, niveau:, ordre:, visible: true).enregistrer('description' => 'Modifiée')

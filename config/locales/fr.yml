@@ -192,6 +192,8 @@ fr:
       redistributrice_hors_categorie: "Seule une API ou un jeu de données redistribue une source"
       redistribution_sans_statut: "Une source redistribuée n’a pas de statut"
       source_hors_categorie: "La source redistribuée est une API, un jeu de données ou un système d’information source"
+      integratrice_hors_fiche: "Seule une brique, un logiciel ou un portail intègre ou fournit une API"
+      fournie_hors_donnees: "Seule une API, un jeu de données ou un système d’information source est fourni"
       boucle_de_redistribution: "Boucle refusée : « %{source} » redistribue déjà « %{api} », directement ou non"
       systeme_source_publie: "Un système d’information source ne se publie pas : il sert seulement au calcul des données intégrées"
       demarche_hors_regle: "La démarche « %{nom} » ne recommande pas l’API ou le jeu de données intégré"

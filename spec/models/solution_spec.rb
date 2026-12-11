@@ -350,8 +350,7 @@ RSpec.describe Solution do
       portail = described_class.create!(nom: 'Portail', slug: 'portail', categorie: 'site_de_consultation', visible: true)
       alpha = described_class.create!(nom: 'Alpha', slug: 'alpha', categorie: 'logiciel_metier_cle_en_main', visible: true)
       zeta = described_class.create!(nom: 'Zeta', slug: 'zeta', categorie: 'logiciel_metier_cle_en_main', visible: true)
-      agregatrice = described_class.create!(nom: 'API agrégatrice', categorie: 'api', visible: true)
-      [[portail, api_qf], [alpha, api_qf], [zeta, api_qf], [zeta, api_autre], [agregatrice, api_qf]].each do |integratrice, integree|
+      [[portail, api_qf], [alpha, api_qf], [zeta, api_qf], [zeta, api_autre]].each do |integratrice, integree|
         Integration.create!(integratrice:, integree:, type_integration: 'consomme', statut: '✅ en production')
       end
 

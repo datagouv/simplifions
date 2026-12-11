@@ -21,7 +21,9 @@ class Integration < ApplicationRecord
   validate { errors.add(:base, :redistribution_sans_statut) if redistribue? && statut.present? }
   validate { errors.add(:base, :solution_integree_elle_meme) if integratrice_id && integratrice_id == integree_id }
   validate { demarches_hors_regle.each { errors.add(:base, :demarche_hors_regle, nom: it.nom) } }
-  validate :redistribution_entre_donnees, :redistribution_sans_boucle, if: :redistribue?
+  validate { errors.add(:base, redistribue? ? :redistributrice_hors_categorie : :integratrice_hors_fiche) if integratrice && !integratrice.peut_relier_en?(type_integration) }
+  validate { errors.add(:base, redistribue? ? :source_hors_categorie : :fournie_hors_donnees) if integree && !integree.peut_etre_reliee_en?(type_integration) }
+  validate :redistribution_sans_boucle
   attr_accessor :utiles_retirees
 
   scope :ajoutees, -> { where("integrations.brouillon->>'ajoutee' = '1'") }
@@ -243,13 +245,8 @@ class Integration < ApplicationRecord
 
   def demarches_ecartees = @demarches_ecartees ||= []
 
-  def redistribution_entre_donnees
-    errors.add(:base, :redistributrice_hors_categorie) if integratrice && !integratrice.redistributrice_possible?
-    errors.add(:base, :source_hors_categorie) if integree&.fiche?
-  end
-
   def redistribution_sans_boucle
-    return unless integratrice && integree && Integration.sources_redistribuees_par(integree.id, sauf: id).include?(integratrice.id)
+    return unless redistribue? && integratrice && integree && Integration.sources_redistribuees_par(integree.id, sauf: id).include?(integratrice.id)
 
     errors.add(:base, :boucle_de_redistribution, source: integree.nom, api: integratrice.nom)
   end

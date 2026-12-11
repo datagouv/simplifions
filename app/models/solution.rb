@@ -88,6 +88,8 @@ class Solution < ApplicationRecord
 
   def fiche? = HORS_FICHES.exclude?(categorie)
   def redistributrice_possible? = CATEGORIES_DE_DONNEES.include?(categorie)
+  def peut_relier_en?(type_integration) = type_integration.to_s == 'redistribue' ? redistributrice_possible? : fiche?
+  def peut_etre_reliee_en?(type_integration) = type_integration.to_s == 'consomme' || !fiche?
   def integre?(solution) = integrations_comme_integratrice.consomme.exists?(integree: solution)
   def page_publique? = visible? && slug.present?
 

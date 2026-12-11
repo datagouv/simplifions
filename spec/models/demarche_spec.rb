@@ -200,10 +200,9 @@ RSpec.describe Demarche do
       expect(demarche.integratrices_par_categorie[:logiciel_metier_cle_en_main]).to eq([editeur, klekoon, local, zeta])
     end
 
-    it 'écarte les solutions sans donnée utile publiée intégrée, les API et les catégories vides' do
+    it 'écarte les solutions sans donnée utile publiée intégrée et les catégories vides' do
       logiciel = integratrice('Acheteza', 'logiciel_metier_cle_en_main', bodacc)
       integratrice('Attente', 'logiciel_metier_cle_en_main', en_attente)
-      integratrice('API relais', 'api', bodacc)
 
       expect(demarche.integratrices_par_categorie).to eq(logiciel_metier_cle_en_main: [logiciel])
     end
@@ -294,13 +293,6 @@ RSpec.describe Demarche do
     it 'écarte la démarche dont la donnée utile intégrée n’est encore qu’en brouillon, onglet grisé' do
       integre('Acheteza', 'logiciel_metier_cle_en_main', bodacc)
       Recommandation.find_by(solution: bodacc).update!(visible: false, brouillon: { 'visible' => '1' })
-
-      expect(described_class.avec_solutions_integratrices).to be_empty
-      expect(demarche.integratrices_par_categorie).to be_empty
-    end
-
-    it 'écarte la démarche dont seules des API ont intégré ses données, absentes de l’onglet' do
-      integre('API relais', 'api', bodacc)
 
       expect(described_class.avec_solutions_integratrices).to be_empty
       expect(demarche.integratrices_par_categorie).to be_empty

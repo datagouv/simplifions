@@ -48,6 +48,24 @@ RSpec.describe Integration do
     expect(integration.errors.full_messages).to eq(['Une solution ne peut pas s’intégrer elle-même'])
   end
 
+  describe 'catégorie des deux côtés' do
+    it 'refuse qu’une API, un jeu de données ou un système d’information source intègre ou fournisse' do
+      logiciel = Solution.create!(nom: 'Acheteza', categorie: 'logiciel_metier_cle_en_main')
+      %w[consomme expose].each do |type_integration|
+        ligne = described_class.new(integratrice: api, integree: logiciel, type_integration:).tap(&:validate)
+        expect(ligne.errors.full_messages).to include('Seule une brique, un logiciel ou un portail intègre ou fournit une API')
+      end
+    end
+
+    it 'refuse qu’une solution en fournisse une autre qui n’est ni API, ni jeu de données, ni système d’information source' do
+      logiciel = Solution.create!(nom: 'Achat solution', categorie: 'logiciel_metier_cle_en_main')
+      ligne = described_class.new(integratrice: bouquet, integree: logiciel, type_integration: 'expose').tap(&:validate)
+
+      expect(ligne.errors.full_messages).to eq(['Seule une API, un jeu de données ou un système d’information source est fourni'])
+      expect(described_class.new(integratrice: bouquet, integree: logiciel, type_integration: 'consomme')).to be_valid
+    end
+  end
+
   describe 'une même intégration une seule fois' do
     before { described_class.create!(integratrice: bouquet, integree: api, type_integration: 'consomme') }
 
