@@ -3545,6 +3545,30 @@ RSpec.describe 'Administration' do
       expect(Recommandation.niveau_1.find_by(demarche: sourcing, solution: api)).to be_present
     end
 
+    it 'dit dans « Recommandée dans » d’une API via quel fournisseur recommandé elle est utile, à part des démarches qui la recommandent directement' do
+      api = Solution.create!(nom: 'API Actes et bilans', categorie: 'api')
+      publique = Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')
+      bouquet = Solution.create!(nom: 'Bouquet API Entreprise', categorie: 'brique_logicielle', organisations: [publique])
+      Integration.create!(integratrice: bouquet, integree: api, type_integration: 'expose')
+      sourcing, suivi, aides = ['Marchés publics | Sourcing', 'Marchés publics | Suivi', 'Aides'].map { Demarche.create!(nom: it) }
+      [sourcing, suivi].each do |demarche|
+        Recommandation.create!(demarche:, solution: bouquet, niveau: :niveau_2)
+        Recommandation.create!(demarche:, solution: api, niveau: :niveau_1)
+      end
+      Recommandation.create!(demarche: aides, solution: api, niveau: :niveau_1)
+
+      get "/admin/solutions/#{api.id}/edit"
+
+      expect(onglets.map(&:first)).to include('Recommandée dans (3)')
+      expect(panneau('Recommandée dans').css('a').map { |lien| [lien.text.squish, lien['href']] }).to eq([
+        ['Aides', "/admin/demarches/#{aides.id}/edit"],
+        ['Bouquet API Entreprise (Brique technique)', "/admin/solutions/#{bouquet.id}/edit"],
+        ['Marchés publics | Sourcing', "/admin/demarches/#{sourcing.id}/edit"],
+        ['Marchés publics | Suivi', "/admin/demarches/#{suivi.id}/edit"]
+      ])
+      expect(panneau('Recommandée dans').text.squish).to include('Utile à la solution Bouquet API Entreprise (Brique technique), recommandée pour : Marchés publics | Sourcing Marchés publics | Suivi')
+    end
+
     it 'enregistre la solution qui intègre déjà la fiche, avec un avertissement sous la ligne, des deux côtés' do
       logiciel = Solution.create!(nom: 'Profil acheteur', categorie: 'logiciel_metier_cle_en_main')
       pass_marche = Solution.create!(nom: 'Pass marché', categorie: 'brique_logicielle')

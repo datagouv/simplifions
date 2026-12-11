@@ -126,6 +126,12 @@ class Solution < ApplicationRecord
 
   def fournies = [self, *exposees]
 
+  def demarches_utiles_via_ses_fournisseurs
+    fournisseurs = Integration.expose.parues.where(integree: self).select(:integratrice_id)
+    utiles = Recommandation.niveau_1.where(solution: self).select(:demarche_id)
+    Recommandation.niveau_2.where(solution_id: fournisseurs, demarche_id: utiles).includes(:solution, :demarche).group_by(&:solution).transform_values { it.map(&:demarche).sort_by(&:nom) }
+  end
+
   def donnees_affichees = { integrees: consommees, fournies: exposees }.find { |_, apis| apis.any? { it.visible? && it.uid_datagouv.present? } }&.first
 
   def api_fournies_dans_l_ordre = exposees.order(Integration.ordre_public)

@@ -91,7 +91,7 @@
           "integratrices" => [libelles["integratrices"], integratrices],
           "sources" => ([libelles["sources"], render("integrations", liste: :sources, lignes: listes[:sources])] if listes.key?(:sources)),
           "redistributrices" => ([libelles["redistributrices"], render("integrations", liste: :redistributrices, lignes: listes[:redistributrices])] if listes.key?(:redistributrices)),
-          "recommandee-dans" => ["Recommandée dans (#{demarches.size})", render("admin/liens_vers_les_fiches", lignes: demarches, vide: "Aucune démarche ne la recommande.")],
+          "recommandee-dans" => ["Recommandée dans (#{demarches.size})", render("recommandee_dans", demarches:, via_ses_fournisseurs: en_base.demarches_utiles_via_ses_fournisseurs)],
           "historique" => ["Historique", render("admin/historiques/versions", ligne: en_base)]
         }.compact %>
   <% else %>
