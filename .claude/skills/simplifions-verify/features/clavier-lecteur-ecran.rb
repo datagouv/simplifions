@@ -87,7 +87,9 @@ end
 
 def annonce_endpoints(champ) = champ.find(:xpath, 'ancestor::*[@data-controller="endpoints"]').find('[role=status]', visible: :all)
 
-def demarche_a_plusieurs_endpoints = Demarche.visibles.find { |d| d.recommandations.visibles.any? { it.apis_utiles.size > 1 } }
+def que_des_api?(recommandation) = recommandation.apis_utiles.size > 1 && recommandation.apis_utiles.none? { it.solution.categorie_systeme_source? }
+
+def demarche_a_plusieurs_endpoints = Demarche.visibles.find { |d| d.recommandations.visibles.find { it.apis_utiles.any? }.then { it && que_des_api?(it) } }
 
 def clavier_endpoints(page)
   demarche = demarche_a_plusieurs_endpoints

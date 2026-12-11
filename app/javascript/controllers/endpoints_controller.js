@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
   static targets = ["input", "row", "empty", "footer", "count", "pagination", "annonce"]
-  static values = { perPage: { type: Number, default: 4 }, solution: String }
+  static values = { perPage: { type: Number, default: 4 }, solution: String, unite: String, unites: String }
 
   connect() {
     this.page = 0
@@ -54,7 +54,7 @@ export default class extends Controller {
     this.rowTargets.forEach((row) => { row.hidden = !shown.has(row) })
     this.emptyTarget.hidden = matching.length > 0
     this.footerTarget.hidden = pageCount <= 1
-    this.countTarget.textContent = `${matching.length} endpoint${matching.length > 1 ? "s" : ""}`
+    this.countTarget.textContent = `${matching.length} ${matching.length > 1 ? this.unitesValue : this.uniteValue}`
     this.paginationTarget.innerHTML = pageCount > 1 ? this.paginationHtml(pageCount) : ""
   }
 
