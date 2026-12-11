@@ -760,6 +760,21 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
     def changer_le_statut = patch("/admin/integrations/#{integration.id}", params: { ligne: 1, liste: 'integrees', integration: { statut: en_recette } })
     def masquer(solution) = patch("/admin/solutions/#{solution.id}", params: { solution: { visible: '0' } })
 
+    [true, false].each do |avec_page|
+      it "garde le brouillon d’une API #{avec_page ? 'avec' : 'sans'} page masquée case décochée, et confie son changement à l’autre solution" do
+        api_qf.update!(a_une_fiche: avec_page)
+        patch "/admin/solutions/#{api_qf.id}", params: { solution: { nom: 'API Quotient familial' } }
+        patch "/admin/integrations/#{integration.id}", params: { ligne: 1, liste: 'integratrices', fiche: api_qf.id, integration: { statut: en_recette } }
+        expect(integration.reload.brouillon).to include('porteuse_id' => api_qf.id)
+
+        patch "/admin/solutions/#{api_qf.id}", params: { solution: { a_une_fiche: '0', visible: '0' } }
+
+        expect(api_qf.reload).to have_attributes(nom: 'API QF', visible: false, a_une_fiche: false, slug: nil)
+        expect(api_qf.brouillon).to include('nom' => 'API Quotient familial')
+        expect(integration.reload.brouillon).to include('statut' => en_recette, 'porteuse_id' => acheteza.id)
+      end
+    end
+
     it 'confie le changement au brouillon de l’autre solution publiée, qui le publie ou l’abandonne' do
       changer_le_statut
       masquer(acheteza)
