@@ -7,6 +7,9 @@
     <p class="fr-error-text fr-mb-2w">Intégration non enregistrée : <%= @integration.errors.full_messages.to_sentence %></p>
   <% elsif @demarches_au_brouillon.nil? %>
     <p class="fr-valid-text fr-mb-2w"><%= message_d_enregistrement(@integration) %></p>
+    <% if (avertissement = avertissement_d_integration_reciproque(@integration)) %>
+      <p class="fr-message fr-message--warning fr-mb-2w"><%= avertissement %></p>
+    <% end %>
   <% end %>
 <% end %>
 <% if @integration.utiles_retirees.present? %>

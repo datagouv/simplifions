@@ -92,6 +92,9 @@
       <% end %>
       <%= render "admin/integrations/utiles_a_retirer", **annonce if a_retirer.any? %>
     <% end %>
+    <% if (avertissement = avertissement_d_integration_reciproque(ligne)) %>
+      <p class="fr-message fr-message--warning fr-mt-1w"><%= avertissement %></p>
+    <% end %>
     <% if ligne.errors.any? %>
       <p id="<%= erreurs %>" class="fr-error-text"><%= ligne.errors.full_messages.to_sentence %></p>
     <% end %>

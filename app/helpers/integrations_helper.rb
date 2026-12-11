@@ -93,6 +93,12 @@ module IntegrationsHelper
     (@solutions_par_liste ||= {})[cle] ||= solutions.par_libelle_admin.includes(:organisations).to_a
   end
 
+  def avertissement_d_integration_reciproque(ligne)
+    return unless ligne.persisted? && !ligne.retiree? && ligne.consomme? && ligne.integree.integre?(ligne.integratrice)
+
+    "Attention : #{ligne.integree.nom} intègre déjà #{ligne.integratrice.nom}. Vérifiez que les deux solutions s’intègrent bien l’une l’autre."
+  end
+
   def nom_du_choix(solution) = [solution.nom.squish, ("(#{categories_de_solution[solution.categorie]})" if solution.categorie)].compact.join(' ')
   def libelle_du_choix = ->(solution) { safe_join([solution.nom, (badge_de_categorie(solution.categorie) if solution.categorie)].compact) }
 

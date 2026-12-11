@@ -3528,6 +3528,24 @@ RSpec.describe 'Administration' do
       expect(choix.call('integrees') & ['Pass marché (Brique technique)', 'API Sirene (API)']).to eq(['API Sirene (API)'])
     end
 
+    it 'enregistre la solution qui intègre déjà la fiche, avec un avertissement sous la ligne, des deux côtés' do
+      logiciel = Solution.create!(nom: 'Profil acheteur', categorie: 'logiciel_metier_cle_en_main')
+      pass_marche = Solution.create!(nom: 'Pass marché', categorie: 'brique_logicielle')
+      Integration.create!(integratrice: pass_marche, integree: logiciel, type_integration: 'consomme')
+      avertissement = 'Attention : Pass marché intègre déjà Profil acheteur. Vérifiez que les deux solutions s’intègrent bien l’une l’autre.'
+
+      post '/admin/integrations', params: { ligne: 1, liste: 'solutions', integration: { integratrice_id: logiciel.id, integree_id: pass_marche.id } }, as: :turbo_stream
+      expect(response).to have_http_status(:ok)
+      expect(Integration.exists?(integratrice: logiciel, integree: pass_marche)).to be(true)
+      annonce = Nokogiri::HTML5.fragment(response.body).css('turbo-stream').find { it['target'] == 'message-integrations' }
+      expect(Nokogiri::HTML5.fragment(annonce.at_css('template').inner_html).css('.fr-message--warning').map { it.text.squish }).to eq([avertissement])
+
+      get "/admin/solutions/#{logiciel.id}/edit"
+      expect(panneau('Solutions qu’elle intègre').css('.fr-message--warning').map { it.text.squish }).to eq([avertissement])
+      get "/admin/solutions/#{pass_marche.id}/edit"
+      expect(panneau('Solutions qui l’intègrent').css('.fr-message--warning').map { it.text.squish }).to eq([avertissement])
+    end
+
     it 'garde sous « API et données intégrées » d’une API sa ligne vers un logiciel, faute d’onglet « Solutions qu’elle intègre »' do
       api = Solution.create!(nom: 'API Sirene', categorie: 'api')
       Integration.create!(integratrice: api, integree: Solution.create!(nom: 'Profil acheteur', categorie: 'logiciel_metier_cle_en_main'), type_integration: 'consomme')
