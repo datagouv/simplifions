@@ -379,13 +379,14 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
 
     it 'ouvre après l’ajout une fenêtre pour ajouter l’intégration aux démarches qui recommandent l’API, rien de coché, en tête et signalées celles où la solution figure' do
       api_cantine = Solution.create!(nom: 'API Cantine', categorie: 'api', visible: true)
-      cantine = Demarche.create!(nom: 'Cantine', slug: 'cantine', visible: true)
+      cantine = Demarche.create!(nom: 'Cantine', icone: '🍽️', slug: 'cantine', visible: true)
       [demarche, cantine].each { Recommandation.create!(demarche: it, solution: api_cantine, niveau: :niveau_2, visible: true) }
       ajoutee = ajouter('integrees', integratrice_id: acheteza.id, integree_id: api_cantine.id, statut: Integration::STATUT_EN_PRODUCTION)
 
       fenetre = fenetre_des_demarches
       cases = fenetre.css('input[type=checkbox]').map { [fenetre.at_css("label[for='#{it['id']}']").text.squish, it['checked'].present?] }
-      expect([fenetre.at_css('h2').text.squish, cases]).to eq(['Cocher l’intégration dans les démarches', [['Aides Solution déjà référencée ici', false], ['Cantine', false]]])
+      expect([fenetre.at_css('h2').text.squish, cases]).to eq(['Cocher l’intégration dans les démarches', [['Aides Solution déjà référencée ici', false], ['🍽️ Cantine', false]]])
+      expect(fenetre.at_css('label span[aria-hidden=true]').text).to eq('🍽️')
       expect(fenetre.css('button[type=submit]').map { it.text.squish }).to eq(['Ajouter ces intégrations aux démarches sélectionnées'])
 
       patch "/admin/integrations/#{ajoutee.id}", params: { ligne: 1, liste: 'integrees', fiche: acheteza.id, integration: { demarche_ids: ['', demarche.id, cantine.id] } }

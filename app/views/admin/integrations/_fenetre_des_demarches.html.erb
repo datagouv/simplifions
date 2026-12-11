@@ -31,7 +31,7 @@
           <div class="fr-checkbox-group">
             <%= check_box_tag champ, demarche.id, cochees.include?(demarche.id), id: "#{id}_#{demarche.id}" %>
             <%= label_tag "#{id}_#{demarche.id}", class: "fr-label" do %>
-              <%= demarche.nom %>
+              <%= avec_icone(demarche.icone, demarche.nom) %>
               <% if deja.include?(demarche.id) %>
                 <span class="fr-badge fr-badge--sm fr-badge--info fr-badge--no-icon fr-ml-1w">Solution déjà référencée ici</span>
               <% end %>

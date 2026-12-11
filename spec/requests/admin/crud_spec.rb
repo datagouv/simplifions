@@ -3421,7 +3421,7 @@ RSpec.describe 'Administration' do
     it 'range la solution en onglets selon sa catégorie, ligne à ligne, les démarches qui la recommandent en lecture' do
       api_qf = Solution.create!(nom: 'API QF', categorie: 'api')
       bouquet = Solution.create!(nom: 'Bouquet', categorie: 'brique_logicielle')
-      aides = Demarche.create!(nom: 'Aides')
+      aides = Demarche.create!(nom: 'Aides', icone: '💰')
       Recommandation.create!(demarche: aides, solution: api_qf, niveau: :niveau_1)
       Integration.create!(integratrice: bouquet, integree: api_qf, type_integration: 'expose')
       Integration.create!(integratrice: Solution.create!(nom: 'Mes Aides', categorie: 'brique_logicielle'), integree: api_qf, type_integration: 'consomme')
@@ -3432,7 +3432,8 @@ RSpec.describe 'Administration' do
       expect(panneau('Fiche').at_css('input[name="solution[nom]"]')).to be_present
       expect(lignes_par_titre('Solutions qui la fournissent')).to eq('Solutions qui la fournissent' => [['Bouquet (Brique technique)', nil], [nil, nil]])
       expect(lignes_par_titre('Solutions qui l’intègrent')).to eq('Solutions qui l’intègrent' => [['Mes Aides (Brique technique)', nil], [nil, nil]])
-      expect(panneau('Recommandée dans').css('a').map { |lien| [lien.text, lien['href']] }).to eq([['Aides', "/admin/demarches/#{aides.id}/edit"]])
+      expect(panneau('Recommandée dans').css('a').map { |lien| [lien.text, lien['href']] }).to eq([['💰 Aides', "/admin/demarches/#{aides.id}/edit"]])
+      expect(panneau('Recommandée dans').at_css('a span[aria-hidden=true]').text).to eq('💰')
       expect(panneau('Historique').text).to include('Création')
 
       get "/admin/solutions/#{bouquet.id}/edit"

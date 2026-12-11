@@ -2,7 +2,7 @@
 <% if lignes.any? %>
   <ul>
     <% lignes.each do |ligne| %>
-      <li><%= link_to nom_de(ligne), fiche_admin(ligne), class: "fr-link" %></li>
+      <li><%= link_to avec_icone(ligne.try(:icone), nom_de(ligne)), fiche_admin(ligne), class: "fr-link" %></li>
     <% end %>
   </ul>
 <% else %>
