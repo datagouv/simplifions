@@ -376,6 +376,55 @@ fr:
         other: "Ces solutions deviendront privées : %{noms}."
   public:
     autres_donnees_utiles: "Autres API et jeux de données"
+    donnees_utiles:
+      api: &donnees_api
+        acces_direct: "Par l'API directement"
+        titre_html: "<span title=\"Un endpoint est une sous-partie d'une API, un point d'accès spécifique à l'intérieur de l'API.\" class=\"endpoint-term\">Endpoints</span> de l'API utiles pour ce cas d'usage :"
+        filtre: "Filtrer les endpoints"
+        placeholder: "Rechercher les endpoints utiles par mots-clés..."
+        colonne: "Endpoints utiles de l'API"
+        vide: "Aucun endpoint ne correspond à votre recherche."
+        unite: "endpoint"
+        unites: "endpoints"
+        designation: "API"
+        designation_definie: "l'API"
+        nombre: "API"
+        integrees: "intégrées"
+        une_integree: "API intégrée"
+      jeu:
+        <<: *donnees_api
+        acces_direct: "Par le jeu de données directement"
+        designation: "jeu de données"
+        designation_definie: "le jeu de données"
+        nombre: "jeux de données"
+        integrees: "intégrés"
+        une_integree: "Jeu de données intégré"
+      sources: &donnees_sources
+        acces_direct: "Par cette solution directement"
+        titre_html: "Systèmes d’information sources utiles pour ce cas d’usage :"
+        filtre: "Filtrer les systèmes d’information sources"
+        placeholder: "Rechercher les systèmes d’information sources utiles par mots-clés..."
+        colonne: "Systèmes d’information sources utiles"
+        vide: "Aucun système d’information source ne correspond à votre recherche."
+        unite: "système d’information source"
+        unites: "systèmes d’information sources"
+        designation: "données"
+        designation_definie: "les données"
+        nombre: "données"
+        integrees: "intégrées"
+        une_integree: "Donnée intégrée"
+      mixte:
+        <<: *donnees_sources
+        titre_html: "<span title=\"Un endpoint est une sous-partie d'une API, un point d'accès spécifique à l'intérieur de l'API.\" class=\"endpoint-term\">Endpoints</span> et systèmes d’information sources utiles pour ce cas d’usage :"
+        filtre: "Filtrer les endpoints et systèmes d’information sources"
+        placeholder: "Rechercher les endpoints et systèmes d’information sources utiles par mots-clés..."
+        colonne: "Endpoints et systèmes d’information sources utiles"
+        vide: "Aucun endpoint ni système d’information source ne correspond à votre recherche."
+        unite: "donnée"
+        unites: "données"
+      mention:
+        endpoint: "Cet endpoint est identifié comme utile pour ce cas d'usage."
+        source: "Ce système d’information source est identifié comme utile pour ce cas d’usage."
     solution:
       privee: "Solution privée"
       publique: "Solution publique"

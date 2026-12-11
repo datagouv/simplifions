@@ -916,6 +916,91 @@ RSpec.describe 'Demarches' do
     end
   end
 
+  describe 'carte d’une solution qui fournit des systèmes d’information sources' do
+    before do
+      demarche = Demarche.create!(nom: 'Actes d’état civil', slug: 'actes-detat-civil', visible: true)
+      dinum = Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')
+      comedec = Solution.create!(nom: 'COMEDEC', categorie: 'brique_logicielle', organisations: [dinum])
+      naissance = Solution.create!(nom: 'Actes de naissance', categorie: 'systeme_source')
+      deces = Solution.create!(nom: 'Actes de décès', categorie: 'systeme_source')
+      mixte = Solution.create!(nom: 'Bouquet mixte', categorie: 'brique_logicielle', organisations: [dinum])
+      api_rne = Solution.create!(nom: 'API RNE', categorie: 'api')
+      mentions = Solution.create!(nom: 'Mentions', categorie: 'systeme_source')
+      entreprise = Solution.create!(nom: 'Bouquet API Entreprise', categorie: 'brique_logicielle', organisations: [dinum])
+      bodacc = Solution.create!(nom: 'API BODACC', categorie: 'api')
+      { comedec => [naissance, deces], mixte => [api_rne, mentions], entreprise => [bodacc] }.each do |bouquet, donnees|
+        Recommandation.create!(demarche:, solution: bouquet, niveau: :niveau_2, visible: true)
+        donnees.each do |donnee|
+          Integration.create!(integratrice: bouquet, integree: donnee, type_integration: 'expose')
+          Recommandation.create!(demarche:, solution: donnee, niveau: :niveau_1, visible: true)
+        end
+      end
+      cityviz = Solution.create!(nom: 'Cityviz', slug: 'cityviz', categorie: 'logiciel_metier_cle_en_main', visible: true)
+      [naissance, deces].each do |source|
+        Integration.create!(integratrice: cityviz, integree: source, type_integration: 'consomme', statut: '✅ en production', demarches: [demarche])
+      end
+      logitud = Solution.create!(nom: 'Logitud', slug: 'logitud', categorie: 'logiciel_metier_cle_en_main', visible: true)
+      Integration.create!(integratrice: logitud, integree: naissance, type_integration: 'consomme', statut: '✅ en production', demarches: [demarche])
+      passerelle = Solution.create!(nom: 'Passerelle', categorie: 'brique_logicielle')
+      Integration.create!(integratrice: passerelle, integree: naissance, type_integration: 'consomme', statut: '✅ en production', demarches: [demarche])
+      Integration.create!(integratrice: logitud, integree: passerelle, type_integration: 'consomme', statut: '✅ en production')
+
+      get demarche_path('actes-detat-civil')
+    end
+
+    let(:page) { Capybara.string(response.body) }
+
+    def carte(recommandee) = page.find('.reco-card', text: /Via «\s+#{recommandee}\s+»/)
+
+    it 'parle de systèmes d’information sources, jamais d’endpoints' do
+      comedec = carte('COMEDEC')
+
+      expect(comedec).to have_text('Par cette solution directement')
+      expect(comedec).to have_text('Systèmes d’information sources utiles pour ce cas d’usage')
+      expect(comedec).to have_field('Filtrer les systèmes d’information sources')
+      expect(comedec).to have_css('th', text: 'Systèmes d’information sources utiles')
+      expect(comedec).to have_text('Aucun système d’information source ne correspond à votre recherche.', normalize_ws: true)
+      expect(comedec.text(:all)).to include('Ce système d’information source est identifié comme utile pour ce cas d’usage.')
+      expect(comedec.text(:all)).not_to match(/endpoint/i)
+      expect(comedec.find('[data-controller=endpoints]')['data-endpoints-unite-value']).to eq('système d’information source')
+    end
+
+    it 'compte des données sous les logiciels et dans leur fenêtre' do
+      tuile = carte('COMEDEC').find('.solution-integratrice-card', text: 'Cityviz')
+
+      expect(tuile.text.squish).to include('2/2 données « COMEDEC »')
+      expect(page.text(:all).squish).to include('données « COMEDEC » intégrées par cette solution')
+    end
+
+    it 'dit « données » dans la tuile, la fenêtre et le tableau d’un logiciel qui les reçoit en direct et par une brique' do
+      tuile = carte('COMEDEC').find('.solution-integratrice-card', text: 'Logitud')
+      fenetre = page.find("dialog##{tuile.find('button.solution-integratrice-card__oeil')['aria-controls']}")
+      ligne = fenetre.find('li', text: 'Actes de naissance').text(:all).squish
+      cellule = page.find('table tbody tr', text: 'Logitud').find_all('td', text: 'Passerelle').first.text(:all).squish
+
+      expect(tuile.text.squish).to include('données « COMEDEC » et via Passerelle')
+      expect(ligne).to include('intégrée données « COMEDEC » et via Passerelle')
+      expect(cellule).to eq('Intégrée données « COMEDEC » et via Passerelle')
+    end
+
+    it 'nomme endpoints et systèmes d’information sources sur une carte qui mélange les deux' do
+      mixte = carte('Bouquet mixte')
+
+      expect(mixte).to have_text('Par cette solution directement')
+      expect(mixte).to have_text('Endpoints et systèmes d’information sources utiles pour ce cas d’usage')
+      expect(mixte.text(:all)).to include('Cet endpoint est identifié comme utile', 'Ce système d’information source est identifié comme utile')
+    end
+
+    it 'garde les mots d’une carte d’API' do
+      entreprise = carte('Bouquet API Entreprise')
+
+      expect(entreprise).to have_text("Par l'API directement")
+      expect(entreprise).to have_text("Endpoints de l'API utiles pour ce cas d'usage", normalize_ws: true)
+      expect(entreprise).to have_field('Filtrer les endpoints')
+      expect(entreprise.find('[data-controller=endpoints]')['data-endpoints-unite-value']).to eq('endpoint')
+    end
+  end
+
   describe 'onglets du cas d’usage' do
     let(:demarche) { Demarche.create!(nom: 'Marchés publics', slug: 'marches-publics', visible: true) }
     let(:page) { Capybara.string(response.body) }

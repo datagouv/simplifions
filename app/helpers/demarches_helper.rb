@@ -1,6 +1,19 @@
 module DemarchesHelper
   def titre_demarche(demarche) = avec_icone(demarche.icone, demarche.nom)
 
+  def mot_des_donnees(recommandation, cle) = t("public.donnees_utiles.#{nature_des_donnees(recommandation)}.#{cle}")
+
+  def nature_des_donnees(recommandation)
+    return :jeu if recommandation.solution.categorie_base_de_donnees?
+
+    sources = recommandation.donnees_attendues.count(&:categorie_systeme_source?)
+    return :api if sources.zero?
+
+    sources == recommandation.donnees_attendues.size ? :sources : :mixte
+  end
+
+  def mention_de_l_utile(utile) = t("public.donnees_utiles.mention.#{utile.solution.categorie_systeme_source? ? 'source' : 'endpoint'}")
+
   def avec_icone(icone, texte)
     return texte if icone.blank?
 

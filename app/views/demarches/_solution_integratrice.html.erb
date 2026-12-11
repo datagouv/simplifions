@@ -14,16 +14,15 @@
     <% modale_id = "#{recommandation ? dom_id(recommandation) : 'cas_usage'}_donnees_integrees_#{solution.id}" %>
     <div class="integration-indicator solution-integratrice-card__couverture fr-p-1w">
       <% if couverture %>
-        <% jeu_de_donnees = cible.categorie_base_de_donnees? %>
         <%= render 'demarches/compteur', couverture: %>
         <% if via.any? && chemins.any?(&:direct?) %>
-          <span class="fr-text--xs"><%= designation(cible) %> « <%= cible.nom %> » et via <%= chemins_de_la_tuile(via, prefixe: "#{modale_id}-tuile", quantite: "d'autres") %></span>
+          <span class="fr-text--xs"><%= mot_des_donnees(recommandation, :designation) %> « <%= cible.nom %> » et via <%= chemins_de_la_tuile(via, prefixe: "#{modale_id}-tuile", quantite: "d'autres") %></span>
         <% elsif via.any? %>
           <span class="fr-text--xs">Via <%= chemins_de_la_tuile(via, prefixe: "#{modale_id}-tuile", quantite: 'plusieurs') %></span>
         <% elsif couverture == [1, 1] %>
-          <span class="fr-text--xs"><%= jeu_de_donnees ? 'Jeu de données intégré' : 'API intégrée' %></span>
+          <span class="fr-text--xs"><%= mot_des_donnees(recommandation, :une_integree) %></span>
         <% else %>
-          <span class="fr-text--xs"><%= jeu_de_donnees ? 'jeux de données' : 'API' %> « <%= cible.nom %> »</span>
+          <span class="fr-text--xs"><%= mot_des_donnees(recommandation, :nombre) %> « <%= cible.nom %> »</span>
         <% end %>
       <% end %>
       <button type="button" class="solution-integratrice-card__oeil fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-eye-line"
