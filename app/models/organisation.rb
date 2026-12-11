@@ -21,6 +21,6 @@ class Organisation < ApplicationRecord
     return Solution.none unless publique?
 
     autres_publiques = Organisation.where(public_ou_prive: 'Public').where.not(id:)
-    solutions.fiches.where.not(id: Solution.joins(:organisations).merge(autres_publiques))
+    solutions.avec_page.where.not(id: Solution.joins(:organisations).merge(autres_publiques))
   end
 end

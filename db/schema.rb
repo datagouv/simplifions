@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -301,6 +301,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
     t.string "url_demande_acces"
     t.boolean "visible", default: false, null: false
     t.string "titre_seo"
+    t.boolean "a_une_fiche", default: false, null: false
     t.index ["grist_id"], name: "index_solutions_on_grist_id", unique: true
     t.index ["slug"], name: "index_solutions_on_slug", unique: true
   end
