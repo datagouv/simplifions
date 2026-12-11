@@ -45,6 +45,33 @@ RSpec.describe 'Cas d’usage : une même donnée obtenue par un autre chemin' d
       expect(ligne('API Entreprise', 'Annuaire des entreprises', 'Attestation fiscale')).to eq('Attestation fiscale : intégrée')
     end
 
+    it 'résume sur la tuile les autres API par lesquelles passe l’Annuaire, la fenêtre les nommant toujours' do
+      sirene_partielle = Solution.create!(nom: 'API Sirene partielle (Insee)', categorie: 'api')
+      redistribue(sirene_partielle, Solution.find_by!(nom: 'API Sirene (Insee)'))
+      redistribue(Solution.find_by!(nom: 'API Entreprise · Sirene'), sirene_partielle)
+      Integration.create!(integratrice: Solution.find_by!(nom: 'Annuaire des entreprises'), integree: sirene_partielle,
+        type_integration: 'consomme', statut: '✅ en production', demarches: [demarche])
+
+      get demarche_path('marches-publics')
+
+      tuile = carte('API Entreprise', 'Annuaire des entreprises').text(:all).squish
+      expect(tuile).to include('API « API Entreprise » et via d\'autres API')
+      expect(tuile).not_to include('API Sirene')
+      expect(ligne('API Entreprise', 'Annuaire des entreprises', 'API Entreprise · Sirene')).to include('API Sirene (Insee)').and include('API Sirene partielle (Insee)')
+    end
+
+    it 'parle d’autres sources sur la tuile quand l’Annuaire passe aussi par une brique logicielle' do
+      brique = Solution.create!(nom: 'Pass marché', categorie: 'brique_logicielle')
+      Integration.create!(integratrice: brique, integree: Solution.find_by!(nom: 'API Entreprise · Sirene'),
+        type_integration: 'consomme', statut: '✅ en production', demarches: [demarche])
+      Integration.create!(integratrice: Solution.find_by!(nom: 'Annuaire des entreprises'), integree: brique,
+        type_integration: 'consomme', statut: '✅ en production')
+
+      get demarche_path('marches-publics')
+
+      expect(carte('API Entreprise', 'Annuaire des entreprises').text(:all).squish).to include('API « API Entreprise » et via d\'autres sources')
+    end
+
     it 'ne compte pas l’API Sirene de l’Insee quand son intégration n’est pas cochée pour la démarche' do
       Integration.consomme.find_by!(integree: Solution.find_by!(nom: 'API Sirene (Insee)')).update!(demarches: [])
 

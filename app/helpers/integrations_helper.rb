@@ -56,6 +56,19 @@ module IntegrationsHelper
     safe_join(morceaux, ', ')
   end
 
+  def chemins_de_la_tuile(via, prefixe:, quantite:)
+    return noms_des_chemins(via, prefixe:) if via.one? || via.all?(&:categorie_systeme_source?)
+
+    "#{quantite} #{nature_des_chemins(via)}"
+  end
+
+  def nature_des_chemins(via)
+    if via.all?(&:categorie_api?) then 'API'
+    elsif via.all?(&:categorie_base_de_donnees?) then 'jeux de données'
+    else 'sources'
+    end
+  end
+
   def nom_de_chemin(solution, prefixe:)
     return solution.nom unless solution.page_publique?
     return link_to(solution.nom, solution_path(solution.slug)) if solution.nom.length <= LONGUEUR_MAX_D_UN_NOM_DE_CHEMIN
