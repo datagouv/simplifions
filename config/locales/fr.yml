@@ -66,6 +66,7 @@ fr:
         uid_datagouv: "Identifiant data.gouv"
         types_solution: "Type de solution"
         france_connectee: "API FranceConnectée"
+        a_une_fiche: "A une page solution"
         visible: "Visible sur simplifions"
       organisation:
         public_ou_prive: "Public ou privé"
@@ -124,14 +125,15 @@ fr:
         mots_clefs: "Une valeur par ligne, utilisés pour la recherche et le référencement"
       solution:
         titre_seo: "Titre affiché par les moteurs de recherche et au partage d’un lien. Vide : « Solution - <nom> »."
-        slug: "Laissé vide, il est tiré du nom à l’enregistrement. Ne plus le changer une fois la page publiée. Reste vide pour une API ou un jeu de données. Minuscules sans accent, chiffres et tirets, ex. : cantine-scolaire"
+        slug: "Laissé vide, il est tiré du nom à l’enregistrement. Ne plus le changer une fois la page publiée. Reste vide pour une API sans fiche ou un jeu de données. Minuscules sans accent, chiffres et tirets, ex. : cantine-scolaire"
         image: "Formats acceptés : png, jpg, webp"
         types_solution: "Affichés sous le nom de la solution"
-        categorie: "Une API ou un jeu de données n’a pas de fiche sur le site : slug, site internet, URL de demande d’accès, image, légende, description courte, « permet » et « ne permet pas » restent vides."
+        categorie: "Une API sans « A une page solution » ou un jeu de données n’a pas de page sur le site : slug, site internet, URL de demande d’accès, image, légende, description courte, « permet » et « ne permet pas » restent vides."
         permet: "Markdown accepté"
         ne_permet_pas: "Markdown accepté"
         uid_datagouv: "Pour une API ou un jeu de données : identifiant de sa fiche data.gouv.fr, d’où sont repris son titre, son organisation et son accès."
         france_connectee: "L’API est accessible avec FranceConnect : elle figure dans l’article sur les API FranceConnectées."
+        a_une_fiche: "L’API a sa page sur le site, dans le catalogue avec les briques techniques."
       recommandation:
         niveau: "Donnée utile : API ou jeu de données listé sous « Données disponibles » dans les cartes des solutions recommandées. Solution recommandée : carte sur la page du cas d’usage."
         ordre: "Plus le nombre est petit, plus l’élément apparaît haut sur la page du cas d’usage."
@@ -186,6 +188,7 @@ fr:
       record_invalid: "La validation a échoué : %{errors}"
       type_image: "doit être une image png, jpg ou webp"
       page_publique: "ne peut pas devenir API ou jeu de données tant que la solution est publiée : masquez-la d’abord"
+      fiche_publiee: "ne peut pas être décochée tant que l’API est publiée : cliquez sur « Masquer » pour retirer sa page"
       deja_utilise: "est déjà celui de « %{fiche} »"
       format_slug: "ne doit contenir que des minuscules sans accent, des chiffres et des tirets"
       solution_integree_elle_meme: "Une solution ne peut pas s’intégrer elle-même"
