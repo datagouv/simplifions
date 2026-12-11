@@ -168,6 +168,9 @@ fr:
             integree_id:
               format: "%{message}"
               taken: "Déjà dans la liste : une solution n’intègre ou ne fournit qu’une fois la même solution, API ou jeu de données"
+              taken_consomme: "Déjà dans la liste des API et données intégrées : une solution n’intègre ou ne fournit qu’une fois la même solution, API ou jeu de données"
+              taken_expose: "Déjà dans la liste des API et données fournies : une solution n’intègre ou ne fournit qu’une fois la même solution, API ou jeu de données"
+              taken_redistribue: "Déjà dans la liste des sources redistribuées : une solution n’intègre ou ne fournit qu’une fois la même solution, API ou jeu de données"
         solution:
           present: "doit rester vide : une API ou un jeu de données n’a pas de fiche sur le site"
   attributes:

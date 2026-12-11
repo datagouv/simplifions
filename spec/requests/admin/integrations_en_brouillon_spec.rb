@@ -273,6 +273,27 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
       expect(integration.reload.brouillon).to be_nil
     end
 
+    it 'refuse d’ajouter de nouveau l’intégration dont le retrait attend : on la remet' do
+      retirer
+      post '/admin/integrations', params: { ligne: 1, liste: 'integrees', integration: { integratrice_id: acheteza.id, integree_id: api_qf.id, type_integration: 'consomme' } }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include('Déjà dans la liste')
+
+      changer('integrees', retiree: '0')
+      publier(acheteza)
+      expect(Integration.where(integratrice: acheteza, integree: api_qf, type_integration: 'consomme').count).to eq(1)
+    end
+
+    it 'refuse d’ajouter l’API qu’une ligne garde en ligne tant que son changement d’API attend' do
+      api_impot = Solution.create!(nom: 'API Impôt', categorie: 'api', visible: true)
+      changer('integrees', integree_id: api_impot.id, demarche_ids: [''])
+      expect(integration.reload.brouillon).to include('integree_id' => api_impot.id.to_s)
+
+      post '/admin/integrations', params: { ligne: 1, liste: 'integrees', integration: { integratrice_id: acheteza.id, integree_id: api_qf.id, type_integration: 'consomme' } }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include('Déjà dans la liste')
+    end
+
     it 'n’enregistre aucune démarche sur la page de l’intégration quand le changement est refusé' do
       autre_demarche = Demarche.create!(nom: 'Bourses').tap { Recommandation.create!(demarche: it, solution: api_qf, niveau: :niveau_1) }
       autre_api = Solution.create!(nom: 'API Impôt', categorie: 'api')

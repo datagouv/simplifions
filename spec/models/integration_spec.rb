@@ -58,15 +58,35 @@ RSpec.describe Integration do
       expect(doublon.errors.full_messages).to eq(['Déjà dans la liste : une solution n’intègre ou ne fournit qu’une fois la même solution, API ou jeu de données'])
     end
 
-    it 'laisse la solution fournir une API qu’elle intègre déjà' do
-      expect(described_class.new(integratrice: bouquet, integree: api, type_integration: 'expose')).to be_valid
+    it 'refuse que la solution fournisse une API qu’elle intègre déjà, en nommant l’onglet où elle se trouve' do
+      fournie = described_class.new(integratrice: bouquet, integree: api, type_integration: 'expose').tap(&:validate)
+
+      expect(fournie.errors.full_messages).to eq(['Déjà dans la liste des API et données intégrées : une solution n’intègre ou ne fournit qu’une fois la même solution, API ou jeu de données'])
     end
 
-    it 'laisse modifier un doublon déjà en base, pour que l’import Grist ne le mette pas en quarantaine' do
-      doublon = described_class.new(integratrice: bouquet, integree: api, type_integration: 'consomme')
-      doublon.save!(validate: false)
+    it 'refuse que la solution intègre une API qu’elle fournit déjà, en nommant l’onglet où elle se trouve' do
+      autre_api = Solution.create!(nom: 'API Impôt', categorie: 'api')
+      described_class.create!(integratrice: bouquet, integree: autre_api, type_integration: 'expose')
+      integree = described_class.new(integratrice: bouquet, integree: autre_api, type_integration: 'consomme').tap(&:validate)
 
-      expect(doublon.update(statut: described_class::STATUT_EN_PRODUCTION)).to be(true)
+      expect(integree.errors.full_messages).to eq(['Déjà dans la liste des API et données fournies : une solution n’intègre ou ne fournit qu’une fois la même solution, API ou jeu de données'])
+    end
+
+    it 'garde en base une seule ligne quand deux ajouts simultanés passent tous deux la validation' do
+      doublon = described_class.new(integratrice: bouquet, integree: api, type_integration: 'consomme')
+      described_class.connection.execute('SET CONSTRAINTS integrations_une_seule_fois IMMEDIATE')
+
+      expect { doublon.save!(validate: false) }.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+
+    it 'dit « Déjà dans la liste » au second de deux ajouts simultanés, refusé par la base' do
+      second = described_class.new(integratrice: bouquet, integree: api, type_integration: 'consomme')
+      allow(second).to receive(:une_seule_fois_sur_la_fiche)
+      described_class.connection.execute('SET CONSTRAINTS integrations_une_seule_fois IMMEDIATE')
+
+      expect(second.ajouter(fiche: nil)).to be(false)
+      expect(second).to be_new_record
+      expect(second.errors.full_messages).to eq(['Déjà dans la liste : une solution n’intègre ou ne fournit qu’une fois la même solution, API ou jeu de données'])
     end
   end
 

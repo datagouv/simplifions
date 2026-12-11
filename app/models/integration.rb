@@ -32,7 +32,7 @@ class Integration < ApplicationRecord
     where(":id IN (integrations.brouillon->>'porteuse_id', integrations.brouillon->>'integratrice_id', integrations.brouillon->>'integree_id')", id: solution.id.to_s)
   }
   scope :fournisseuses_des_api_integrees_par, lambda { |solution|
-    expose.parues.where(integree_id: solution.integrations_comme_integratrice.consomme.parues.select(:integree_id)).where.not(integratrice: solution)
+    expose.parues.where(integree_id: solution.integrations_comme_integratrice.consomme.parues.select(:integree_id))
   }
   scope :sur_la_fiche_de, ->(solution) { parues.or(portees_par(solution)) }
   def self.sources_redistribuees_par(solution_ids, sauf: nil)
@@ -135,6 +135,9 @@ class Integration < ApplicationRecord
   def ajouter(fiche:)
     self.brouillon = ajout_dans(porteuse_du_changement(fiche))
     save
+  rescue ActiveRecord::RecordNotUnique
+    errors.add(:integree_id, :taken)
+    false
   end
 
   def enregistrer(attributs, fiche:)
@@ -187,10 +190,11 @@ class Integration < ApplicationRecord
   private
 
   def une_seule_fois_sur_la_fiche
-    valeurs = PAIRE.map { public_send(it).to_s }
-    autres = Integration.where.not(id:).where("integrations.integratrice_id = :id OR integrations.brouillon->>'integratrice_id' = :id", id: integratrice_id.to_s)
-    errors.add(:integree_id, :taken) if autres.reject(&:retrait_en_attente?).any? { it.valeurs_sur_la_fiche == valeurs }
+    deja = type_deja_sur_la_fiche
+    errors.add(:integree_id, deja == type_integration ? :taken : :"taken_#{deja}") if deja
   end
+
+  def type_deja_sur_la_fiche = Integration.where.not(id:).where("integrations.integratrice_id = :id OR integrations.brouillon->>'integratrice_id' = :id", id: integratrice_id.to_s).flat_map { [it.valeurs_sur_la_fiche, it.paire_en_base] }.find { it.first(2) == [integratrice_id.to_s, integree_id.to_s] }&.last
 
   def publier_avec_la_porteuse(suite = nil)
     appliquer_brouillon
