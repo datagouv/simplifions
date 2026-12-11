@@ -1186,6 +1186,21 @@ RSpec.describe 'Demarches' do
   end
 
   describe 'accès direct à la donnée recommandée' do
+    it 'renvoie vers la page d’une API qui a la sienne, et compte les logiciels qui l’utilisent' do
+      demarche = Demarche.create!(nom: 'Facturation', slug: 'facturation', visible: true)
+      sfip = Solution.create!(nom: 'API SFIP', categorie: 'api', a_une_fiche: true, slug: 'api-sfip', visible: true,
+        organisations: [Organisation.create!(nom: 'DGFiP', public_ou_prive: 'Public')])
+      Recommandation.create!(demarche:, solution: sfip, niveau: :niveau_2, visible: true)
+      logiciel = Solution.create!(nom: 'Astre GF', slug: 'astre-gf', categorie: 'logiciel_metier_cle_en_main', visible: true)
+      Integration.create!(integratrice: logiciel, integree: sfip, type_integration: 'consomme', statut: '✅ en production', demarches: [demarche])
+
+      get demarche_path('facturation')
+
+      expect(Capybara.string(response.body)).to have_link("Plus d'informations sur API SFIP", href: '/solutions/api-sfip')
+      carte = Capybara.string(response.body).find('#donnees-disponibles .solution-integratrice-card', text: 'Astre GF')
+      expect(carte).to have_css('.indicator--green.fr-icon-check-line')
+    end
+
     it 'ne renvoie pas vers une fiche retirée du site' do
       demarche = Demarche.create!(nom: 'Démarches proactives', slug: 'demarches-proactives', visible: true)
       retiree = Solution.create!(nom: 'Bouquet retiré', categorie: 'brique_logicielle', slug: 'bouquet-retire', visible: false,

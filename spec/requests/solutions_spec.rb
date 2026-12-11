@@ -445,6 +445,40 @@ RSpec.describe 'Solutions' do
     end
   end
 
+  describe 'GET /solutions/:slug, API avec fiche' do
+    before do
+      sfip = Solution.create!(nom: 'API SFIP', categorie: 'api', a_une_fiche: true, slug: 'api-sfip', visible: true,
+        description_courte: 'Fiabiliser les tiers.', uid_datagouv: 'sfip-uid', datagouv_titre: 'API Service Finances Publiques',
+        organisations: [Organisation.create!(nom: 'DGFiP', public_ou_prive: 'Public')])
+      facturation = Demarche.create!(nom: 'Facturation des particuliers', visible: true, slug: 'facturation')
+      Recommandation.create!(demarche: facturation, solution: sfip, niveau: :niveau_2, visible: true)
+      astre = Solution.create!(nom: 'Astre GF', categorie: 'logiciel_metier_cle_en_main', slug: 'astre-gf', visible: true)
+      Integration.create!(integratrice: astre, integree: sfip, type_integration: 'consomme',
+        statut: '✅ en production', demarches: [facturation])
+    end
+
+    it 'a sa page, avec sa carte data.gouv dans les données fournies et ses solutions intégratrices comptées pour la démarche' do
+      get solution_path('api-sfip')
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('Données et API fournies')
+      expect(response.body).to include('https://www.data.gouv.fr/fr/dataservices/sfip-uid')
+      expect(response.body).to include('href="/solutions/astre-gf"')
+      expect(response.body).to include('href="/demarches/facturation"')
+      expect(response.parsed_body.at_css('.integration-indicator').text.squish).to start_with('1/1 API ou jeux de données intégrés')
+    end
+
+    it 'figure dans le catalogue, avec les briques techniques, et dans les deux plans du site' do
+      get solutions_path('categorie-de-solution' => 'brique-technique')
+      expect(response.body).to include('href="/solutions/api-sfip"')
+
+      get '/sitemap.xml'
+      expect(response.body).to include('<loc>http://www.example.com/solutions/api-sfip</loc>')
+      get sitemap_path
+      expect(response.body).to include('href="/solutions/api-sfip"')
+    end
+  end
+
   describe 'cartes des cas d’usages simplifiables' do
     let(:bouquet) do
       Solution.create!(nom: 'Bouquet API Entreprise', slug: 'bouquet-api-entreprise', categorie: 'brique_logicielle', visible: true,

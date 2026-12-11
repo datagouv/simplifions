@@ -22,12 +22,12 @@ class PagesController < ApplicationController
 
     @fiche = fiche_d_origine
     @demarches = Demarche.visibles.order(:nom) if @besoin == 'modifier-cas-usage'
-    @solutions = Solution.visibles.fiches.includes(:organisations).order(:nom) if @besoin == 'modifier-solution'
+    @solutions = Solution.visibles.avec_page.includes(:organisations).order(:nom) if @besoin == 'modifier-solution'
   end
 
   def sitemap
     @demarches = Demarche.visibles.order(:nom)
-    @solutions = Solution.visibles.fiches.order(:nom)
+    @solutions = Solution.visibles.avec_page.order(:nom)
     @articles = Article.all.sort_by(&:h1)
   end
 
@@ -36,14 +36,14 @@ class PagesController < ApplicationController
   def fiche_d_origine
     case @besoin
     when 'modifier-cas-usage' then fiche_publiee(Demarche.visibles, params[:demarche])
-    when 'modifier-solution' then fiche_publiee(Solution.visibles.fiches, params[:solution])
+    when 'modifier-solution' then fiche_publiee(Solution.visibles.avec_page, params[:solution])
     when 'donner-son-avis' then page_de_l_avis
     end
   end
 
   def page_de_l_avis
     fiche_publiee(Demarche.visibles, params[:demarche]) ||
-      fiche_publiee(Solution.visibles.fiches, params[:solution]) ||
+      fiche_publiee(Solution.visibles.avec_page, params[:solution]) ||
       article_publie(params[:article])
   end
 

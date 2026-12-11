@@ -2064,6 +2064,59 @@ RSpec.describe 'Administration' do
       expect(champs_masques(brique)).to be_empty
     end
 
+    it 'montre les champs de fiche d’une API une fois « A une page solution » cochée et enregistrée' do
+      api = Solution.create!(nom: 'API SFIP', categorie: 'api')
+      get "/admin/solutions/#{api.id}/edit"
+      expect(response.parsed_body.at_css('label[for=solution_a_une_fiche]').text).to include('A une page solution')
+
+      patch "/admin/solutions/#{api.id}", params: { solution: { a_une_fiche: '1' } }
+
+      expect(api.reload).to have_attributes(a_une_fiche: true, slug: 'api-sfip')
+      expect(champs_masques(api)).to be_empty
+    end
+
+    it 'ne propose « A une page solution » qu’aux API' do
+      get "/admin/solutions/#{Solution.create!(nom: 'Bouquet', categorie: 'brique_logicielle').id}/edit"
+      expect(response.parsed_body.at_css('[name="solution[a_une_fiche]"]')).to be_nil
+    end
+
+    it 'refuse de retirer sa fiche à une API publiée, pour ne pas casser sa page' do
+      api = Solution.create!(nom: 'API SFIP', categorie: 'api', a_une_fiche: true, slug: 'api-sfip', visible: true)
+
+      patch "/admin/solutions/#{api.id}", params: { solution: { a_une_fiche: '0' } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include('cliquez sur « Masquer »')
+      expect(api.reload).to have_attributes(a_une_fiche: true, brouillon: nil)
+    end
+
+    it 'retire sa page à une API publiée au clic sur « Masquer », case décochée, sans autre enregistrement' do
+      api = Solution.create!(nom: 'API SFIP', categorie: 'api', a_une_fiche: true, slug: 'api-sfip', visible: true, description_courte: 'Fiabiliser les tiers.')
+
+      patch "/admin/solutions/#{api.id}", params: { solution: { a_une_fiche: '0', visible: '0' } }
+
+      expect(api.reload).to have_attributes(visible: false, a_une_fiche: false, slug: nil, description_courte: nil, brouillon: nil)
+    end
+
+    it 'laisse publiée une API dont le masquage, case décochée, est refusé, avec le message d’une API publiée' do
+      Solution.create!(nom: 'API Impôts', categorie: 'api', uid_datagouv: 'sfip-uid')
+      api = Solution.create!(nom: 'API SFIP', categorie: 'api', a_une_fiche: true, slug: 'api-sfip', visible: true)
+
+      patch "/admin/solutions/#{api.id}", params: { solution: { uid_datagouv: 'sfip-uid', a_une_fiche: '0', visible: '0' } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include('Cliquez sur « Masquer » pour retirer la page solution')
+      expect(api.reload).to have_attributes(visible: true, a_une_fiche: true)
+    end
+
+    it 'efface les champs de fiche d’une API masquée dont on retire la fiche' do
+      api = Solution.create!(nom: 'API SFIP', categorie: 'api', a_une_fiche: true, slug: 'api-sfip', description_courte: 'Fiabiliser les tiers.')
+
+      patch "/admin/solutions/#{api.id}", params: { solution: { a_une_fiche: '0' } }
+
+      expect(api.reload).to have_attributes(a_une_fiche: false, slug: nil, description_courte: nil)
+    end
+
     it 'laisse visible un champ de fiche déjà rempli, pour qu’on puisse le vider' do
       api = Solution.new(nom: 'API QF', categorie: 'api', description_courte: 'Ancienne description')
       api.save!(validate: false)
@@ -2108,10 +2161,10 @@ RSpec.describe 'Administration' do
 
       get "/admin/solutions/#{brique.id}/edit"
       choix = response.parsed_body.at_css('dialog input[name=nouvelle_categorie][value=api]').parent
-      expect(choix.text.squish).to start_with('API publique Efface : Slug')
+      expect(choix.text.squish).to eq('API publique Rien n’est effacé.')
 
       patch "/admin/solutions/#{brique.id}", params: { changer_de_categorie: '1', nouvelle_categorie: 'api', solution: { categorie: 'brique_logicielle', nom: 'Bouquet' } }
-      expect(brique.reload.attributes.slice('categorie', 'description_courte')).to eq('categorie' => 'api', 'description_courte' => nil)
+      expect(brique.reload.attributes.slice('categorie', 'description_courte')).to eq('categorie' => 'api', 'description_courte' => 'Texte')
       follow_redirect!
       expect(response.body).to include('« Bouquet (API publique) » enregistré.')
       expect(response.parsed_body.at_css('#formulaire-fiche').text.squish).to include('Catégorie de solution : API publique')
@@ -2124,32 +2177,63 @@ RSpec.describe 'Administration' do
     end
 
     it 'change la catégorie d’une nouvelle fiche et l’enregistre, en gardant les champs communs' do
-      post '/admin/solutions', params: { changer_de_categorie: '1', nouvelle_categorie: 'api',
+      post '/admin/solutions', params: { changer_de_categorie: '1', nouvelle_categorie: 'base_de_donnees',
                                          solution: { categorie: 'brique_logicielle', nom: 'Bouquet', description_courte: 'Texte' } }
 
-      expect(Solution.last.attributes.slice('categorie', 'nom', 'description_courte')).to eq('categorie' => 'api', 'nom' => 'Bouquet', 'description_courte' => nil)
+      expect(Solution.last.attributes.slice('categorie', 'nom', 'description_courte')).to eq('categorie' => 'base_de_donnees', 'nom' => 'Bouquet', 'description_courte' => nil)
     end
 
-    it 'change la catégorie d’une fiche enregistrée, en effaçant ce que l’API n’a pas et en gardant le reste' do
+    it 'change la catégorie d’une fiche enregistrée, en effaçant ce que le jeu de données n’a pas et en gardant le reste' do
       brique = Solution.create!(nom: 'Bouquet', categorie: 'brique_logicielle', description_courte: 'Ancienne description', titre_seo: 'Bouquet en ligne')
-      patch "/admin/solutions/#{brique.id}", params: { changer_de_categorie: '1', nouvelle_categorie: 'api', solution: { categorie: 'brique_logicielle', nom: 'Bouquet API' } }
+      patch "/admin/solutions/#{brique.id}", params: { changer_de_categorie: '1', nouvelle_categorie: 'base_de_donnees', solution: { categorie: 'brique_logicielle', nom: 'Bouquet RNA' } }
 
       expect(response).to redirect_to("/admin/solutions/#{brique.id}/edit")
       expect(brique.reload.attributes.slice('categorie', 'nom', 'description_courte', 'slug', 'titre_seo'))
-        .to eq('categorie' => 'api', 'nom' => 'Bouquet API', 'description_courte' => nil, 'slug' => nil, 'titre_seo' => 'Bouquet en ligne')
+        .to eq('categorie' => 'base_de_donnees', 'nom' => 'Bouquet RNA', 'description_courte' => nil, 'slug' => nil, 'titre_seo' => 'Bouquet en ligne')
+    end
+
+    it 'fait d’une brique publiée une API qui garde sa page, sa recommandation et les logiciels qui l’utilisent' do
+      brique = Solution.create!(nom: 'SFIP', categorie: 'brique_logicielle', slug: 'sfip', visible: true, description_courte: 'Fiabiliser les tiers.',
+        organisations: [Organisation.create!(nom: 'DGFiP', public_ou_prive: 'Public')])
+      facturation = Demarche.create!(nom: 'Facturation', slug: 'facturation', visible: true)
+      Recommandation.create!(demarche: facturation, solution: brique, niveau: :niveau_2, visible: true)
+      utilisation = Integration.create!(integratrice: Solution.create!(nom: 'Astre GF', categorie: 'logiciel_metier_cle_en_main'), integree: brique,
+        type_integration: 'consomme', statut: '✅ en production', demarches: [facturation])
+
+      get "/admin/solutions/#{brique.id}/edit"
+      expect(response.parsed_body.at_css('dialog input[value=api]').parent.at_css('.fr-hint-text').text).to eq('Rien n’est effacé.')
+      patch "/admin/solutions/#{brique.id}", params: { changer_de_categorie: '1', nouvelle_categorie: 'api', solution: { categorie: 'brique_logicielle', nom: 'SFIP' } }
+      patch "/admin/solutions/#{brique.id}", params: { solution: { categorie: 'api', nom: 'SFIP', visible: '1' } }
+
+      expect(brique.reload).to have_attributes(categorie: 'api', a_une_fiche: true, slug: 'sfip', description_courte: 'Fiabiliser les tiers.', visible: true, brouillon: nil)
+      expect(brique.recommandations.map(&:demarche)).to eq([facturation])
+      expect(utilisation.reload.demarches).to eq([facturation])
+    end
+
+    it 'refuse de faire une API d’une brique qui fournit ou intègre encore des API' do
+      brique = Solution.create!(nom: 'SFIP', categorie: 'brique_logicielle')
+      Integration.create!(integratrice: brique, integree: Solution.create!(nom: 'API SFIP', categorie: 'api'), type_integration: 'expose')
+
+      get "/admin/solutions/#{brique.id}/edit"
+      choix = response.parsed_body.at_css('dialog input[value=api]')
+      expect([choix.key?('disabled'), choix.parent.at_css('.fr-hint-text').text]).to eq([true, 'Retirez d’abord ses API fournies et intégrées.'])
+      patch "/admin/solutions/#{brique.id}", params: { solution: { categorie: 'api', nom: 'SFIP' } }
+
+      expect(response.parsed_body.text).to include('retirez d’abord ses lignes « La fournit » et « L’utilise »')
+      expect(brique.reload.categorie).to eq('brique_logicielle')
     end
 
     it 'efface encore ce que la nouvelle catégorie n’a pas au clic sur « Enregistrer » qui suit un refus' do
       brique = Solution.create!(nom: 'Bouquet', categorie: 'brique_logicielle', description_courte: 'Ancienne description')
-      patch "/admin/solutions/#{brique.id}", params: { changer_de_categorie: '1', nouvelle_categorie: 'api', solution: { categorie: 'brique_logicielle', nom: '' } }
+      patch "/admin/solutions/#{brique.id}", params: { changer_de_categorie: '1', nouvelle_categorie: 'base_de_donnees', solution: { categorie: 'brique_logicielle', nom: '' } }
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body.at_css('input[type=hidden][name="solution[categorie]"]')['value']).to eq('api')
+      expect(response.parsed_body.at_css('input[type=hidden][name="solution[categorie]"]')['value']).to eq('base_de_donnees')
 
-      patch "/admin/solutions/#{brique.id}", params: { solution: { categorie: 'api', nom: 'Bouquet' } }
-      expect(brique.reload.attributes.slice('categorie', 'description_courte')).to eq('categorie' => 'api', 'description_courte' => nil)
+      patch "/admin/solutions/#{brique.id}", params: { solution: { categorie: 'base_de_donnees', nom: 'Bouquet' } }
+      expect(brique.reload.attributes.slice('categorie', 'description_courte')).to eq('categorie' => 'base_de_donnees', 'description_courte' => nil)
     end
 
-    it 'dit dans la fenêtre ce que chaque catégorie efface, et refuse API et jeu de données à une solution publiée' do
+    it 'dit dans la fenêtre ce que chaque catégorie efface, et refuse le jeu de données à une solution publiée' do
       publiee = Solution.create!(nom: 'Acheteza', categorie: 'logiciel_metier_cle_en_main', visible: true)
       get "/admin/solutions/#{publiee.id}/edit"
       choix = response.parsed_body.css('dialog input[type=radio][name=nouvelle_categorie]').to_h do |radio|
@@ -2157,35 +2241,35 @@ RSpec.describe 'Administration' do
       end
 
       expect(choix['brique_logicielle']).to eq([false, 'Rien n’est effacé.'])
-      expect(choix['api']).to eq([true, 'Masquez d’abord la solution pour la transformer en API ou en jeu de données.'])
-      expect(choix['base_de_donnees'].first).to be(true)
+      expect(choix['api']).to eq([false, 'Rien n’est effacé.'])
+      expect(choix['base_de_donnees']).to eq([true, 'Masquez d’abord la solution pour la transformer en jeu de données.'])
 
       get "/admin/solutions/#{Solution.create!(nom: 'Bouquet', categorie: 'brique_logicielle').id}/edit"
-      aide = response.parsed_body.at_css('dialog input[value=api]').parent.at_css('.fr-hint-text').text
+      aide = response.parsed_body.at_css('dialog input[value=base_de_donnees]').parent.at_css('.fr-hint-text').text
       expect(aide).to start_with('Efface : Slug, Site internet')
     end
 
-    it 'refuse de faire d’une solution publiée une API, même sans passer par la fenêtre' do
+    it 'refuse de faire d’une solution publiée un jeu de données, même sans passer par la fenêtre' do
       publiee = Solution.create!(nom: 'Acheteza', categorie: 'logiciel_metier_cle_en_main', visible: true)
-      patch "/admin/solutions/#{publiee.id}", params: { solution: { categorie: 'api', slug: '' } }
+      patch "/admin/solutions/#{publiee.id}", params: { solution: { categorie: 'base_de_donnees', slug: '' } }
       expect(response.parsed_body.text).to include('masquez-la d’abord')
       expect(publiee.reload.brouillon.to_h).not_to include('categorie')
     end
 
-    it 'efface ce que la fenêtre annonce quand le brouillon d’une API publiée la ramène à API' do
-      api = Solution.create!(nom: 'API Melodi', categorie: 'api', visible: true)
-      patch "/admin/solutions/#{api.id}", params: { changer_de_categorie: '1', nouvelle_categorie: 'logiciel_metier_cle_en_main', solution: { categorie: 'api', nom: 'API Melodi' } }
-      patch "/admin/solutions/#{api.id}", params: { solution: { categorie: 'logiciel_metier_cle_en_main', nom: 'API Melodi', description_courte: 'Texte du brouillon' } }
+    it 'efface ce que la fenêtre annonce quand le brouillon d’un jeu de données publié le ramène à jeu de données' do
+      jeu = Solution.create!(nom: 'Jeu Melodi', categorie: 'base_de_donnees', visible: true)
+      patch "/admin/solutions/#{jeu.id}", params: { changer_de_categorie: '1', nouvelle_categorie: 'logiciel_metier_cle_en_main', solution: { categorie: 'base_de_donnees', nom: 'Jeu Melodi' } }
+      patch "/admin/solutions/#{jeu.id}", params: { solution: { categorie: 'logiciel_metier_cle_en_main', nom: 'Jeu Melodi', description_courte: 'Texte du brouillon' } }
 
-      get "/admin/solutions/#{api.id}/edit"
-      expect(response.parsed_body.at_css('dialog input[value=api]').parent.at_css('.fr-hint-text').text).to include('Description courte')
+      get "/admin/solutions/#{jeu.id}/edit"
+      expect(response.parsed_body.at_css('dialog input[value=base_de_donnees]').parent.at_css('.fr-hint-text').text).to include('Description courte')
 
-      patch "/admin/solutions/#{api.id}", params: { changer_de_categorie: '1', nouvelle_categorie: 'api',
-                                                    solution: { categorie: 'logiciel_metier_cle_en_main', nom: 'API Melodi', description_courte: 'Texte du brouillon' } }
-      patch "/admin/solutions/#{api.id}", params: { solution: { categorie: 'api', nom: 'API Melodi', visible: '1' } }
+      patch "/admin/solutions/#{jeu.id}", params: { changer_de_categorie: '1', nouvelle_categorie: 'base_de_donnees',
+                                                    solution: { categorie: 'logiciel_metier_cle_en_main', nom: 'Jeu Melodi', description_courte: 'Texte du brouillon' } }
+      patch "/admin/solutions/#{jeu.id}", params: { solution: { categorie: 'base_de_donnees', nom: 'Jeu Melodi', visible: '1' } }
 
-      expect(response).to redirect_to("/admin/solutions/#{api.id}/edit")
-      expect(api.reload.attributes.slice('categorie', 'description_courte', 'brouillon')).to eq('categorie' => 'api', 'description_courte' => nil, 'brouillon' => nil)
+      expect(response).to redirect_to("/admin/solutions/#{jeu.id}/edit")
+      expect(jeu.reload.attributes.slice('categorie', 'description_courte', 'brouillon')).to eq('categorie' => 'base_de_donnees', 'description_courte' => nil, 'brouillon' => nil)
     end
 
     it 'propose de choisir la catégorie d’une solution qui n’en a pas' do

@@ -4,6 +4,7 @@ class Solution < ApplicationRecord
   include Brouillonnable
   include MotsHistorises
   include IntegrationsBrouillonnables
+  include PageDeSolution
 
   has_paper_trail ignore: %i[modifie_le brouillon]
 
@@ -11,10 +12,6 @@ class Solution < ApplicationRecord
   normalizes :grist_id, :slug, with: ->(valeur) { valeur.presence }
   validates :grist_id, :slug, uniqueness: true, allow_nil: true
   validates :slug, format: { with: FORMAT_SLUG, message: :format_slug }, allow_nil: true
-  validates :slug, presence: true, if: -> { visible? && fiche? }
-  before_validation :tirer_le_slug_du_nom, if: -> { slug.blank? && nom.present? && fiche? && !visible_in_database }
-  before_validation -> { self.slug = nil }, unless: -> { fiche? || slug_changed? || visible_in_database }
-  after_validation :oublier_le_slug_tire_si_refus
 
   normalizes :site_internet, :url_demande_acces, with: lambda { |url|
     url = url.strip
@@ -23,9 +20,6 @@ class Solution < ApplicationRecord
   }
   normalizes :uid_datagouv, with: ->(uid) { uid.strip }
   validate :uid_datagouv_libre, on: :admin, if: -> { uid_datagouv.present? && uid_datagouv_changed? }
-  CHAMPS_DE_FICHE = %i[slug site_internet url_demande_acces image legende_image description_courte permet ne_permet_pas].freeze
-  validates(*CHAMPS_DE_FICHE, absence: true, unless: :fiche?)
-  validate -> { errors.add(:categorie, :page_publique) unless categorie_possible?(categorie) }, on: :admin, if: :categorie_changed?
 
   has_one_attached :image
   TYPES_IMAGE = %w[image/png image/jpeg image/webp].freeze
@@ -55,6 +49,7 @@ class Solution < ApplicationRecord
 
   CATEGORIES_DE_DONNEES = %w[api base_de_donnees].freeze
   HORS_FICHES = [*CATEGORIES_DE_DONNEES, 'systeme_source'].freeze
+  CATEGORIES_SANS_PAGE = (HORS_FICHES - %w[api]).freeze
   enum :categorie,
     %w[brique_logicielle api base_de_donnees site_de_consultation logiciel_metier_cle_en_main systeme_source].index_with(&:itself),
     prefix: true
@@ -77,11 +72,11 @@ class Solution < ApplicationRecord
   TRIS = { '-created' => { cree_le: :desc }, '-last_modified' => { modifie_le: :desc } }.freeze
 
   scope :pour_vocabulaire, ->(slugs) { where(id: Solution.joins(:vocabulaires).where(vocabulaires: { slug: slugs.to_s.split(',') })) if slugs.present? }
-  scope :pour_categorie, ->(slugs) { where(categorie: Vocabulaire.categorie_solution.where(slug: slugs.to_s.split(',')).select(:nature)) if slugs.present? }
+  scope :pour_categorie, ->(slugs) { where(categorie: Vocabulaire.categorie_solution.where(slug: slugs.to_s.split(',')).pluck(:nature).then { it.include?('brique_logicielle') ? [*it, 'api'] : it }) if slugs.present? }
   scope :pour_acteur, ->(slugs) { where(id: Solution.joins(:types_acteurs).where('types_acteurs.slugs && ARRAY[?]::varchar[]', slugs.to_s.split(','))) if slugs.present? }
 
   def self.catalogue(params)
-    visibles.fiches.pour_vocabulaire(params['target-users']).pour_vocabulaire(params['types-de-simplification'])
+    visibles.avec_page.pour_vocabulaire(params['target-users']).pour_vocabulaire(params['types-de-simplification'])
       .pour_categorie(params['categorie-de-solution']).pour_acteur(params['fournisseurs-de-service'])
       .recherche(params['q']).order(TRIS.fetch(params['sort'], {})).order(:id)
   end
@@ -93,48 +88,19 @@ class Solution < ApplicationRecord
   def integre?(solution) = integrations_comme_integratrice.consomme.exists?(integree: solution)
   def page_publique? = visible? && slug.present?
 
-  def champ_masque?(champ)
-    hors_de_sa_categorie = champ == :uid_datagouv ? fiche? : !fiche?
-    hors_de_sa_categorie && public_send(champ).blank? &&
-      (categorie_changed? || (!will_save_change_to_attribute?(champ) && !attachment_changes.key?(champ.to_s)))
-  end
-
-  def categorie_possible?(nouvelle)
-    !(visible_in_database && HORS_FICHES.exclude?(categorie_in_database) && HORS_FICHES.include?(nouvelle))
-  end
-
-  def champs_effaces_par(nouvelle)
-    return [] if nouvelle == categorie || HORS_FICHES.exclude?(nouvelle)
-
-    fiche? ? CHAMPS_DE_FICHE : %i[uid_datagouv]
-  end
-
-  def changement_de_categorie(nouvelle)
-    return {} unless self.class.categories.key?(nouvelle)
-
-    telle_qu_affichee = brouillon? ? self.class.find(id).appliquer_brouillon : self
-    telle_qu_affichee.champs_effaces_par(nouvelle).index_with(nil).merge(categorie: nouvelle)
-  end
-
   scope :de_la_categorie, ->(categorie) { categories.key?(categorie) || categorie == 'sans_categorie' ? where(categorie: categories[categorie]) : all }
   scope :par_libelle_admin, -> { order(:nom, :categorie) }
   scope :recommandables, ->(deja) { where(categorie: CATEGORIES_DE_DONNEES).or(where(id: Vocabulaire.categorie_type_solution.where(slug: 'api').joins(:solutions).select('solutions.id'))).or(where(id: deja)) }
   def self.choix_admin = par_libelle_admin.map { [it.libelle_admin, it.id] }
   def libelle_admin = categorie ? "#{nom} (#{Vocabulaire.nom_de(categorie)})" : nom
 
-  def privee? = fiche? && organisations.none?(&:publique?)
+  def privee? = avec_page? && (fiche? || organisations.any?) && organisations.none?(&:publique?)
 
   def fournies = [self, *exposees]
 
-  def demarches_utiles_via_ses_fournisseurs
-    fournisseurs = Integration.expose.parues.where(integree: self).select(:integratrice_id)
-    utiles = Recommandation.niveau_1.where(solution: self).select(:demarche_id)
-    Recommandation.niveau_2.where(solution_id: fournisseurs, demarche_id: utiles).includes(:solution, :demarche).group_by(&:solution).transform_values { it.map(&:demarche).sort_by(&:nom) }
-  end
+  def donnees_affichees = { integrees: consommees, fournies: categorie_api? ? [self] : exposees }.find { |_, apis| apis.any? { it.visible? && it.uid_datagouv.present? } }&.first
 
-  def donnees_affichees = { integrees: consommees, fournies: exposees }.find { |_, apis| apis.any? { it.visible? && it.uid_datagouv.present? } }&.first
-
-  def api_fournies_dans_l_ordre = exposees.order(Integration.ordre_public)
+  def api_fournies_dans_l_ordre = categorie_api? ? Solution.where(id:) : exposees.order(Integration.ordre_public)
 
   def donnees_par_les_briques = consommees.categorie_brique_logicielle.includes(:organisations).order(:nom).index_with { donnees_obtenues_par(it) }.compact_blank
 
@@ -203,7 +169,7 @@ class Solution < ApplicationRecord
     end
   end
 
-  def demarches_attendant_ses_donnees = Demarche.visibles.where(id: Recommandation.niveau_1.parues.where(solution: fournies).select(:demarche_id)).order(:id)
+  def demarches_attendant_ses_donnees = Demarche.visibles.where(id: (fiche? ? Recommandation.niveau_1 : Recommandation).parues.where(solution: fournies).select(:demarche_id)).order(:id)
 
   def demarche_ids_recommandantes = @demarche_ids_recommandantes ||= recommandations.visibles.order(:id).pluck(:demarche_id)
 
