@@ -35,7 +35,8 @@ The feature map (`.claude/skills/simplifions-verify/`) is how the agent proves t
 
 `CLAUDE.md` § Qui décide quoi: product and UX questions to the user, technical choices by the rules (`CLAUDE.md`, [`one-rule.md`](../simplifions-plan/one-rule.md)), a remaining technical doubt into the PR body for Thomas. In these skills, « the user » is the person in this session and « Thomas » the technical reviewer.
 
-- **A technical go-ahead** (a new system, a plan `Flag:`, a new file in `app/models/`, a gem, a table, a job, a generic engine — `CLAUDE.md` § Simplicité): a comment asking Thomas, handed to the user to post on the issue (§ Linear), and the work on that issue stops there. The user is told in one sentence that the ticket waits for Thomas.
+- **A technical go-ahead** (a new system, a plan `Flag:`): a comment asking Thomas, handed to the user to post on the issue (§ Linear), and the work on that issue stops there. The user is told in one sentence that the ticket waits for Thomas.
+- **A new file in `app/models/`, a gem, a table, a job, a generic engine** needs no go-ahead: the work goes on, and the PR body names it for Thomas, who validates it in review (`CLAUDE.md` § Simplicité).
 
 ## Human gates
 

@@ -22,7 +22,7 @@ Kind: fills <system> | new system | isolated — <why, one line>   ← one-rule.
 Entry points: <the routes, jobs or commands that reach the objects this plan changes>
 Design: grid — ok | <finding> → <change in the steps>
 
-## For the reviewer   ← only if any: technical choices made and doubts left, carried to the PR body for Thomas
+## For the reviewer   ← only if any: technical choices made (always a new file in `app/models/`, a gem, a table, a job) and doubts left, carried to the PR body for Thomas
 - ...
 
 ## Questions          ← only if any; presence = has-questions
