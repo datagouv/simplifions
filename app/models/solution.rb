@@ -12,8 +12,8 @@ class Solution < ApplicationRecord
   validates :grist_id, :slug, uniqueness: true, allow_nil: true
   validates :slug, format: { with: FORMAT_SLUG, message: :format_slug }, allow_nil: true
   validates :slug, presence: true, if: -> { visible? && avec_page? }
-  before_validation :tirer_le_slug_du_nom, if: -> { slug.blank? && nom.present? && avec_page? && !visible_in_database }
-  before_validation -> { self.slug = nil }, unless: -> { avec_page? || slug_changed? || visible_in_database }
+  before_validation :tirer_le_slug_du_nom, if: -> { slug.blank? && nom.present? && avec_page? && (!visible_in_database || a_une_fiche_changed?(to: true)) }
+  before_validation -> { assign_attributes(a_une_fiche_changed?(from: true) ? CHAMPS_DE_FICHE.index_with(nil) : { slug: nil }) }, unless: -> { avec_page? || slug_changed? || visible_in_database }
   after_validation :oublier_le_slug_tire_si_refus
 
   normalizes :site_internet, :url_demande_acces, with: lambda { |url|
@@ -25,6 +25,7 @@ class Solution < ApplicationRecord
   validate :uid_datagouv_libre, on: :admin, if: -> { uid_datagouv.present? && uid_datagouv_changed? }
   CHAMPS_DE_FICHE = %i[slug site_internet url_demande_acces image legende_image description_courte permet ne_permet_pas].freeze
   validates(*CHAMPS_DE_FICHE, absence: true, unless: :avec_page?)
+  validate -> { errors.add(:a_une_fiche, :fiche_publiee) }, on: :admin, if: -> { visible_in_database && a_une_fiche_changed?(from: true, to: false) }
   validate -> { errors.add(:categorie, :page_publique) unless categorie_possible?(categorie) }, on: :admin, if: :categorie_changed?
 
   has_one_attached :image
@@ -88,6 +89,12 @@ class Solution < ApplicationRecord
       .recherche(params['q']).order(TRIS.fetch(params['sort'], {})).order(:id)
   end
 
+  def enregistrer(attributs, contexte: nil)
+    return super unless visible? && attributs.to_h.stringify_keys.values_at('visible', 'a_une_fiche') == %w[0 0]
+
+    transaction { (update(visible: false) && super) || raise(ActiveRecord::Rollback) } || false
+  end
+
   def fiche? = HORS_FICHES.exclude?(categorie)
   def avec_page? = fiche? || (categorie_api? && a_une_fiche?)
   def redistributrice_possible? = CATEGORIES_DE_DONNEES.include?(categorie)
@@ -128,12 +135,6 @@ class Solution < ApplicationRecord
   def privee? = avec_page? && (fiche? || organisations.any?) && organisations.none?(&:publique?)
 
   def fournies = [self, *exposees]
-
-  def demarches_utiles_via_ses_fournisseurs
-    fournisseurs = Integration.expose.parues.where(integree: self).select(:integratrice_id)
-    utiles = Recommandation.niveau_1.where(solution: self).select(:demarche_id)
-    Recommandation.niveau_2.where(solution_id: fournisseurs, demarche_id: utiles).includes(:solution, :demarche).group_by(&:solution).transform_values { it.map(&:demarche).sort_by(&:nom) }
-  end
 
   def donnees_affichees = { integrees: consommees, fournies: categorie_api? ? [self] : exposees }.find { |_, apis| apis.any? { it.visible? && it.uid_datagouv.present? } }&.first
 

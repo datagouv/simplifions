@@ -15,6 +15,7 @@
   <%= render "admin/erreurs", f: f %>
   <% fiche = capture do %>
     <%= render "categorie", f: %>
+    <%= render "a_une_fiche", f: f if solution.categorie_api? %>
     <%= tag.div data: { controller: "datagouv",
           datagouv_url_value: apercu_datagouv_admin_solutions_path, datagouv_attente_value: "Recherche de cet identifiant sur data.gouv.fr…",
           datagouv_sans_identifiant_value: "Saisissez d’abord l’identifiant data.gouv.", datagouv_repris_value: "repris de data.gouv.fr : enregistrez la fiche pour les garder.",
@@ -91,7 +92,7 @@
           "integratrices" => [libelles["integratrices"], integratrices],
           "sources" => ([libelles["sources"], render("integrations", liste: :sources, lignes: listes[:sources])] if listes.key?(:sources)),
           "redistributrices" => ([libelles["redistributrices"], render("integrations", liste: :redistributrices, lignes: listes[:redistributrices])] if listes.key?(:redistributrices)),
-          "recommandee-dans" => ["Recommandée dans (#{demarches.size})", render("recommandee_dans", demarches:, via_ses_fournisseurs: en_base.demarches_utiles_via_ses_fournisseurs)],
+          "recommandee-dans" => ["Recommandée dans (#{demarches.size})", render("recommandee_dans", demarches:, via_ses_fournisseurs: Recommandation.demarches_utiles_via_les_fournisseurs_de(en_base))],
           "historique" => ["Historique", render("admin/historiques/versions", ligne: en_base)]
         }.compact %>
   <% else %>

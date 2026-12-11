@@ -18,10 +18,11 @@ class DsfrFormBuilder < ActionView::Helpers::FormBuilder
     dsfr_field_group(attribute, opts.merge(espace), 'fr-upload-group', file_field(attribute, class: 'fr-upload', **input_options(attribute, opts)), &)
   end
 
-  def dsfr_check_box(attribute, opts = {})
+  def dsfr_check_box(attribute, opts = {}, &)
     dsfr_input_group(attribute, opts) do
       @template.content_tag(:div, class: 'fr-checkbox-group') do
-        @template.safe_join([check_box(attribute, input_options(attribute, opts)), label_with_hint(attribute, 'fr-label'), error_message(attribute)].compact)
+        @template.safe_join([check_box(attribute, input_options(attribute, opts)), label_with_hint(attribute, 'fr-label'), error_message(attribute),
+                             (@template.capture(&) if block_given?)].compact)
       end
     end
   end

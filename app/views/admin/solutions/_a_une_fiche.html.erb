@@ -1,0 +1,11 @@
+<%# locals: (f:) -%>
+<% messages = f.field_id(:a_une_fiche, :a_enregistrer) %>
+<%= f.dsfr_check_box :a_une_fiche, input_group_options: { data: { controller: "case-a-enregistrer", case_a_enregistrer_publiee_value: f.object.visible_in_database } },
+      data: { case_a_enregistrer_target: "case", action: "case-a-enregistrer#signaler" } do %>
+  <div class="fr-messages-group" id="<%= messages %>" aria-live="polite">
+    <p class="fr-message fr-message--info fr-hidden" data-case-a-enregistrer-target="cochee">Enregistrez pour que les nouveaux champs apparaissent.</p>
+    <p class="fr-message fr-message--warning fr-hidden" data-case-a-enregistrer-target="decochee">
+      <%= f.object.visible_in_database ? "Cliquez sur « Masquer » pour retirer la page solution : l’API sera masquée et ses champs de page effacés." : "Enregistrez pour retirer la page solution : son adresse, sa description, son image et ses autres champs de page seront effacés." %>
+    </p>
+  </div>
+<% end %>

@@ -2064,6 +2064,49 @@ RSpec.describe 'Administration' do
       expect(champs_masques(brique)).to be_empty
     end
 
+    it 'montre les champs de fiche d’une API une fois « A une page solution » cochée et enregistrée' do
+      api = Solution.create!(nom: 'API SFIP', categorie: 'api')
+      get "/admin/solutions/#{api.id}/edit"
+      expect(response.parsed_body.at_css('label[for=solution_a_une_fiche]').text).to include('A une page solution')
+      expect(response.parsed_body.css('[data-case-a-enregistrer-target].fr-hidden').map(&:text)).to include('Enregistrez pour que les nouveaux champs apparaissent.')
+
+      patch "/admin/solutions/#{api.id}", params: { solution: { a_une_fiche: '1' } }
+
+      expect(api.reload).to have_attributes(a_une_fiche: true, slug: 'api-sfip')
+      expect(champs_masques(api)).to be_empty
+    end
+
+    it 'ne propose « A une page solution » qu’aux API' do
+      get "/admin/solutions/#{Solution.create!(nom: 'Bouquet', categorie: 'brique_logicielle').id}/edit"
+      expect(response.parsed_body.at_css('[name="solution[a_une_fiche]"]')).to be_nil
+    end
+
+    it 'refuse de retirer sa fiche à une API publiée, pour ne pas casser sa page' do
+      api = Solution.create!(nom: 'API SFIP', categorie: 'api', a_une_fiche: true, slug: 'api-sfip', visible: true)
+
+      patch "/admin/solutions/#{api.id}", params: { solution: { a_une_fiche: '0' } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include('cliquez sur « Masquer »')
+      expect(api.reload).to have_attributes(a_une_fiche: true, brouillon: nil)
+    end
+
+    it 'retire sa page à une API publiée au clic sur « Masquer », case décochée, sans autre enregistrement' do
+      api = Solution.create!(nom: 'API SFIP', categorie: 'api', a_une_fiche: true, slug: 'api-sfip', visible: true, description_courte: 'Fiabiliser les tiers.')
+
+      patch "/admin/solutions/#{api.id}", params: { solution: { a_une_fiche: '0', visible: '0' } }
+
+      expect(api.reload).to have_attributes(visible: false, a_une_fiche: false, slug: nil, description_courte: nil, brouillon: nil)
+    end
+
+    it 'efface les champs de fiche d’une API masquée dont on retire la fiche' do
+      api = Solution.create!(nom: 'API SFIP', categorie: 'api', a_une_fiche: true, slug: 'api-sfip', description_courte: 'Fiabiliser les tiers.')
+
+      patch "/admin/solutions/#{api.id}", params: { solution: { a_une_fiche: '0' } }
+
+      expect(api.reload).to have_attributes(a_une_fiche: false, slug: nil, description_courte: nil)
+    end
+
     it 'laisse visible un champ de fiche déjà rempli, pour qu’on puisse le vider' do
       api = Solution.new(nom: 'API QF', categorie: 'api', description_courte: 'Ancienne description')
       api.save!(validate: false)
