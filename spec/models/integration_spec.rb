@@ -135,7 +135,7 @@ RSpec.describe Integration do
   describe '#libelle' do
     it 'nomme la paire et le sens de l’intégration' do
       integration = described_class.new(integratrice: Solution.new(nom: 'Bouquet'), integree: Solution.new(nom: 'API QF', categorie: 'api'), type_integration: 'consomme')
-      expect(integration.libelle).to eq('Bouquet → API QF (API) (intégrée)')
+      expect(integration.libelle).to eq('Bouquet → API QF (API) (l’utilise)')
     end
   end
 

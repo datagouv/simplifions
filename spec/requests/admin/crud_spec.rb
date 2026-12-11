@@ -191,7 +191,7 @@ RSpec.describe 'Administration' do
     let(:nouveaux) { attributs.merge(integree_id: Solution.create!(nom: 'API QF').id) }
     let(:modification) { { statut: '✅ en production' } }
     let(:invalide) { [{ integratrice_id: '' }, 'Choisissez une solution'] }
-    let(:nom) { 'Bouquet → API QF (fournie)' }
+    let(:nom) { 'Bouquet → API QF (la fournit)' }
     let(:nom_liste) { 'Bouquet' }
   end
 
@@ -302,9 +302,9 @@ RSpec.describe 'Administration' do
     it 'titre les colonnes des intégrations avec les libellés du formulaire' do
       Integration.create!(integratrice: Solution.create!(nom: 'Bouquet'), integree: Solution.create!(nom: 'API QF', categorie: 'api'),
         type_integration: 'consomme', statut: '✅ en production')
-      expect(colonnes('integrations')).to eq([{ 'Solution' => 'Bouquet', 'API ou jeu de données' => 'API QF (API)', 'Type d’intégration' => 'Intégrée',
+      expect(colonnes('integrations')).to eq([{ 'Solution' => 'Bouquet', 'API ou jeu de données' => 'API QF (API)', 'Type d’intégration' => 'L’utilise',
                                                 'Statut de l’intégration' => '✅ en production' }])
-      expect(response.parsed_body.at_css('tbody a')['aria-label']).to eq('Bouquet → API QF (API) (intégrée)')
+      expect(response.parsed_body.at_css('tbody a')['aria-label']).to eq('Bouquet → API QF (API) (l’utilise)')
     end
 
     it 'montre le nom court et le nom long des organisations' do
@@ -714,7 +714,7 @@ RSpec.describe 'Administration' do
       usager = Vocabulaire.create!(nom: 'Particuliers', slug: 'particuliers', categorie: 'usager', solutions: [api])
 
       expect(liens_vers_les_fiches("/admin/demarches/#{demarche.id}/edit"))
-        .to eq([['Voir la fiche Bouquet → API QF (API) (intégrée)', "/admin/integrations/#{integration.id}/edit", false]])
+        .to eq([['Voir la fiche Bouquet → API QF (API) (l’utilise)', "/admin/integrations/#{integration.id}/edit", false]])
       expect(liens_vers_les_fiches("/admin/vocabulaires/#{usager.id}/edit")).to eq([['Voir la fiche API QF (API)', "/admin/solutions/#{api.id}/edit", false]])
       expect(liens_vers_les_fiches('/admin/demarches/new')).to be_empty
     end
@@ -1099,7 +1099,7 @@ RSpec.describe 'Administration' do
       expect(flux.pluck('target')).to eq(['message-integrations', "integration_#{integration.id}", *onglets, 'brouillon-de-la-fiche'])
       expect([choisi(ligne_renvoyee, :integree_id), choisi(ligne_renvoyee, :statut)]).to eq(['API QF (API)', Integration::STATUT_EN_PRODUCTION])
       expect(ligne_renvoyee.at_css('[name="integration[integratrice_id]"]')).to be_nil
-      expect(flux.first.text.squish).to eq('« Bouquet → API QF (API) (intégrée) » enregistré.')
+      expect(flux.first.text.squish).to eq('« Bouquet → API QF (API) (l’utilise) » enregistré.')
       expect(integration.reload.type_integration).to eq('consomme')
     end
 
@@ -1128,7 +1128,7 @@ RSpec.describe 'Administration' do
       erreur = ligne_renvoyee.at_css('.fr-error-text')
       expect(erreur.text).to eq('Une solution ne peut pas s’intégrer elle-même')
       expect(ligne_renvoyee.css('fieldset, select, button:not([data-turbo-confirm]):not([data-action="choix-filtrable#effacer"])').pluck('aria-describedby').uniq).to eq([erreur['id']])
-      expect(ligne_renvoyee.at_css('button[id^=enregistrer_]').text.squish).to eq('Enregistrer l’intégration Bouquet → API QF (API) (intégrée)')
+      expect(ligne_renvoyee.at_css('button[id^=enregistrer_]').text.squish).to eq('Enregistrer l’intégration Bouquet → API QF (API) (l’utilise)')
       expect(flux.first.text.squish).to eq('Intégration non enregistrée : Une solution ne peut pas s’intégrer elle-même')
       expect(integration.reload.integratrice).to eq(bouquet)
     end
@@ -1232,7 +1232,7 @@ RSpec.describe 'Administration' do
         ['remove', "integration_#{integration.id}"], ['remove', "formulaire_integration_#{integration.id}"],
         ['remove', "suppression_integration_#{integration.id}"], ['remove', "deplacement_integration_#{integration.id}"], %w[update message-integrations]
       ])
-      expect(flux.last.at_css('[autofocus][tabindex="-1"]').text.squish).to eq('« Bouquet → API QF (API) (intégrée) » supprimé.')
+      expect(flux.last.at_css('[autofocus][tabindex="-1"]').text.squish).to eq('« Bouquet → API QF (API) (l’utilise) » supprimé.')
       expect(Integration.exists?(integration.id)).to be(false)
     end
 
@@ -1282,7 +1282,7 @@ RSpec.describe 'Administration' do
 
       ligne = response.parsed_body.at_css("#onglet-api-fournies-panneau tr#integration_#{gamma.id}")
       poignee = ligne.at_css('button[data-poignee]')
-      expect([poignee.text.squish, poignee['type']]).to eq(['Déplacer l’intégration Bouquet → API Gamma (API) (fournie) avec les flèches haut et bas', 'button'])
+      expect([poignee.text.squish, poignee['type']]).to eq(['Déplacer l’intégration Bouquet → API Gamma (API) (la fournit) avec les flèches haut et bas', 'button'])
       expect(ligne.css('button[name=sens]')).to be_empty
       formulaire = response.parsed_body.at_css("form#deplacement_integration_#{gamma.id}")
       expect([formulaire['action'], formulaire.at_css('input[name=_method]')['value'], formulaire.ancestors('form').size])
@@ -1296,7 +1296,7 @@ RSpec.describe 'Administration' do
       patch "/admin/integrations/#{gamma.id}/position", params: { sens: 'monter' }, as: :turbo_stream
 
       expect(flux.map { [it['action'], it['target']] }).to eq([%w[update message-integrations], %w[update lignes-fournies]])
-      expect(flux.first.text.squish).to eq('« Bouquet → API Gamma (API) (fournie) » déplacée en position 2.')
+      expect(flux.first.text.squish).to eq('« Bouquet → API Gamma (API) (la fournit) » déplacée en position 2.')
       expect(ordre_admin).to eq(['API Alpha (API)', 'API Gamma (API)', 'API Beta (API)', nil])
       expect(flux.last.at_css('[autofocus]').text.squish).to start_with('Déplacer l’intégration Bouquet → API Gamma')
       expect(bouquet.api_fournies_dans_l_ordre.map(&:nom)).to eq(['API Alpha', 'API Gamma', 'API Beta'])
@@ -1432,7 +1432,7 @@ RSpec.describe 'Administration' do
 
       it 'le dit en supprimant une intégration ajoutée au brouillon, pas une intégration en ligne, même d’une solution publiée' do
         integration = Integration.create!(integratrice: bouquet, integree: api_qf, type_integration: 'consomme')
-        sans_avertissement = 'Supprimer l’intégration Bouquet → API QF (API) (intégrée) ?'
+        sans_avertissement = 'Supprimer l’intégration Bouquet → API QF (API) (l’utilise) ?'
         bouquet.update!(slug: 'bouquet', visible: true)
         expect(poubelle("/admin/solutions/#{bouquet.id}/edit", integration)).to eq(sans_avertissement)
         expect(poubelle("/admin/solutions/#{api_qf.id}/edit", integration)).to eq(sans_avertissement)
@@ -1444,10 +1444,10 @@ RSpec.describe 'Administration' do
       it 'le dit sur la fiche d’une intégration ajoutée au brouillon, pas sur une intégration en ligne' do
         integration = Integration.create!(integratrice: bouquet, integree: api_qf, type_integration: 'consomme')
         api_qf.update!(visible: true)
-        expect(confirmation("/admin/integrations/#{integration.id}/edit")).to eq('Supprimer « Bouquet → API QF (API) (intégrée) » ?')
+        expect(confirmation("/admin/integrations/#{integration.id}/edit")).to eq('Supprimer « Bouquet → API QF (API) (l’utilise) » ?')
 
         integration.update!(brouillon: { 'ajoutee' => '1', 'porteuse_id' => api_qf.id })
-        expect(confirmation("/admin/integrations/#{integration.id}/edit")).to eq("Supprimer « Bouquet → API QF (API) (intégrée) » ? #{immediate}")
+        expect(confirmation("/admin/integrations/#{integration.id}/edit")).to eq("Supprimer « Bouquet → API QF (API) (l’utilise) » ? #{immediate}")
       end
     end
 
@@ -1619,7 +1619,7 @@ RSpec.describe 'Administration' do
       expect(response.parsed_body.css('#vocabulaire_categorie option').map(&:text))
         .to eq(['', 'Usager', 'Type de simplification', 'Catégorie de solution', 'Type de solution'])
       get "/admin/integrations/#{integration.id}/edit"
-      expect(response.parsed_body.at_css('#integration_type_integration option[selected]').text).to eq('Intégrée')
+      expect(response.parsed_body.at_css('#integration_type_integration option[selected]').text).to eq('L’utilise')
     end
 
     it 'explique les champs ambigus dans leur libellé' do
@@ -3434,7 +3434,7 @@ RSpec.describe 'Administration' do
       expect(lignes_par_titre('API/jeu de données fournis')).to eq('API/jeu de données fournis' => [[nil, nil]])
       expect(lignes_par_titre('API et données intégrées')).to eq('API et données intégrées' => [[nil, nil]])
       expect(lignes_par_titre('Solutions qui l’intègrent')).to eq(
-        'Solutions qui l’intègrent' => [['Bouquet (Brique technique)', 'Fournie', nil], ['Mes Aides (Brique technique)', 'Intégrée', nil], [nil, nil, nil]]
+        'Solutions qui l’intègrent' => [['Bouquet (Brique technique)', 'La fournit', nil], ['Mes Aides (Brique technique)', 'L’utilise', nil], [nil, nil, nil]]
       )
       expect(panneau('Recommandée dans').css('a').map { |lien| [lien.text, lien['href']] }).to eq([['Aides', "/admin/demarches/#{aides.id}/edit"]])
       expect(panneau('Historique').text).to include('Création')
@@ -3482,7 +3482,7 @@ RSpec.describe 'Administration' do
       get "/admin/solutions/#{bouquet.id}/edit"
 
       expect(onglets.fifth.first).to eq('Solutions qui l’intègrent (4)')
-      expect(lignes_par_titre('Solutions qui l’intègrent')['Solutions qui l’intègrent']).to eq([['Portail', 'Intégrée', nil], [nil, nil, nil]])
+      expect(lignes_par_titre('Solutions qui l’intègrent')['Solutions qui l’intègrent']).to eq([['Portail', 'L’utilise', nil], [nil, nil, nil]])
       expect(panneau('Solutions qui l’intègrent').css('ul li').map { |ligne| [ligne.text.squish, ligne.at_css('a')['href']] }).to eq([
         ['Acheteza — via API Urssaf (API) Voir la fiche', "/admin/solutions/#{urssaf.id}/edit"],
         ['Acheteza — via API Sirene (API) Voir la fiche', "/admin/solutions/#{sirene.id}/edit"],
@@ -3547,7 +3547,7 @@ RSpec.describe 'Administration' do
       choix = ligne.at_css("input[type=radio][value='#{api.id}']")
       element = choix.ancestors('[data-choix-filtrable-target=element]').first
 
-      expect(ligne.at_css('fieldset[data-controller=choix-filtrable] legend').text.squish).to eq('API ou jeu de données de l’intégration Bouquet → API QF (API) (intégrée) (obligatoire)')
+      expect(ligne.at_css('fieldset[data-controller=choix-filtrable] legend').text.squish).to eq('API ou jeu de données de l’intégration Bouquet → API QF (API) (l’utilise) (obligatoire)')
       expect([choix['name'], choix['form'], choix['checked'].present?]).to eq(['integration[integree_id]', "formulaire_integration_#{integration.id}", true])
       expect(element['data-choix-filtrable-mots-cles']).to include('Caisse nationale des allocations familiales')
       expect([ligne.at_css('[data-choix-filtrable-target=filtre]')['value'], ligne.at_css('[data-liste-filtrable-target=compte]')]).to eq(['API QF (API)', nil])
@@ -3572,9 +3572,9 @@ RSpec.describe 'Administration' do
       expect(ligne.css('input[type=radio][checked], select').map { [it['name'], it['form']] }).to eq(%w[integree_id statut].map { ["integration[#{it}]", formulaire['id']] })
       expect([formulaire['action'], formulaire.at_css('input[name=_method]')['value'], formulaire.at_css('input[name=liste]')['value'], formulaire.ancestors('form').size])
         .to eq(["/admin/integrations/#{integration.id}", 'patch', 'integrees', 0])
-      expect(ligne.at_css('fieldset legend').text.squish).to eq('API ou jeu de données de l’intégration Bouquet → API QF (API) (intégrée) (obligatoire)')
-      expect(ligne.at_css('a.fr-icon-eye-line').then { [it.text, it['href']] }).to eq(['Voir la page de l’intégration Bouquet → API QF (API) (intégrée)', "/admin/integrations/#{integration.id}/edit"])
-      expect(ligne.at_css('button[data-turbo-confirm]')['data-turbo-confirm']).to eq('Supprimer l’intégration Bouquet → API QF (API) (intégrée) ?')
+      expect(ligne.at_css('fieldset legend').text.squish).to eq('API ou jeu de données de l’intégration Bouquet → API QF (API) (l’utilise) (obligatoire)')
+      expect(ligne.at_css('a.fr-icon-eye-line').then { [it.text, it['href']] }).to eq(['Voir la page de l’intégration Bouquet → API QF (API) (l’utilise)', "/admin/integrations/#{integration.id}/edit"])
+      expect(ligne.at_css('button[data-turbo-confirm]')['data-turbo-confirm']).to eq('Supprimer l’intégration Bouquet → API QF (API) (l’utilise) ?')
       expect(response.parsed_body.at_css("form#suppression_integration_#{integration.id}").ancestors('form').size).to eq(0)
 
       listes = { 'fournies' => 'API/jeu de données fournis', 'integrees' => 'API et données intégrées', 'integratrices' => 'Solutions qui l’intègrent' }

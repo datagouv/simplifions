@@ -33,7 +33,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
 
       retirer
       expect(response).to have_http_status(:ok)
-      expect(flux('message-integrations').text.squish).to eq('« Acheteza (Logiciel métier) → API QF (API) (intégrée) » : brouillon enregistré, non publié.')
+      expect(flux('message-integrations').text.squish).to eq('« Acheteza (Logiciel métier) → API QF (API) (l’utilise) » : brouillon enregistré, non publié.')
       expect(Integration.exists?(integration.id)).to be(true)
       expect(pages_publiques).to eq(en_ligne)
 
@@ -41,7 +41,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
       expect(ligne['class']).to include('retiree')
       expect(ligne.at_css('s').text).to eq('API QF (API)')
       expect(ligne.at_css('.fr-badge.fr-badge--warning').text.squish).to eq('Retirée · à publier')
-      expect(ligne.css('button').map { it.text.squish }).to eq(['Remettre l’intégration Acheteza (Logiciel métier) → API QF (API) (intégrée)'])
+      expect(ligne.css('button').map { it.text.squish }).to eq(['Remettre l’intégration Acheteza (Logiciel métier) → API QF (API) (l’utilise)'])
       expect(ligne.css('select')).to be_empty
     end
 
@@ -54,7 +54,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
       patch formulaire['action'], params: champs.merge(bouton['name'] => bouton['value']), as: :turbo_stream
       expect(response).to have_http_status(:ok)
       expect(integration.reload.brouillon).to be_nil
-      expect(ligne_rendue_sur_place.css('button[autofocus]').map { it.text.squish }).to eq(['Supprimer l’intégration Acheteza (Logiciel métier) → API QF (API) (intégrée)'])
+      expect(ligne_rendue_sur_place.css('button[autofocus]').map { it.text.squish }).to eq(['Supprimer l’intégration Acheteza (Logiciel métier) → API QF (API) (l’utilise)'])
 
       ligne = ligne_de_la_fiche(acheteza)
       expect(ligne['class'].to_s).not_to include('retiree')
@@ -141,7 +141,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
     it 'garde hors du site l’intégration passée « en production » jusqu’à la publication de la solution' do
       changer('integrees', statut: Integration::STATUT_EN_PRODUCTION)
       expect(response).to have_http_status(:ok)
-      expect(flux('message-integrations').text.squish).to eq('« Acheteza (Logiciel métier) → API QF (API) (intégrée) » : brouillon enregistré, non publié.')
+      expect(flux('message-integrations').text.squish).to eq('« Acheteza (Logiciel métier) → API QF (API) (l’utilise) » : brouillon enregistré, non publié.')
       expect(pages_publiques).to eq(hors_ligne)
       expect(statut_sur_la_fiche(acheteza)).to eq(Integration::STATUT_EN_PRODUCTION)
 
@@ -319,7 +319,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
 
     it 'garde hors du site la ligne ajoutée, « Ajoutée au brouillon » sur la fiche de sa solution seulement, jusqu’à la publication' do
       ajoutee = ajouter('integrees', integratrice_id: acheteza.id, integree_id: api_impot.id, statut: Integration::STATUT_EN_PRODUCTION)
-      expect(flux('message-integrations').text.squish).to eq('« Acheteza (Logiciel métier) → API Impôt (API) (intégrée) » : brouillon enregistré, non publié.')
+      expect(flux('message-integrations').text.squish).to eq('« Acheteza (Logiciel métier) → API Impôt (API) (l’utilise) » : brouillon enregistré, non publié.')
       expect(ligne_de_la_fiche(acheteza, ajoutee).at_css('p.fr-badge').text.squish).to eq('Ajoutée au brouillon')
       expect(onglet(acheteza, 'api-integrees')).to eq('API et données intégrées (2)')
       expect(ligne_de_la_fiche(api_impot, ajoutee)).to be_nil
@@ -408,7 +408,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
       expect(bouton.call(zeta, ligne).text.squish).to start_with('Ajouter aux démarches ')
 
       lien = bouton.call(acheteza, integration)
-      expect([lien.text.squish, lien['title']]).to eq(['Démarches (1) : modifier les intégrations aux démarches de l’intégration Acheteza (Logiciel métier) → API QF (API) (intégrée)', 'Modifier les intégrations aux démarches (1)'])
+      expect([lien.text.squish, lien['title']]).to eq(['Démarches (1) : modifier les intégrations aux démarches de l’intégration Acheteza (Logiciel métier) → API QF (API) (l’utilise)', 'Modifier les intégrations aux démarches (1)'])
       get lien['href'], headers: { 'Accept' => 'text/vnd.turbo-stream.html' }
       cases = fenetre_des_demarches.css('input[type=checkbox]').map { [it.parent.at_css('label').text.squish, it['checked'].present?] }
       expect(cases).to eq([['Aides Solution déjà référencée ici', true]])
@@ -692,7 +692,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
         ajoutee = Integration.last
         expect(ajoutee.brouillon).to include('ajoutee' => '1', 'porteuse_id' => zeta.id)
         expect(dans_la_reponse?(ajoutee)).to be(false)
-        expect(message).to eq('« Zeta (Logiciel métier) → API QF (API) (intégrée) » : en attente dans le brouillon de Zeta (Logiciel métier), sur sa fiche.')
+        expect(message).to eq('« Zeta (Logiciel métier) → API QF (API) (l’utilise) » : en attente dans le brouillon de Zeta (Logiciel métier), sur sa fiche.')
         expect(flux('onglet-integratrices').text.squish).to eq('Solutions qui l’intègrent (1)')
 
         expect(ligne_de_la_fiche(api_qf, ajoutee)).to be_nil
@@ -1005,12 +1005,12 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
     end
 
     it 'n’annonce de suppression immédiate que sur une ligne ajoutée au brouillon' do
-      expect(confirmation_de_suppression(acheteza, integration)).to eq('Supprimer l’intégration Acheteza (Logiciel métier) → API QF (API) (intégrée) ?')
+      expect(confirmation_de_suppression(acheteza, integration)).to eq('Supprimer l’intégration Acheteza (Logiciel métier) → API QF (API) (l’utilise) ?')
       get "/admin/integrations/#{integration.id}/edit"
-      expect(page.at_css('form[data-turbo-confirm]')['data-turbo-confirm']).to eq('Supprimer « Acheteza (Logiciel métier) → API QF (API) (intégrée) » ?')
+      expect(page.at_css('form[data-turbo-confirm]')['data-turbo-confirm']).to eq('Supprimer « Acheteza (Logiciel métier) → API QF (API) (l’utilise) » ?')
 
       post '/admin/integrations', params: { ligne: 1, liste: 'integrees', integration: { integratrice_id: acheteza.id, integree_id: Solution.create!(nom: 'API Impôt', categorie: 'api').id } }
-      expect(confirmation_de_suppression(acheteza, Integration.last)).to eq("Supprimer l’intégration Acheteza (Logiciel métier) → API Impôt (API) (intégrée) ? #{immediate}")
+      expect(confirmation_de_suppression(acheteza, Integration.last)).to eq("Supprimer l’intégration Acheteza (Logiciel métier) → API Impôt (API) (l’utilise) ? #{immediate}")
     end
   end
 end

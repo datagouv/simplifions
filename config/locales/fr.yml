@@ -110,8 +110,8 @@ fr:
         niveau_1: "Donnée utile (API ou jeu de données)"
         niveau_2: "Solution recommandée"
       integration/type_integration:
-        expose: "Fournie"
-        consomme: "Intégrée"
+        expose: "La fournit"
+        consomme: "L’utilise"
         redistribue: "Redistribuée"
     hints:
       vocabulaire:
@@ -139,7 +139,7 @@ fr:
         parametres_a_saisir: "Markdown accepté"
         description: "Markdown accepté"
       integration:
-        type_integration: "Fournie : la solution met l’API ou le jeu de données à disposition. Intégrée : la solution l’utilise."
+        type_integration: "La fournit : la solution met l’API ou le jeu de données à disposition. L’utilise : la solution s’en sert."
       type_acteur:
         description: "Mémo interne, non affiché sur le site"
         codes_juridiques: "Mémo interne, non affiché sur le site"
