@@ -10,7 +10,7 @@ def bouton_des_integrations = "Ajouter une intégration à #{Solution.find(API).
 def preparer(nom)
   demarche = Demarche.create!(nom:)
   Recommandation.create!(demarche:, solution_id: API, niveau: :niveau_2)
-  integrations = Integration.where(integree_id: API).includes(:integratrice, :integree).order(:id).to_a
+  integrations = Integration.consomme.where(integree_id: API).includes(:integratrice, :integree).order(:id).to_a
   demarche.integrations = integrations.first(2)
   [demarche, integrations]
 end

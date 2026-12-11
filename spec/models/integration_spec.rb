@@ -42,6 +42,14 @@ RSpec.describe Integration do
     end
   end
 
+  it 'enregistre sans statut une API fournie, pour qu’elle ne compte jamais comme intégrée' do
+    fournie = described_class.create!(integratrice: bouquet, integree: api, type_integration: 'expose', statut: described_class::STATUT_EN_PRODUCTION)
+    expect(fournie.reload.statut).to be_nil
+
+    fournie.update!(type_integration: 'consomme', statut: described_class::STATUT_EN_PRODUCTION)
+    expect(fournie.reload.statut).to eq(described_class::STATUT_EN_PRODUCTION)
+  end
+
   it 'refuse qu’une solution s’intègre elle-même' do
     integration = described_class.new(integratrice: bouquet, integree: bouquet, type_integration: 'consomme')
     expect(integration).not_to be_valid

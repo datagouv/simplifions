@@ -186,12 +186,12 @@ RSpec.describe 'Administration' do
     let(:aucun) { 'Aucune intégration' }
     let(:collection) { 'Intégrations' }
     let(:attributs) do
-      { integratrice_id: Solution.create!(nom: 'Bouquet').id, integree_id: Solution.create!(nom: 'API QF', categorie: 'api').id, type_integration: 'expose' }
+      { integratrice_id: Solution.create!(nom: 'Bouquet').id, integree_id: Solution.create!(nom: 'API QF', categorie: 'api').id, type_integration: 'consomme' }
     end
     let(:nouveaux) { attributs.merge(integree_id: Solution.create!(nom: 'API QF', categorie: 'api').id) }
     let(:modification) { { statut: '✅ en production' } }
     let(:invalide) { [{ integratrice_id: '' }, 'Choisissez une solution'] }
-    let(:nom) { 'Bouquet → API QF (API) (la fournit)' }
+    let(:nom) { 'Bouquet → API QF (API) (l’utilise)' }
     let(:nom_liste) { 'Bouquet' }
   end
 
@@ -374,6 +374,16 @@ RSpec.describe 'Administration' do
       expect(rang.at_css('a')['href']).to eq("/admin/solutions/#{bouquet.id}/edit?onglet=api-fournies")
     end
 
+    it 'ne demande pas le statut d’une API fournie, et le dit sous le statut d’une API intégrée' do
+      fournie = Integration.create!(integratrice: bouquet, integree: api_qf, type_integration: 'expose')
+      get "/admin/integrations/#{fournie.id}/edit"
+      expect(response.parsed_body.at_css('[name="integration[statut]"]')).to be_nil
+
+      integree = Integration.create!(integratrice: bouquet, integree: Solution.create!(nom: 'API Impôt', categorie: 'api'), type_integration: 'consomme')
+      get "/admin/integrations/#{integree.id}/edit"
+      expect(response.parsed_body.at_css('label[for="integration_statut"] .fr-hint-text').text).to eq('Seulement pour « L’utilise » : laissé vide pour une API fournie.')
+    end
+
     it 'n’est ni lu ni modifiable sur une API intégrée' do
       integration = Integration.create!(integratrice: bouquet, integree: api_qf, type_integration: 'consomme', ordre: 2)
 
@@ -442,6 +452,13 @@ RSpec.describe 'Administration' do
         expect(cases("/admin/integrations/#{integration.id}/edit", 'demarche_ids')).to eq(['Ancienne (hors règle)', 'Cantine'])
         expect(cases("/admin/demarches/#{cantine.id}/edit", 'integration_ids')).to eq([integration.libelle])
         expect(cases("/admin/demarches/#{ancienne.id}/edit", 'integration_ids')).to eq(["#{integration.libelle} (hors règle)"])
+      end
+
+      it 'ne rattache pas une API fournie à une démarche : seule une intégration compte' do
+        fournie = Integration.create!(integratrice: Solution.create!(nom: 'Portail'), integree: api, type_integration: 'expose')
+        expect(cases("/admin/demarches/#{cantine.id}/edit", 'integration_ids')).to eq([integration.libelle])
+        expect(cases("/admin/integrations/#{fournie.id}/edit", 'demarche_ids')).to be_empty
+        expect(cantine.update(integration_ids: [fournie.id])).to be(false)
       end
 
       it 'refuse une démarche hors règle avec un message, sans rien enregistrer' do
@@ -1199,7 +1216,7 @@ RSpec.describe 'Administration' do
       expect(ligne_renvoyee.at_css('.fr-error-text').text).to eq('Choisissez une API ou un jeu de données')
     end
 
-    it 'ne demande le type d’intégration dans aucun onglet : chaque onglet a le sien' do
+    it 'ne demande le type d’intégration dans aucun onglet, ni le statut d’une API fournie, qui ne sert pas' do
       Integration.create!(integratrice: Solution.create!(nom: 'Mes Aides'), integree: bouquet, type_integration: 'consomme')
       get "/admin/solutions/#{bouquet.id}/edit"
 
@@ -1207,7 +1224,7 @@ RSpec.describe 'Administration' do
         ligne = response.parsed_body.at_css("#onglet-#{onglet}-panneau tbody tr")
         ligne.css('.fr-select-group > label').map { it.children.select(&:text?).join.squish }
       end
-      expect(par_onglet).to eq('api-fournies' => ['Statut'], 'api-integrees' => ['Statut'], 'integratrices' => ['Statut'])
+      expect(par_onglet).to eq('api-fournies' => [], 'api-integrees' => ['Statut'], 'integratrices' => ['Statut'])
     end
 
     it 'range dans une seule colonne la solution et son statut, puis les actions de la ligne' do
@@ -3430,7 +3447,7 @@ RSpec.describe 'Administration' do
       expect(onglets).to eq([['Fiche', 'button', 'true'], ['Solutions qui la fournissent (1)', 'button', 'false'], ['Solutions qui l’intègrent (1)', 'button', 'false'],
                              ['Sources redistribuées (0)', 'button', 'false'], ['API qui la redistribuent (0)', 'button', 'false'], ['Recommandée dans (1)', 'button', 'false'], ['Historique', 'button', 'false']])
       expect(panneau('Fiche').at_css('input[name="solution[nom]"]')).to be_present
-      expect(lignes_par_titre('Solutions qui la fournissent')).to eq('Solutions qui la fournissent' => [['Bouquet (Brique technique)', nil], [nil, nil]])
+      expect(lignes_par_titre('Solutions qui la fournissent')).to eq('Solutions qui la fournissent' => [['Bouquet (Brique technique)'], [nil]])
       expect(lignes_par_titre('Solutions qui l’intègrent')).to eq('Solutions qui l’intègrent' => [['Mes Aides (Brique technique)', nil], [nil, nil]])
       expect(panneau('Recommandée dans').css('a').map { |lien| [lien.text, lien['href']] }).to eq([['💰 Aides', "/admin/demarches/#{aides.id}/edit"]])
       expect(panneau('Recommandée dans').at_css('a span[aria-hidden=true]').text).to eq('💰')
@@ -3438,7 +3455,7 @@ RSpec.describe 'Administration' do
 
       get "/admin/solutions/#{bouquet.id}/edit"
       expect(onglets.map(&:first)).to eq(['Fiche', 'API/jeu de données fournis (1)', 'API et données intégrées (0)', 'Solutions qu’elle intègre (0)', 'Solutions qui l’intègrent (1)', 'Recommandée dans (0)', 'Historique'])
-      expect(lignes_par_titre('API/jeu de données fournis')).to eq('API/jeu de données fournis' => [['API QF (API)', nil], [nil, nil]])
+      expect(lignes_par_titre('API/jeu de données fournis')).to eq('API/jeu de données fournis' => [['API QF (API)'], [nil]])
       expect(lignes_par_titre('API et données intégrées')).to eq('API et données intégrées' => [[nil, nil]])
       expect(lignes_par_titre('Solutions qui l’intègrent')).to eq('Solutions qui l’intègrent' => [[nil, nil]])
       expect(panneau('Recommandée dans').text.squish).to eq('Aucune démarche ne la recommande.')
@@ -3636,7 +3653,7 @@ RSpec.describe 'Administration' do
         { 'ligne' => '1', 'liste' => 'integratrices', 'integration[integree_id]' => bouquet.id.to_s }
       ])
       listes.each do |liste, titre|
-        expect(panneau(titre).css("tr##{liste}_integration select").pluck('form').uniq).to eq(["formulaire_#{liste}_integration"])
+        expect(panneau(titre).css("tr##{liste}_integration [form]").pluck('form').uniq).to eq(["formulaire_#{liste}_integration"])
         expect(panneau(titre).at_css("tr##{liste}_integration button[id^=enregistrer_]").text.squish).to eq("Ajouter la nouvelle ligne de « #{titre} »")
       end
     end
@@ -3748,7 +3765,7 @@ RSpec.describe 'Administration' do
       expect([integratrices_de(a), integratrices_de(b)]).to eq([['Autres (1) : Logiciel'], []])
       bouton = page.at_css("li##{dom_id(a)} button[aria-controls='fenetre-integrations-#{dom_id(a)}']")
       expect(bouton.text.squish).to eq('Ajouter une intégration à Brique A (Brique technique)')
-      expect([cases_de("integrations-#{dom_id(a)}"), cases_de("integrations-#{dom_id(b)}")]).to eq([[Integration.find_by!(integratrice: a.solution).id, cochee.id, libre.id], [de_y.id]])
+      expect([cases_de("integrations-#{dom_id(a)}"), cases_de("integrations-#{dom_id(b)}")]).to eq([[cochee.id, libre.id], [de_y.id]])
       ancetres = fenetre("integrations-#{dom_id(a)}").ancestors.pluck('id')
       expect([ancetres.include?('formulaire-fiche'), ancetres.include?('cartes-recommandees')]).to eq([true, false])
       expect(page.css('section h2').map { it.text.squish }).not_to include('Intégrations')
@@ -3861,7 +3878,7 @@ RSpec.describe 'Administration' do
     it 'garde les intégrations et les vocabulaires d’un autre bloc quand on enregistre un bloc' do
       api = Solution.create!(nom: 'API QF', categorie: 'api')
       Recommandation.create!(demarche:, solution: api, niveau: 'niveau_1')
-      integration = Integration.create!(integratrice: Solution.create!(nom: 'Logiciel'), integree: api, type_integration: 'expose')
+      integration = Integration.create!(integratrice: Solution.create!(nom: 'Logiciel'), integree: api, type_integration: 'consomme')
       demarche.update!(visible: false, integrations: [integration])
       fiche
       envoye = page.css('#formulaire-fiche input:not([type=submit]):not([type=checkbox]), #formulaire-fiche input[checked], #formulaire-fiche textarea')

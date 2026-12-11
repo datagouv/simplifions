@@ -140,6 +140,7 @@ fr:
         description: "Markdown accepté"
       integration:
         type_integration: "La fournit : la solution met l’API ou le jeu de données à disposition. L’utilise : la solution s’en sert."
+        statut: "Seulement pour « L’utilise » : laissé vide pour une API fournie."
       type_acteur:
         description: "Mémo interne, non affiché sur le site"
         codes_juridiques: "Mémo interne, non affiché sur le site"

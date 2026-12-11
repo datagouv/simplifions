@@ -10,7 +10,7 @@
     <p class="fr-mb-3w"><%= Integration.human_attribute_name(:type_integration) %> : <%= integration.type_libelle %></p>
   <% else %>
     <%= f.dsfr_select :type_integration, options_traduites(Integration, :type_integration).reject { it.last == "redistribue" } %>
-    <%= f.dsfr_select :statut, Integration::STATUTS %>
+    <%= f.dsfr_select :statut, Integration::STATUTS unless en_base&.expose? %>
   <% end %>
   <% if en_base&.expose? %>
     <p class="fr-mb-3w" data-rang>
@@ -18,7 +18,7 @@
       <%= link_to "Ranger les API fournies de #{en_base.integratrice.libelle_admin}", edit_admin_solution_path(en_base.integratrice, onglet: "api-fournies"), class: "fr-link fr-ml-1w" %>
     </p>
   <% end %>
-  <% unless integration.redistribue? %>
+  <% unless integration.redistribue? || en_base&.expose? %>
     <% demarches = integration.demarches_proposees.order(:nom).load %>
     <% autorisees = integration.demarches_autorisees.ids %>
     <% if demarches.any? %>

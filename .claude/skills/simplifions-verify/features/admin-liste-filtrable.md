@@ -17,7 +17,7 @@ A list of 10 linked rows or fewer in an admin form shows every box on load, chec
 
 Drive: `features/admin-liste-filtrable.rb` (SKILL.md § Drive).
 
-Preconditions: logged in. The drive creates `Vérif verify-map <browser>`, recommending as a solution recommandée the API with the most intégrations and linked to the first two of them, removed at the end; no catalogue row is touched.
+Preconditions: logged in. The drive creates `Vérif verify-map <browser>`, recommending as a solution recommandée the API with the most intégrations and linked to the first two « L’utilise » ones (a « La fournit » one is never linked to a démarche), removed at the end; no catalogue row is touched.
 
 - **Short list.** The first intégration with 1 to 10 proposed démarches: under `Démarches`, every box shown, no filter field.
 - **Groups.** On a démarche, the vocabulaires groups read `Démarche à destination de :`, `Catégorie de solution`, `Type de simplification`, in that order; one `?` per vocabulaire of these three categories offered to a démarche (`API` and `Jeu de données` are not; `Type de solution` is offered to solutions only) across them.

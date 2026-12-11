@@ -201,12 +201,10 @@ RSpec.describe Recommandation do
       demarche = Demarche.create!(nom: 'Marchés publics')
       bodacc = Solution.create!(nom: 'API BODACC', categorie: 'api')
       logiciel = Solution.create!(nom: 'Acheteza', slug: 'acheteza', categorie: 'logiciel_metier_cle_en_main', visible: true)
-      portail = Solution.create!(nom: 'Portail', slug: 'portail', categorie: 'site_de_consultation', visible: true)
       reco = described_class.create!(demarche:, solution: bodacc, niveau: :niveau_2)
       Integration.create!(integratrice: logiciel, integree: bodacc, type_integration: 'consomme', statut: '✅ en production', demarches: [demarche])
-      Integration.create!(integratrice: portail, integree: bodacc, type_integration: 'expose', statut: '✅ en production', demarches: [demarche])
 
-      expect(reco.couvertures).to eq(logiciel.id => [1, 1], portail.id => [0, 1])
+      expect(reco.couvertures).to eq(logiciel.id => [1, 1])
     end
   end
 

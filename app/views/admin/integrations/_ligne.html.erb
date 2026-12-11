@@ -45,7 +45,7 @@
               </div>
             </div>
             <div>
-              <% unless ligne.redistribue? %>
+              <% unless ligne.redistribue? || ligne.expose? %>
                 <%= tag.div class: class_names("fr-select-group fr-mb-1w", "fr-select-group--error" => champs_en_erreur.include?(:statut)) do %>
                   <%= f.label :statut, class: "fr-label" do %>Statut<span class="fr-sr-only"> de <%= nom %></span><% end %>
                   <%= f.select :statut, Integration::STATUTS, { include_blank: true }, class: "fr-select", form: formulaire, aria: invalide, data: { statut_par_defaut_target: "statut" } %>

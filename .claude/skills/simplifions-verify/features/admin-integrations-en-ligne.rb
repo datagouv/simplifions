@@ -43,7 +43,8 @@ def solutions_jetables(ctx)
   raise 'une solution de vérif est publiée' if masquee.visible? || masquee_api.visible?
 
   ctx.merge!(masquee:, masquee_api:, publiee: Solution.create!(nom: "#{prefixe} P", categorie: 'logiciel_metier_cle_en_main', visible: true),
-             api_publiee: Solution.create!(nom: "#{prefixe} Q", categorie: 'api', visible: true))
+             api_publiee: Solution.create!(nom: "#{prefixe} Q", categorie: 'api', visible: true),
+             autre_publiee: Solution.create!(nom: "#{prefixe} R", categorie: 'logiciel_metier_cle_en_main', visible: true))
   ctx[:integration_masquee] = Integration.create!(integratrice: masquee, integree: masquee_api, type_integration: 'consomme')
   ctx[:integration_mixte] = Integration.create!(integratrice: masquee, integree: ctx[:api_publiee], type_integration: 'consomme')
   ctx[:integration_publiee] = Integration.create!(integratrice: ctx[:publiee], integree: ctx[:api_publiee], type_integration: 'consomme', statut: Integration::STATUTS.first)
@@ -264,7 +265,7 @@ end
 def ajouter_l_integree(page, ctx)
   Verify.onglet(page, 'API et données intégrées')
   ajouter_une_ligne(page, INTEGRE, 'API ou jeu de données' => ctx[:api].libelle_admin)
-  page.assert_selector '#message-integrations .fr-valid-text', text: "#{ctx[:api].libelle_admin} (intégrée) » : #{BROUILLON_ENREGISTRE}"
+  page.assert_selector '#message-integrations .fr-valid-text', text: "#{ctx[:api].libelle_admin} (l’utilise) » : #{BROUILLON_ENREGISTRE}"
   ctx[:integree_creee] = integree_creee(ctx)
   page.assert_selector "tr#integration_#{ctx[:integree_creee].id}"
 end
@@ -278,7 +279,7 @@ end
 
 def ajouter_l_integratrice(page, ctx)
   Verify.onglet(page, 'Solutions qui l’intègrent')
-  ajouter_une_ligne(page, L_INTEGRENT, 'Solution' => ctx[:integratrice].libelle_admin, 'Type d’intégration' => 'Fournie')
+  ajouter_une_ligne(page, L_INTEGRENT, 'Solution' => ctx[:integratrice].libelle_admin)
   ctx[:integratrice_creee] = lu { ctx[:solution].integrations_comme_integree.find_by!(integratrice: ctx[:integratrice]) }
   page.assert_selector "tr#integration_#{ctx[:integratrice_creee].id}"
 end
@@ -502,12 +503,12 @@ def ajouts_en_attente_chez_la_publiee(page, ctx)
   masquee = ctx[:masquee]
   vers_p = ajout_en_attente(page, ctx, 'solutions-integrees', SOLUTIONS, { champ: 'Brique, logiciel ou portail', valeur: ctx[:publiee].libelle_admin },
                             { porteuse: ctx[:publiee], liste: 'solutions', vide: 'integree', trouvee: -> { masquee.integrations_comme_integratrice.find_by!(integree: ctx[:publiee]) } })
-  depuis_q = ajout_en_attente(page, ctx, 'integratrices', L_INTEGRENT, { champ: 'Solution', valeur: ctx[:api_publiee].libelle_admin, type: 'Intégrée' },
-                              { porteuse: ctx[:api_publiee], liste: 'integratrices', vide: 'integratrice', trouvee: -> { masquee.integrations_comme_integree.find_by!(integratrice: ctx[:api_publiee]) } })
+  depuis_r = ajout_en_attente(page, ctx, 'integratrices', L_INTEGRENT, { champ: 'Solution', valeur: ctx[:autre_publiee].libelle_admin },
+                              { porteuse: ctx[:autre_publiee], liste: 'integratrices', vide: 'integratrice', trouvee: -> { masquee.integrations_comme_integree.find_by!(integratrice: ctx[:autre_publiee]) } })
   ajoutee_sur_la_fiche_de_la_publiee(page, ctx[:publiee], vers_p, 'integratrices')
-  ajoutee_sur_la_fiche_de_la_publiee(page, ctx[:api_publiee], depuis_q, 'api-integrees')
-  [ctx[:publiee], ctx[:api_publiee]].each { abandonner_le_brouillon_de(page, it) }
-  reste = lu { Integration.where(id: [vers_p.id, depuis_q.id]).exists? }
+  ajoutee_sur_la_fiche_de_la_publiee(page, ctx[:autre_publiee], depuis_r, 'solutions-integrees')
+  [ctx[:publiee], ctx[:autre_publiee]].each { abandonner_le_brouillon_de(page, it) }
+  reste = lu { Integration.where(id: [vers_p.id, depuis_r.id]).exists? }
   raise 'ligne en attente gardée après l’abandon' if reste
 end
 
