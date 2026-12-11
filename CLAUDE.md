@@ -34,9 +34,9 @@ S'arrêter au premier échelon qui suffit :
 4. Une ligne suffit-elle ?
 5. Sinon : le minimum qui marche.
 
-Supprimer plutôt qu'ajouter, simple plutôt que malin, le moins de fichiers possible. Un nouveau fichier dans `app/models/`, une gem, une table, un job, un moteur générique (YAML + classe) : en parler d'abord dans un commentaire du ticket, pour le relecteur technique. Minimal veut dire moins de code, pas moins correct : validation des entrées, perte de données, accessibilité et sécurité ne se négocient pas. À taille égale, prendre la solution qui gère le mieux les cas limites.
+Supprimer plutôt qu'ajouter, simple plutôt que malin, le moins de fichiers possible. Un nouveau fichier dans `app/models/`, une gem, une table, un job, un moteur générique (YAML + classe) : pas d'accord préalable, mais toujours le signaler dans la description de la PR ; le relecteur technique le valide en revue. Minimal veut dire moins de code, pas moins correct : validation des entrées, perte de données, accessibilité et sécurité ne se négocient pas. À taille égale, prendre la solution qui gère le mieux les cas limites.
 
-Formulaire ou liste admin en DSFR : regarder d'abord le `DsfrFormBuilder` de DataPass (`etalab/data_pass`, même équipe) et les gems installées (`ransack`, `kaminari`) ; une gem qui fait le travail se propose dans le ticket.
+Formulaire ou liste admin en DSFR : regarder d'abord le `DsfrFormBuilder` de DataPass (`etalab/data_pass`, même équipe) et les gems installées (`ransack`, `kaminari`) ; une gem qui fait le travail s'ajoute et se signale dans la description de la PR.
 
 ## Où mettre le code (Rails standard)
 - Contrôleur : lit les paramètres, charge, rend. Aucune règle métier.
@@ -57,7 +57,7 @@ Formulaire ou liste admin en DSFR : regarder d'abord le `DsfrFormBuilder` de Dat
 - Un spec s'écrit seulement quand il porte une intention venue d'ailleurs que du code (un bug reproduit, un parcours décrit dans le ticket, un cas à risque…) : la liste est dans `.claude/skills/simplifions-ship/red-green-commit.md` § When a step gets a test. Sinon, le parcours de la carte de vérif suffit comme preuve. Un spec qui casse alors qu'aucun changement de comportement n'est voulu se signale dans la PR, pour Thomas ; on ne le modifie jamais pour qu'il passe. Une page = `spec/requests/`.
 - Tester le comportement visible, pas les associations ActiveRecord ni des fragments HTML exacts.
 - RuboCop fait foi (`.rubocop.yml`) : guillemets simples hors interpolation, méthodes courtes.
-- Une classe ne dépasse pas 200 lignes (RuboCop). Un changement qui la fait dépasser ne s'abandonne pas, et la limite ne se contourne pas (ni `# rubocop:disable`, ni changement de `.rubocop.yml` ou de `.rubocop_todo.yml`) : chercher d'abord ce que la classe porte et qui n'est pas à elle (de la mise en forme → un helper ; une règle sur une autre table → le modèle de cette table, s'il existe déjà ; deux méthodes qui font presque la même chose → une seule). Déplacer des méthodes dans un concern seulement pour passer sous la limite n'est pas une solution. Si rien ne sort ainsi, c'est la seule exception au lint vert avant le premier push : pousser, ouvrir la PR en brouillon et écrire la question dans sa description, pour le relecteur technique.
+- Une classe ne dépasse pas 200 lignes (RuboCop). Un changement qui la fait dépasser ne s'abandonne pas, et la limite ne se contourne pas (ni `# rubocop:disable`, ni changement de `.rubocop.yml` ou de `.rubocop_todo.yml`) : chercher d'abord ce que la classe porte et qui n'est pas à elle (de la mise en forme → un helper ; une règle sur une autre table → le modèle de cette table ; deux méthodes qui font presque la même chose → une seule). Déplacer des méthodes dans un concern seulement pour passer sous la limite n'est pas une solution. Si rien ne sort ainsi, c'est la seule exception au lint vert avant le premier push : pousser, ouvrir la PR en brouillon et écrire la question dans sa description, pour le relecteur technique.
 - Pas de commentaire dans le code : un nom clair le remplace.
 - Aucun document de travail dans le dépôt (PDF, maquette, export).
 
