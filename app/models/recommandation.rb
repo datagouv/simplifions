@@ -165,15 +165,10 @@ class Recommandation < ApplicationRecord
   end
 
   def lien_demande_acces
-    uri = begin
-      URI.parse((url_demande_acces.presence || solution.url_demande_acces).to_s)
-    rescue URI::InvalidURIError
-      nil
-    end
-    return unless uri&.scheme&.in?(%w[http https])
-
-    uri.query = [uri.query, "use_case=#{demarche.slug}"].compact.join('&')
-    uri.to_s
+    url = (url_demande_acces.presence || solution.url_demande_acces).to_s
+    url if URI.parse(url).scheme.in?(%w[http https])
+  rescue URI::InvalidURIError
+    nil
   end
 
   protected

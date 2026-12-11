@@ -666,7 +666,7 @@ RSpec.describe 'Demarches' do
       expect(response.body).to include('quotient familial CAF ou MSA')
       expect(response.body).to include('État civil')
       expect(response.body)
-        .to include('https://datapass.api.gouv.fr/api-particulier?use_case=tarification-cantine-scolaire-a-1eur')
+        .to include('href="https://datapass.api.gouv.fr/api-particulier"')
     end
 
     it 'rend la matrice des moyens d’accès, accordéons vides grisés' do
