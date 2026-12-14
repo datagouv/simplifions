@@ -131,12 +131,16 @@ module Verify
     SUPPRESSION_IMMEDIATE = 'La suppression est immédiate, même pendant un brouillon : « Abandonner le brouillon » ne la remet pas.'.freeze
 
     def rubrique(page, nom)
+      page.assert_no_selector 'html[data-turbo-preview]'
       menu = page.find("nav[aria-label='Menu de l’administration']")
       menu.click_button('Référentiels') unless menu.has_link?(nom, wait: 0)
       lien = menu.find_link(nom)
       chemin = URI(lien[:href]).path
+      page.execute_script('document.body.dataset.pageQuittee = ""')
       lien.click
+      page.assert_no_selector 'body[data-page-quittee]'
       page.assert_current_path(chemin)
+      page.assert_no_selector 'html[data-turbo-preview]'
     end
 
     def rechercher(page, texte)
