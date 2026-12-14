@@ -41,7 +41,7 @@ end
 def integration(page)
   integration = Integration.consomme.order(:id).first!
   page.visit("/admin/integrations/#{integration.id}/edit")
-  page.assert_selector :select, 'Type d’intégration', selected: 'Intégrée'
+  page.assert_selector :select, 'Type d’intégration', selected: 'L’utilise'
   libelles_de(page).first(4).tap { Verify.evidence(DOSSIER, page, 'integration', "integration=#{integration.id} type=#{integration.type_integration} ordre=#{it.join(' | ')}") }
 end
 

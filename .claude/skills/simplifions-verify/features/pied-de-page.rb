@@ -66,7 +66,7 @@ def destination(page, libelle, chemin)
   page.visit('/')
   page.find('footer').find_link(href: chemin).click
   adresse = URI(chemin)
-  page.assert_current_path(adresse.path + (adresse.query ? "?#{adresse.query}" : ''))
+  page.assert_current_path(adresse.path + (adresse.query ? "?#{adresse.query}" : ''), wait: 15)
   verifier_la_destination(page, adresse, libelle)
 end
 

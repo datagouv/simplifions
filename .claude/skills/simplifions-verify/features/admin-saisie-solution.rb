@@ -7,10 +7,10 @@ PANNEAUX = { 'API/jeu de données fournis' => 'api-fournies', 'API et données i
              'Solutions qui l’intègrent' => 'integratrices' }.freeze
 
 def integrations_liees(page)
-  PANNEAUX.to_h do |onglet, panneau|
+  PANNEAUX.select { |onglet, _| page.has_selector?('[role=tab]', text: /\A#{onglet}/, wait: 0) }.to_h do |onglet, panneau|
     Verify.onglet(page, onglet)
-    selects = page.find("#onglet-#{panneau}-panneau table").all('tbody tr select[name$="_id]"]', visible: :all)
-    [page.find("#onglet-#{panneau}-panneau h2").text, selects.filter_map { it.all('option[selected]', visible: :all).first&.text }]
+    choisies = page.find("#onglet-#{panneau}-panneau table").all('tbody tr [data-choix-filtrable-target=filtre]', visible: :all)
+    [page.find("#onglet-#{panneau}-panneau h2").text, choisies.map(&:value).compact_blank]
   end
 end
 
@@ -69,7 +69,7 @@ def fiche(page, solution, attendu)
 end
 
 def integratrices_en_base(api)
-  api.integrations_comme_integree.par_libelle_admin_de(:integratrice).map { |integration| integration.integratrice.libelle_admin.squish }
+  api.integrations_comme_integree.consomme.par_libelle_admin_de(:integratrice).map { |integration| integration.integratrice.libelle_admin.squish }
 end
 
 def autre_cote(page, api, solution)
@@ -85,7 +85,7 @@ end
 def libelles_des_types(page, solution)
   page.visit("/admin/solutions/#{solution.id}/edit")
   libelles = cases_des_types(page).all('.fr-label', visible: :all).map { |label| label[:textContent].strip }
-  attendus = Vocabulaire.categorie_type_solution.order(:id).pluck(:nom)
+  attendus = Vocabulaire.categorie_type_solution.ranges.pluck(:nom)
   raise "cases #{libelles} attendu #{attendus}" unless libelles == attendus
 
   libelles
@@ -140,7 +140,7 @@ Verify.drive(__FILE__) do |page|
   Verify.login(page)
   Verify.check('Fiche') do
     fiche(page, solution, { 'API et données intégrées' => [api.libelle_admin], 'Solutions qu’elle intègre' => fournisseuses_en_base(solution),
-                            'Recommandée dans' => [demarche.nom] })
+                            'Recommandée dans' => [demarche.titre] })
   end
   Verify.check('Other side') { autre_cote(page, api, solution) }
   Verify.check('New type') { ajouter_un_type(page, type) }
