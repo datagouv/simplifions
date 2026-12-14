@@ -52,7 +52,7 @@ def liste_gardee_sur_la_fiche(page)
   attendu = Demarche.where(visible: true).order(:id).first
   nom = attendu.nom
   Verify.ouvrir_depuis_la_liste(page, nom)
-  page.assert_current_path(%r{/admin/demarches/\d+/edit\?.*etat=publiees}, url: true)
+  page.assert_current_path(%r{/admin/demarches/\d+/edit\?.*etat=publiees}, url: true, wait: 15)
   filtre_actif_ouvert(page)
   verifier_fiche_et_liste(page, nom)
   nom

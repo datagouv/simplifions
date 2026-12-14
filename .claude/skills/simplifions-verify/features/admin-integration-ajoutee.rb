@@ -164,7 +164,7 @@ def api_fournie_retiree(page, ctx)
   publie = "Démarches modifiées et publiées : #{ctx[:pour_la_brique].nom} — « #{ctx[:api].nom} » retirée de leurs données utiles."
   page.find('aside.admin-panneau #message-de-l-etat', text: publie)
   raise 'donnée utile restée après la publication' if lu { Recommandation.exists?(demarche: ctx[:pour_la_brique], solution: ctx[:api]) }
-  vides = restantes.reject { page.find("#integration_#{it.id}_integration_integree_id_filtre", visible: :all).value == "#{it.integree.nom} (API)" }
+  vides = restantes.reject { page.find("#integration_#{it.id}_integration_integree_id_filtre", visible: :all).value == it.integree.libelle_admin }
   raise "champs vides après la publication : #{vides.map { it.integree.nom }}" if vides.any?
 
   Verify.evidence(DOSSIER, page, 'retrait-publie', publie)

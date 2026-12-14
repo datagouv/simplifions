@@ -76,7 +76,7 @@ end
 
 Verify.drive(__FILE__) do |page|
   nom = "Vérif verify-map #{Verify.browser}"
-  integration = Integration.order(:id).first
+  integration = Integration.consomme.order(:id).first
   lien_hors_regle(nom, integration)
   Verify.login(page)
 

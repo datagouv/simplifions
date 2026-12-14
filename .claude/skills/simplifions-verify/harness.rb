@@ -81,6 +81,28 @@ module Verify
 
   def self.remove_admin = Admin.where(email: ADMIN[:email]).destroy_all
 
+  CATEGORIES_SANS_FICHE = [['API', 'api', 'api'], ['Jeu de données', 'jeu-de-donnees', 'base_de_donnees'],
+                           ['Système d’information source', 'systeme-d-information-source', 'systeme_source']].freeze
+
+  def self.mots_des_migrations?
+    Vocabulaire.where.not(nature: nil).count == 6 && Vocabulaire.categorie_type_solution.exists?(slug: 'api')
+  end
+
+  def self.ajouter_les_mots_des_migrations
+    base = ActiveRecord::Base.connection.current_database
+    raise "#{base} : base partagée, mots déjà là" if base == 'simplifions_development'
+
+    Rails.root.glob('db/migrate/{20261201110000,20261204100000}_*.rb').each { require it }
+    categories_de_solution
+    FaireDesTypesDeSolutionUnVocabulaire::ANCIENNE_LISTE.each { Vocabulaire.create_with(nom: it).find_or_create_by!(categorie: 'type_solution', slug: it.parameterize) }
+    puts "mots des migrations : #{mots_des_migrations?}"
+  end
+
+  def self.categories_de_solution
+    natures = DonnerLeurNatureAuxCategoriesDeSolution::NATURES_PAR_SLUG.map { |slug, nature| [nil, slug, nature] } + CATEGORIES_SANS_FICHE
+    natures.each { |nom, slug, nature| Vocabulaire.categorie_solution.create_with(nom:).find_or_create_by!(slug:).update!(nature:) }
+  end
+
   def self.login(page)
     page.visit('/admin/connexion')
     return if page.current_path == '/admin'
@@ -109,12 +131,16 @@ module Verify
     SUPPRESSION_IMMEDIATE = 'La suppression est immédiate, même pendant un brouillon : « Abandonner le brouillon » ne la remet pas.'.freeze
 
     def rubrique(page, nom)
+      page.assert_no_selector 'html[data-turbo-preview]'
       menu = page.find("nav[aria-label='Menu de l’administration']")
       menu.click_button('Référentiels') unless menu.has_link?(nom, wait: 0)
       lien = menu.find_link(nom)
       chemin = URI(lien[:href]).path
+      page.execute_script('document.body.dataset.pageQuittee = ""')
       lien.click
+      page.assert_no_selector 'body[data-page-quittee]'
       page.assert_current_path(chemin)
+      page.assert_no_selector 'html[data-turbo-preview]'
     end
 
     def rechercher(page, texte)

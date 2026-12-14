@@ -658,7 +658,7 @@ end
 def ligne_rendue_a_l_abandon(page, ctx)
   integration = ctx[:integration_publiee]
   nom = "l’intégration #{integration.libelle}"
-  autre = lu { Solution.create!(nom: "#{prefixe} R", categorie: 'logiciel_metier_cle_en_main', visible: true) }
+  autre = lu { Solution.create!(nom: "#{prefixe} S", categorie: 'logiciel_metier_cle_en_main', visible: true) }
   onglet_integrees(page, ctx[:api_publiee], 'integratrices')
   Verify.choisir(page, "Solution de #{nom} (obligatoire)", autre.libelle_admin)
   page.click_button "Enregistrer #{nom}"

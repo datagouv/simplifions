@@ -40,3 +40,4 @@ Read-only. Preconditions: logged in, catalogue imported (230 solutions on 2026-1
 
 - After `click_button "Rechercher"`, wait for `q=` in the URL before reading or clicking rows (`Verify.rechercher` in harness.rb): the old list is still on screen while Turbo fetches the new one, and a click on it is overridden by the search response.
 - Drives open a row with `Verify.ouvrir_depuis_la_liste` (search then click the name, in the table or in the left list), since a row created by a drive may sit past page 1.
+- The first published démarche (`Marchés publics | Dépôt et instruction des candidatures`, 41 recommandations) can take more than 5 s to open in development: wait up to 15 s for its address.

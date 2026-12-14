@@ -31,3 +31,4 @@ Preconditions: baseline; `bouquet-api-entreprise` and `bouquet-api-particulier` 
 - `Logiciel métier « clé en main »` holds non-breaking spaces: Capybara's text matching turns them into spaces, so links are found by `href`.
 - The scroll to the anchor lands after the Turbo visit: wait for the hash and the section's position, do not read them right after the click.
 - `request_uri` drops the `#solutions-integratices` fragment: rebuild it to find the link.
+- A bouquet page (`/solutions/bouquet-api-entreprise`) takes about 3 s to render in development, and the hover before the click asks for it once more: wait up to 15 s for its address.
