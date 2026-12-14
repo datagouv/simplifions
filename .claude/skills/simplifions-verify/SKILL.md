@@ -38,7 +38,11 @@ Everything runs in Docker: Docker Desktop on a Mac (Apple silicon or Intel), Doc
    docker compose run --rm -e VERIFY_BROWSER=firefox web bin/rails runner .claude/skills/simplifions-verify/features/catalogue-cas-usages.rb
    ```
 
-From a worktree made by `bin/setup_worktree.sh`, the commands run as written from the worktree: it has its own Compose stack and its own database, empty at first. Run `make import` there once before the first drive, otherwise drives that need catalogue rows fail (`Données utiles`).
+From a worktree made by `bin/setup_worktree.sh`, the commands run as written from the worktree: it has its own Compose stack and its own database, empty at first. Run `make import` there once before the first drive, otherwise drives that need catalogue rows fail (`Données utiles`). Then add the vocabulary words that only migrations write (solution categories with their nature, `API`, `Jeu de données`, `Système d’information source`, the `Type de solution` words): a database built from `schema.rb` never got them, and without them the `Solution recherchée` filter counts 0, admin labels read `<nom> ()` and the category radios are missing. The method refuses the shared `simplifions_development`, which has them:
+
+```sh
+docker compose run --rm web bin/rails runner 'require "./.claude/skills/simplifions-verify/harness"; Verify.ajouter_les_mots_des_migrations'
+```
 
 No `.env` and no `config/master.key` are needed in development (the only credential read is the Sentry DSN, optional).
 
@@ -46,7 +50,8 @@ No `.env` and no `config/master.key` are needed in development (the only credent
 
 - `make check` is silent: Docker is installed and running (otherwise it says what to do, in French).
 - `docker compose --profile verify ps` shows each browser started `healthy`; otherwise Launch step 2.
-- `docker compose run --rm web bin/rails runner 'puts ActiveRecord::Base.connection.current_database, Demarche.visibles.count'` → `simplifions_development`, then a number above zero; zero → `make import` (needs network, a few minutes).
+- `docker compose run --rm web bin/rails runner 'puts ActiveRecord::Base.connection.current_database, Demarche.visibles.count'` → `simplifions_development` (`simplifions_development_<nom>` in a worktree), then a number above zero; zero → `make import` (needs network, a few minutes).
+- `docker compose run --rm web bin/rails runner 'require "./.claude/skills/simplifions-verify/harness"; p Verify.mots_des_migrations?'` → `true`; `false` → the worktree paragraph of Launch.
 - `docker compose run --rm -e VERIFY_BROWSER=firefox web bin/rails runner .claude/skills/simplifions-verify/features/catalogue-cas-usages.rb` prints only `PASS` lines, then `evidence tmp/verify/catalogue-cas-usages/`: the harness and the browser work.
 
 ## Enter
