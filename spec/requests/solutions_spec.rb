@@ -145,6 +145,34 @@ RSpec.describe 'Solutions' do
     end
   end
 
+  describe 'GET /solutions, ordre du catalogue' do
+    before do
+      { 'Zoo' => nil, 'eau' => nil, 'Écoles' => nil, 'Éclairage' => 2, 'Accueil' => 2, 'Bus' => 1 }.each do |nom, ordre|
+        Solution.create!(nom:, ordre:, slug: nom.parameterize, visible: true, categorie: 'logiciel_metier_cle_en_main', description_courte: 'Transport')
+      end
+    end
+
+    def titres = response.parsed_body.css('.fr-card__title').map { it.text.squish }
+
+    it 'montre d’abord les rangs croissants, puis les fiches sans rang par ordre alphabétique, accents et majuscules ignorés' do
+      get solutions_path
+
+      expect(titres).to eq(%w[Bus Accueil Éclairage eau Écoles Zoo])
+    end
+
+    it 'garde l’ordre de l’équipe avec une recherche par mot-clé' do
+      get solutions_path(q: 'transport')
+
+      expect(titres).to eq(%w[Bus Accueil Éclairage eau Écoles Zoo])
+    end
+
+    it 'trie par ordre alphabétique, rangs ignorés' do
+      get solutions_path(sort: 'nom')
+
+      expect(titres).to eq(%w[Accueil Bus eau Éclairage Écoles Zoo])
+    end
+  end
+
   describe 'contenu de la page' do
     before do
       dinum = Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')
