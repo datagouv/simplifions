@@ -10,6 +10,8 @@ fr:
   time:
     formats:
       court: "%d/%m/%Y à %H:%M"
+  infolettre:
+    confirmee: "Votre inscription est confirmée : vous recevrez la lettre d’information de Simplifions."
   catalogue:
     renvoi:
       solution:

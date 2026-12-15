@@ -38,6 +38,7 @@ Rails.application.routes.draw do
   get "accessibility" => "pages#accessibility"
   get "contact(/:besoin)" => "pages#contact", as: :contact
   get "sitemap" => "pages#sitemap"
+  get "infolettre/confirmee" => "infolettres#confirmee", as: :infolettre_confirmee
 
   get "articles" => "articles#index", as: :articles
   get "articles/:slug" => "articles#show", as: :article
