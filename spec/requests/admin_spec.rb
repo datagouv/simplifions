@@ -390,6 +390,23 @@ RSpec.describe 'Administration' do
     end
   end
 
+  describe 'préchargement des liens au survol' do
+    def prechargement_coupe? = response.parsed_body.at_css('meta[name="turbo-prefetch"][content="false"]').present?
+
+    it 'est coupé pour un admin connecté, sur le site public comme dans l’administration' do
+      sign_in admin
+      [root_path, admin_demarches_path].each do |chemin|
+        get chemin
+        expect(prechargement_coupe?).to be(true), chemin
+      end
+    end
+
+    it 'reste actif pour un visiteur' do
+      get root_path
+      expect(prechargement_coupe?).to be(false)
+    end
+  end
+
   describe 'GET /admin/connexion' do
     it 'présente le formulaire de connexion en DSFR' do
       get new_admin_session_path
