@@ -9,6 +9,8 @@ class Recommandation < ApplicationRecord
 
   enum :niveau, { niveau_1: 1, niveau_2: 2 }
   validates :niveau, presence: true
+  enum :sens, { recuperer: 0, transmettre: 1 }
+  validates :sens, presence: true
   normalizes :grist_id, with: ->(valeur) { valeur.presence }
   validates :grist_id, uniqueness: true, allow_nil: true
   normalizes :url_demande_acces, with: ->(url) { url.strip }

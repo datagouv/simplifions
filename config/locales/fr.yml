@@ -82,6 +82,7 @@ fr:
         demarche: "Démarche"
         demarche_id: "Démarche"
         niveau: "Type de recommandation"
+        sens: "Sens de la recommandation"
         ordre: "Position"
         description: "En quoi cette API ou ce jeu de données est utile"
         donnees_utiles: "Données utiles disponibles"
@@ -112,6 +113,9 @@ fr:
       recommandation/niveau:
         niveau_1: "Donnée utile (API ou jeu de données)"
         niveau_2: "Solution recommandée"
+      recommandation/sens:
+        recuperer: "Récupérer des données"
+        transmettre: "Partager des données"
       integration/type_integration:
         expose: "La fournit"
         consomme: "L’utilise"

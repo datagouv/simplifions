@@ -65,6 +65,6 @@ class Admin::RecommandationsController < Admin::BaseController
   end
 
   def recommandation_params
-    params.expect(recommandation: %i[demarche_id solution_id niveau ordre description donnees_utiles parametres_a_saisir url_demande_acces visible retiree])
+    params.expect(recommandation: %i[demarche_id solution_id niveau sens ordre description donnees_utiles parametres_a_saisir url_demande_acces visible retiree])
   end
 end

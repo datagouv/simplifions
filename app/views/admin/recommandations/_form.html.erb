@@ -22,6 +22,7 @@
   <%= f.dsfr_text_field :url_demande_acces %>
   <%= f.dsfr_select :demarche_id, Demarche.order(:nom).pluck(:nom, :id) %>
   <%= f.dsfr_select :niveau, options_traduites(Recommandation, :niveau) %>
+  <%= f.dsfr_select :sens, options_traduites(Recommandation, :sens) %>
   <%= f.dsfr_number_field :ordre %>
   <%= f.dsfr_text_area :donnees_utiles %>
   <%= f.dsfr_text_area :parametres_a_saisir %>
