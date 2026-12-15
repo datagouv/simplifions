@@ -293,6 +293,43 @@ def preuve(page, ctx)
   Verify.evidence(DOSSIER, page, 'preuve', "couvertures=#{couvertures} chemins=#{chemins_lus(carte, [ctx[:portail], ctx[:logiciel]])}")
 end
 
+def carte_en_double_sans_la_brique(page, ctx)
+  double = carte_deployee(page, ctx, ctx[:double].nom).text.squish
+  raise "carte en double #{double.inspect}" unless double.include?('1/2') && double.exclude?(' et via')
+
+  double
+end
+
+def nouvelle_session(page)
+  page.quit
+  Verify.session
+end
+
+def ni_brique_ni_logiciel(page, ctx)
+  raise 'brique masquée nommée sur la page' if page.html.include?(ctx[:brique].nom)
+  raise 'logiciel listé sans autre donnée' if carte_du_bouquet(page, ctx).text(:all).include?(ctx[:logiciel].nom)
+end
+
+def brique_masquee(page, ctx)
+  ctx[:brique].update!(visible: false)
+  page.visit("/demarches/#{ctx[:demarche].slug}")
+  ni_brique_ni_logiciel(page, ctx)
+  double = carte_en_double_sans_la_brique(page, ctx)
+  Verify.evidence(DOSSIER, page, 'brique-masquee', "brique=absente logiciel=absent carte_en_double=#{double.inspect}")
+ensure
+  ctx[:brique].update!(visible: true)
+end
+
+def brique_publiee(page, ctx)
+  page.visit("/demarches/#{ctx[:demarche].slug}")
+  carte = carte_deployee(page, ctx, ctx[:logiciel].nom)
+  carte.assert_text('1/2')
+  texte = carte.text.squish
+  raise "carte du logiciel #{texte.inspect}" unless texte.include?('Via ')
+
+  Verify.evidence(DOSSIER, page, 'brique-publiee', "carte_du_logiciel=#{texte.inspect}")
+end
+
 Verify.drive(__FILE__) do |page|
   nettoyer
   ctx = creer_le_cas
@@ -309,6 +346,8 @@ Verify.drive(__FILE__) do |page|
   Verify.check('Admin solutions tab') { onglet_des_solutions(page, ctx) }
   Verify.check('Redistribution page') { page_de_la_redistribution(page, ctx) }
   Verify.check('Proof') { preuve(page, ctx) }
+  Verify.check('Hidden brique') { brique_masquee(page = nouvelle_session(page), ctx) }
+  Verify.check('Published brique') { brique_publiee(page = nouvelle_session(page), ctx) }
 ensure
   nettoyer
 end
