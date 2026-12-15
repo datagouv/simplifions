@@ -98,7 +98,7 @@ def oeil_de_la_premiere_carte(page, panneau)
   oeil = panneau.first('.solution-integratrice-card button.fr-icon-eye-line')
   carte = oeil.ancestor('.solution-integratrice-card').find('.integration-indicator__count').text
   oeil.click
-  comparer_carte_et_modale(page, carte, page.find("dialog##{oeil['aria-controls']}[open]"))
+  comparer_carte_et_modale(page, carte, page.find("dialog##{oeil['aria-controls']}[open]:has(turbo-frame[complete])"))
   page.send_keys(:escape)
   page.assert_no_selector("dialog##{oeil['aria-controls']}[open]")
 end
