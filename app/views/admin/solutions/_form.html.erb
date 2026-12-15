@@ -38,6 +38,7 @@
     <%= f.dsfr_text_field :nom %>
     <%= f.dsfr_text_field :titre_seo, **champ_de_la_categorie(f, :titre_seo) %>
     <%= render "admin/slug", f:, **champ_de_la_categorie(f, :slug) %>
+    <%= f.dsfr_number_field :ordre, min: 1, max: Cataloguable::RANG_MAXIMUM, step: 1, **champ_de_la_categorie(f, :ordre) %>
     <%= f.dsfr_text_field :site_internet, **champ_de_la_categorie(f, :site_internet) %>
     <%= f.dsfr_text_field :url_demande_acces, **champ_de_la_categorie(f, :url_demande_acces) %>
     <%= f.dsfr_check_box :france_connectee, disabled: !solution.categorie_api?, class: ("fr-hidden" unless solution.categorie_api?) %>

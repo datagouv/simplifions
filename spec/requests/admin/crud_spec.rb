@@ -2120,7 +2120,7 @@ RSpec.describe 'Administration' do
   end
 
   describe 'formulaire solution selon sa catégorie' do
-    let(:champs_fiche) { %w[slug titre_seo site_internet url_demande_acces image legende_image description_courte permet ne_permet_pas] }
+    let(:champs_fiche) { %w[slug titre_seo ordre site_internet url_demande_acces image legende_image description_courte permet ne_permet_pas] }
 
     before { sign_in admin }
 
@@ -2329,7 +2329,7 @@ RSpec.describe 'Administration' do
 
       get "/admin/solutions/#{Solution.create!(nom: 'Bouquet', categorie: 'brique_logicielle').id}/edit"
       aide = response.parsed_body.at_css('dialog input[value=base_de_donnees]').parent.at_css('.fr-hint-text').text
-      expect(aide).to start_with('Efface : Slug, Site internet')
+      expect(aide).to start_with('Efface : Slug, Rang, Site internet')
     end
 
     it 'refuse de faire d’une solution publiée un jeu de données, même sans passer par la fenêtre' do
@@ -3900,7 +3900,7 @@ RSpec.describe 'Administration' do
       expect(page.at_css('a[href="/demarches/aides"]').text.squish).to eq('Voir la page publique - nouvelle fenêtre')
       champs_sur_place = page.css('#formulaire-fiche input:not([type=hidden]), #formulaire-fiche textarea').reject { it.ancestors('dialog').any? }
       expect(champs_sur_place.pluck('name').uniq).to eq(
-        ['demarche[icone]', 'demarche[nom]', 'demarche[titre_seo]', 'demarche[slug]', 'demarche[description_courte]',
+        ['demarche[icone]', 'demarche[nom]', 'demarche[titre_seo]', 'demarche[slug]', 'demarche[ordre]', 'demarche[description_courte]',
          'demarche[type_acteur_ids][]', 'demarche[vocabulaire_ids][]', 'demarche[contexte]', 'demarche[cadre_juridique]', 'demarche[mots_clefs]']
       )
       expect(page.at_css('#demarche_nom')['value']).to eq('Aides')

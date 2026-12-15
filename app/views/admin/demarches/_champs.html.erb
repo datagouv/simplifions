@@ -15,6 +15,7 @@
   </div>
 <% end %>
 <%= render "admin/slug", f: %>
+<%= f.dsfr_number_field :ordre, min: 1, max: Cataloguable::RANG_MAXIMUM, step: 1 %>
 <%= f.dsfr_text_area :description_courte %>
 <div class="fr-grid-row fr-grid-row--gutters">
   <div class="fr-col-12 fr-col-md-6">
