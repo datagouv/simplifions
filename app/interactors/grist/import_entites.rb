@@ -42,7 +42,8 @@ class Grist::ImportEntites < Grist::ImportStep
     { 'Usagers' => 'usager', 'Types_de_simplification' => 'type_simplification',
       'Categories_de_solution' => 'solution' }.each do |table, categorie|
       each_record(table) do |gid, fields|
-        synchronise(Vocabulaire, gid, { nom: fields['Label'] || fields['Nom'], slug: fields['slug'], categorie: })
+        nom = fields['Label'] || fields['Nom']
+        synchronise(Vocabulaire, gid, { nom:, slug: fields['slug'], categorie:, nature: (CATEGORIES_SOLUTION[nom] if categorie == 'solution') })
       end
     end
   end

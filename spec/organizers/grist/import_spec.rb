@@ -11,7 +11,7 @@ RSpec.describe Grist::Import do
     result
     expect(Demarche.count).to eq(2)
     expect(Solution.count).to eq(26)
-    expect(Vocabulaire.count).to eq(9 + 6 + 4)
+    expect(Vocabulaire.count).to eq(9 + 3 + 4)
     expect(TypeActeur.count).to eq(5)
     expect(Organisation.count).to eq(4)
     expect(Recommandation.count).to eq(12)
@@ -20,8 +20,15 @@ RSpec.describe Grist::Import do
 
   it 'keeps the « Catégorie de solution » words Grist does not know, without reporting them as deleted' do
     result
-    expect(Vocabulaire.categorie_solution.where(grist_id: nil).pluck(:nature)).to contain_exactly('brique_logicielle', 'api', 'base_de_donnees', 'site_de_consultation', 'logiciel_metier_cle_en_main', 'systeme_source')
+    expect(Vocabulaire.categorie_solution.where(grist_id: nil).pluck(:nature)).to contain_exactly('api', 'base_de_donnees', 'systeme_source')
     expect(result.report[:notes].grep(/\AVocabulaire :/)).to be_empty
+  end
+
+  it 'donne à une catégorie de solution venue du Grist la nature de son nom, pour qu’une solution s’affiche avec sa catégorie' do
+    Vocabulaire.categorie_solution.where.not(grist_id: nil).delete_all
+    result
+    expect(Vocabulaire.find_by!(grist_id: 'Categories_de_solution:2').nature).to eq('logiciel_metier_cle_en_main')
+    expect(Vocabulaire.nom_de(Solution.find_by!(grist_id: 'Solutions:32').categorie)).to eq('Logiciel métier')
   end
 
   it 'keeps the « Type de solution » words and their links to solutions, unknown to Grist' do
