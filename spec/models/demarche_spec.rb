@@ -107,8 +107,8 @@ RSpec.describe Demarche do
 
     before { described_class.create!(nom: 'Brouillon entreprise', visible: false) }
 
-    it 'liste les démarches visibles dans l’ordre Grist' do
-      expect(described_class.catalogue({})).to eq([cantine, marches])
+    it 'liste les démarches visibles par ordre alphabétique quand aucune n’a de rang' do
+      expect(described_class.catalogue({})).to eq([marches, cantine])
     end
 
     it 'filtre par usager, type de simplification, catégorie de solution et type d’acteur (tous ses slugs)' do
@@ -117,14 +117,14 @@ RSpec.describe Demarche do
       expect(described_class.catalogue('categorie-de-solution' => 'logiciel-metier')).to eq([cantine])
       expect(described_class.catalogue('fournisseurs-de-service' => 'tout-acteurs-publics')).to eq([cantine])
       expect(described_class.catalogue('fournisseurs-de-service' => 'etat', 'target-users' => 'particuliers')).to be_empty
-      expect(described_class.catalogue('target-users' => '')).to eq([cantine, marches])
+      expect(described_class.catalogue('target-users' => '')).to contain_exactly(cantine, marches)
     end
 
     it 'garde, pour plusieurs valeurs d’une facette séparées par une virgule, les démarches de l’une ou l’autre' do
       Vocabulaire.create!(nom: 'Entreprises', slug: 'entreprises', categorie: 'usager').then { marches.vocabulaires << it }
 
-      expect(described_class.catalogue('target-users' => 'particuliers,entreprises')).to eq([cantine, marches])
-      expect(described_class.catalogue('fournisseurs-de-service' => 'communes,etat')).to eq([cantine, marches])
+      expect(described_class.catalogue('target-users' => 'particuliers,entreprises')).to contain_exactly(cantine, marches)
+      expect(described_class.catalogue('fournisseurs-de-service' => 'communes,etat')).to contain_exactly(cantine, marches)
       expect(described_class.catalogue('target-users' => 'particuliers,entreprises', 'fournisseurs-de-service' => 'etat'))
         .to eq([marches])
     end
@@ -141,7 +141,7 @@ RSpec.describe Demarche do
     it 'trie par date de création ou de mise à jour, pertinence sinon' do
       expect(described_class.catalogue('sort' => '-created')).to eq([cantine, marches])
       expect(described_class.catalogue('sort' => '-last_modified')).to eq([marches, cantine])
-      expect(described_class.catalogue('sort' => 'autre')).to eq([cantine, marches])
+      expect(described_class.catalogue('sort' => 'autre')).to eq([marches, cantine])
     end
   end
 
