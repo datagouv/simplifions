@@ -41,6 +41,7 @@ Index for `simplifions-verify`. One file per user-facing feature; each holds the
 - [import-grist.md](import-grist.md) — import the catalogue from Grist into a throwaway database; every solution image attached, data.gouv chained.
 - [contenu-html-grist.md](contenu-html-grist.md) — the HTML typed in Grist markdown fields (DSFR callout, `<hr>`) shows on the public pages, never `raw HTML omitted`.
 - [rafraichissement-nuit.md](rafraichissement-nuit.md) — run the nightly data.gouv refresh job on a throwaway database, a démarche created in the admin kept, and see the 00:30 UTC recurring task registered in production only.
+- [infolettre.md](infolettre.md) — subscribe to the newsletter from the block above the footer: keyboard, malformed address, Brevo unreachable, trap field, sending limit, confirmation page; absent from the admin.
 - [rafraichissement-admin.md](rafraichissement-admin.md) — click the admin button that refreshes the catalogue on a throwaway database; the button stays disabled during the run, the dashboard ends on `terminé`.
 - [admin-dates.md](admin-dates.md) — create then edit a démarche in the administration: `cree_le` and `modifie_le` set by themselves, no date field in the form.
 - [admin-lecture-seule.md](admin-lecture-seule.md) — the Grist identifier is never a field in the administration; a solution's data.gouv fields show as text.
