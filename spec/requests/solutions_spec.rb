@@ -489,7 +489,7 @@ RSpec.describe 'Solutions' do
       expect(voir[:href]).to eq('/demarches/marches-publics#solutions-integratrices')
       expect(carte('Marchés publics')).to have_no_link('Comparer avec les autres solutions')
       expect(carte('Cantine').all('a').size).to eq(1)
-      expect(liens_matomo('Marchés publics').last)
+      expect(liens_matomo('Marchés publics').first)
         .to eq(["Solution › Cas d'usages simplifiables", 'Solutions intégrant la source pour cette démarche', 'Marchés publics'])
     end
 
@@ -499,8 +499,23 @@ RSpec.describe 'Solutions' do
       comparer = carte('Marchés publics').find_link('Comparer avec les autres solutions')
       expect(comparer[:href]).to eq('/demarches/marches-publics#solutions-integratrices')
       expect(liens_matomo('Marchés publics'))
-        .to eq([["Solution › Cas d'usages simplifiables", "Ouvrir un cas d'usage", 'Marchés publics'],
-                ["Solution › Cas d'usages simplifiables", 'Comparer avec les autres solutions', 'Marchés publics']])
+        .to eq([["Solution › Cas d'usages simplifiables", 'Comparer avec les autres solutions', 'Marchés publics'],
+                ["Solution › Cas d'usages simplifiables", "Ouvrir un cas d'usage", 'Marchés publics']])
+    end
+
+    it 'montre sur la carte combien des API utiles au cas d’usage la solution intègre' do
+      get solution_path('acheteza')
+
+      expect(carte('Marchés publics').text(:all).squish).to include('1/1 API ou jeux de données intégrés')
+      infobulle = carte('Marchés publics').find('button.integration-indicator__label')
+      expect([zone_matomo(infobulle), infobulle['data-matomo-action'], infobulle['data-matomo-nom']])
+        .to eq(["Solution › Cas d'usages simplifiables", "Afficher l'infobulle d'intégration", 'Acheteza : Marchés publics [Logiciel métier]'])
+    end
+
+    it 'ne montre pas de compteur sur la fiche d’une source de données recommandée' do
+      get solution_path('bouquet-api-entreprise')
+
+      expect(cartes).to have_no_css('.integration-indicator')
     end
   end
 

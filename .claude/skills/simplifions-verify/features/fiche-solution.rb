@@ -45,9 +45,17 @@ def vers_les_solutions(solution) = ['Comparer avec les autres solutions', %(Solu
 
 def lien_vers_les_solutions(carte) = carte.all('a').map { it.text.squish.sub(/ ?: .*\z/, '') }.find { it.start_with?('Comparer', 'Solutions intégrant') }
 
+def compteur_lu(carte)
+  gris = carte.all('.cas-usage-compteur', wait: 0).first
+  return unless gris
+
+  [gris.find('.integration-indicator__count').text, gris.find('.integration-indicator__label').text, lien_vers_les_solutions(gris)]
+end
+
 def cartes_lues(page)
   page.find(ZONE_CAS_USAGES).all('.demarche-card').map do |carte|
-    [carte.find('h3').text, carte.has_css?('h3 a', wait: 0), carte.has_link?('Consulter la démarche', wait: 0), lien_vers_les_solutions(carte)]
+    [carte.find('h3').text, carte.has_css?('h3 a', wait: 0), carte.all('a').last.text.squish.start_with?('Consulter la démarche'),
+     lien_vers_les_solutions(carte), compteur_lu(carte)]
   end
 end
 
@@ -57,7 +65,14 @@ def lien_attendu(solution, demarche)
   vers_les_solutions(solution)[demarche.id.in?(solution.demarche_ids_recommandantes) ? 1 : 0]
 end
 
-def cartes_attendues(solution) = solution.demarches_simplifiables.map { [it.titre, false, true, lien_attendu(solution, it)] }
+def compteur_attendu(solution, demarche)
+  return if demarche.id.in?(solution.demarche_ids_recommandantes)
+
+  couverture = demarche.couverture(solution)
+  [couverture.join('/'), 'API ou jeux de données intégrés', lien_attendu(solution, demarche)] if couverture.last.positive?
+end
+
+def cartes_attendues(solution) = solution.demarches_simplifiables.map { [it.titre, false, true, lien_attendu(solution, it), compteur_attendu(solution, it)] }
 
 def fond_au_survol(page, carte)
   fond = -> { page.evaluate_script('getComputedStyle(arguments[0]).backgroundColor', carte) }
@@ -120,6 +135,22 @@ def cartes_sur_telephone(page, solution)
   Verify.evidence('fiche-solution', page, 'tuiles-telephone', "largeur=#{largeurs.join('/')}")
 end
 
+def logiciel_aux_compteurs
+  Solution.visibles.where(categorie: 'logiciel_metier_cle_en_main').where.not(slug: nil)
+    .max_by { |logiciel| logiciel.demarches_simplifiables.count { compteur_attendu(logiciel, it) } }
+end
+
+def compteurs_d_un_logiciel(page)
+  solution = logiciel_aux_compteurs
+  page.current_window.resize_to(1280, 1024)
+  page.visit("/solutions/#{solution.slug}")
+  attendues = cartes_attendues(solution)
+  raise "cartes #{cartes_lues(page)} au lieu de #{attendues}" unless cartes_lues(page) == attendues
+
+  page.scroll_to(page.find(ZONE_CAS_USAGES), align: :top)
+  Verify.evidence('fiche-solution', page, 'compteurs', "slug=#{solution.slug} compteurs=#{attendues.map { it.last&.first }}")
+end
+
 def solution_aux_deux_cas
   Solution.visibles.where.not(slug: nil).select { |solution| solution.demarches_simplifiables.any? { it.integratrices_par_categorie.empty? } }
     .max_by { it.demarches_simplifiables.size }
@@ -150,5 +181,6 @@ Verify.drive(__FILE__) do |page|
   Verify.check("Cas d'usage cards") { cartes_de_cas_usage(page, aux_deux_cas) }
   Verify.check('Compare from a card') { comparer_depuis_une_carte(page) }
   Verify.check("Cas d'usage cards on a phone") { cartes_sur_telephone(page, aux_deux_cas) }
-  Verify.check('Proof') { Verify.captures_presentes('fiche-solution', %w[dernier-onglet fleche-carte image-exemple tuiles-ordinateur apres-comparer tuiles-telephone]) }
+  Verify.check('Counters on a logiciel') { compteurs_d_un_logiciel(page) }
+  Verify.check('Proof') { Verify.captures_presentes('fiche-solution', %w[dernier-onglet fleche-carte image-exemple tuiles-ordinateur apres-comparer tuiles-telephone compteurs]) }
 end
