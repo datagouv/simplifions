@@ -12,10 +12,11 @@ class Admin::OrganisationsController < Admin::BaseController
   def edit; end
 
   def create
-    @organisation = Organisation.new(organisation_params)
-    return render :sur_place, formats: :turbo_stream, status: @organisation.save ? :ok : :unprocessable_content if params[:sur_place]
+    @organisation = Organisation.new
+    enregistree = @organisation.enregistrer(organisation_params)
+    return render :sur_place, formats: :turbo_stream, status: enregistree ? :ok : :unprocessable_content if params[:sur_place]
 
-    if @organisation.save
+    if enregistree
       redirige_vers_la_fiche(@organisation)
     else
       render :new, status: :unprocessable_content
@@ -23,7 +24,7 @@ class Admin::OrganisationsController < Admin::BaseController
   end
 
   def update
-    if @organisation.update(organisation_params)
+    if @organisation.enregistrer(organisation_params)
       redirige_vers_la_fiche(@organisation)
     else
       render :edit, status: :unprocessable_content
@@ -31,7 +32,8 @@ class Admin::OrganisationsController < Admin::BaseController
   end
 
   def destroy
-    @organisation.destroy!
+    return render :edit, status: :unprocessable_content unless @organisation.destroy
+
     redirect_to admin_organisations_path, notice: t('admin.supprime', nom: nom_de(@organisation)), status: :see_other
   end
 

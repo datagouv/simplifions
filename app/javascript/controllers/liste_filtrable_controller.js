@@ -39,9 +39,9 @@ export default class extends Controller {
     const seulementEnProduction = this.hasProductionTarget && this.productionTarget.checked
     this.elementTargets.forEach((element) => {
       const texte = sansAccent(`${element.querySelector("label").textContent} ${element.dataset.listeFiltrableMotsCles ?? ""}`)
-      const cochee = element.querySelector("input").checked
-      const ecartee = seulementEnProduction && element.dataset.listeFiltrableEnProduction === "false" && !cochee
-      const visible = !ecartee && (mots.length ? mots.every((mot) => texte.includes(mot)) : this.ouvert || cochee)
+      const gardee = element.querySelector("input").checked || "listeFiltrableEnErreur" in element.dataset
+      const ecartee = seulementEnProduction && element.dataset.listeFiltrableEnProduction === "false" && !gardee
+      const visible = !ecartee && (mots.length ? mots.every((mot) => texte.includes(mot)) : this.ouvert || gardee)
       element.classList.toggle("fr-hidden", !visible)
     })
     this.resultatsTarget.classList.toggle("fr-background-alt--grey", this.ouvert || mots.length > 0)

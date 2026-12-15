@@ -1468,6 +1468,89 @@ RSpec.describe 'Administration' do
       end
     end
 
+    describe 'une organisation ne rend pas privée une solution recommandée' do
+      let(:dinum) { Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public') }
+      let(:editeur) { Organisation.create!(nom: 'Éditeur', public_ou_prive: 'Privé') }
+
+      def recommandee(nom, organisations, demarches: %w[Cantine], **attributs)
+        Solution.create!(nom:, organisations:, **attributs).tap do |solution|
+          demarches.each { Recommandation.create!(demarche: Demarche.create!(nom: it), solution:, niveau: :niveau_1) }
+        end
+      end
+
+      def enregistrer(organisation, attributs)
+        patch "/admin/organisations/#{organisation.id}", params: { organisation: { solution_ids: [''] + organisation.solution_ids, **attributs } }
+      end
+
+      it 'refuse de changer son type, nomme les solutions dans le bandeau et met « Public ou privé » en erreur' do
+        recommandee('API SFIP', [dinum], categorie: 'api', a_une_fiche: true, demarches: %w[Cantine Bourse])
+        recommandee('FranceConnect', [dinum])
+
+        enregistrer(dinum, public_ou_prive: 'Privé')
+        expect(response).to have_http_status(:unprocessable_content)
+        message = 'Une organisation qui a des solutions recommandées dans des démarches ne peut pas être privée. ' \
+                  'Cette organisation a déjà des solutions recommandées dans des démarches. Ces solutions : API SFIP (2 démarches), FranceConnect (1 démarche).' \
+                  'Retirez ces solutions des démarches où elles sont recommandées, ou bien repassez cette organisation en public pour continuer.'
+        lien = response.parsed_body.at_css('.fr-alert li a')
+        expect(lien.text).to eq('Public ou privé : cette organisation ne peut pas être privée, car des solutions sont recommandées dans des démarches.')
+        expect(lien['href']).to eq('#organisation_public_ou_prive')
+        expect(response.parsed_body.css('.fr-alert li').size).to eq(1)
+        champ = response.parsed_body.at_css('fieldset#organisation_public_ou_prive.fr-fieldset--error')
+        expect(champ.at_css('#organisation_public_ou_prive-messages').text.strip).to eq(message)
+        expect(champ.css('.fr-message br').size).to eq(1)
+        expect(dinum.reload.public_ou_prive).to eq('Public')
+      end
+
+      it 'refuse de décocher ou de cocher une solution qu’elle rendrait privée, garde sa case affichée en erreur, sans enregistrer les cases' do
+        sfip = recommandee('API SFIP', [dinum, editeur], categorie: 'api', a_une_fiche: true, demarches: %w[Cantine Bourse])
+        anct = Organisation.create!(nom: 'ANCT')
+        ps = recommandee('API PS', [anct], categorie: 'api', a_une_fiche: true)
+
+        patch "/admin/organisations/#{dinum.id}", params: { organisation: { solution_ids: [''] } }
+        lien = response.parsed_body.at_css('.fr-alert li a')
+        expect(lien.text).to eq('API SFIP ne peut pas être décochée : elle deviendrait privée alors qu’elle est recommandée dans 2 démarches.')
+        expect(lien['href']).to eq("#organisation_solution_ids_#{sfip.id}")
+        case_refusee = response.parsed_body.at_css("[data-liste-filtrable-en-erreur]:has(#organisation_solution_ids_#{sfip.id})")
+        expect(case_refusee.at_css('.fr-checkbox-group--error .fr-message').text)
+          .to eq('Retirez cette solution des démarches où elle est recommandée, ou bien recochez-la pour continuer.')
+        expect(case_refusee.at_css('input')['aria-describedby']).to eq("organisation_solution_ids_#{sfip.id}_messages")
+        expect(response.parsed_body.at_css('.fr-fieldset--error')).to be_nil
+        expect(sfip.reload.organisations).to contain_exactly(dinum, editeur)
+
+        patch "/admin/organisations/#{editeur.id}", params: { organisation: { solution_ids: ['', sfip.id, ps.id] } }
+        expect(response.parsed_body.css('.fr-alert li').map(&:text)).to eq(['API PS ne peut pas être cochée : elle deviendrait privée alors qu’elle est recommandée dans 1 démarche.'])
+        expect(response.parsed_body.at_css('.fr-checkbox-group--error .fr-message').text).to include('décochez-la')
+        expect(ps.reload.organisations).to eq([anct])
+      end
+
+      it 'refuse de créer une organisation privée qui coche une solution qu’elle rendrait privée' do
+        ps = recommandee('API PS', [Organisation.create!(nom: 'ANCT')], categorie: 'api', a_une_fiche: true)
+
+        post '/admin/organisations', params: { organisation: { nom: 'Éditeur SAS', public_ou_prive: 'Privé', solution_ids: ['', ps.id] } }
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body.css('.fr-alert li').map(&:text)).to eq(['API PS ne peut pas être cochée : elle deviendrait privée alors qu’elle est recommandée dans 1 démarche.'])
+        expect(Organisation.where(nom: 'Éditeur SAS')).to be_empty
+      end
+
+      it 'refuse de supprimer le seul opérateur public d’une solution recommandée' do
+        recommandee('API SFIP', [dinum, editeur], categorie: 'api', a_une_fiche: true, demarches: %w[Cantine Bourse])
+
+        delete "/admin/organisations/#{dinum.id}"
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body.css('.fr-alert li').map(&:text))
+          .to eq(['« DINUM » ne peut pas être supprimée : ces solutions deviendraient privées alors qu’elles sont recommandées dans des démarches : API SFIP (2 démarches).'])
+        expect(Organisation.exists?(dinum.id)).to be(true)
+      end
+
+      it 'laisse modifier une organisation dont une solution est déjà privée et recommandée' do
+        recommandee('API SFIP', [dinum], categorie: 'api', a_une_fiche: true).organisations = [editeur]
+
+        enregistrer(editeur, nom: 'Éditeur SAS')
+        expect(response).to have_http_status(:see_other)
+        expect(editeur.reload.nom).to eq('Éditeur SAS')
+      end
+    end
+
     it 'nomme les solutions qu’une organisation rendrait privées' do
       dinum = Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public', solutions: [bouquet, Solution.create!(nom: 'Démarches simplifiées')])
       expect(confirmation("/admin/organisations/#{dinum.id}/edit"))
