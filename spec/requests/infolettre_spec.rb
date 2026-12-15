@@ -125,6 +125,61 @@ RSpec.describe 'Infolettre' do
     end
   end
 
+  describe 'le bloc d’inscription' do
+    def bloc = response.parsed_body.at('#infolettre')
+
+    it 'invite à s’abonner au-dessus du pied de page de chaque page publique' do
+      get demarches_path
+
+      expect(bloc.at('h2').text).to eq('Abonnez-vous à notre lettre d’information')
+      expect(bloc.at('form')['action']).to eq('/infolettre')
+      expect(bloc.at('input[type="email"]')['name']).to eq('infolettre[email]')
+      expect(bloc.next_element['id']).to eq('footer')
+    end
+
+    it 'dit dans le bloc pourquoi l’adresse est refusée, sans bandeau en haut de la page' do
+      post '/infolettre', params: { infolettre: { email: 'nom@' } }, headers: { 'Referer' => 'http://www.example.com/demarches' }
+      follow_redirect!
+
+      expect(bloc.at('.fr-input-group--error .fr-message--error').text.strip)
+        .to eq('Saisissez une adresse e-mail valide, par exemple nom@example.com.')
+      expect(bloc.at('input[type="email"]')['aria-invalid']).to eq('true')
+      expect(response.parsed_body.at('main .fr-alert')).to be_nil
+    end
+
+    it 'confirme la demande dans le bloc, sans marquer le champ faux' do
+      credentials_factices
+      stub_request(:post, 'https://api.brevo.com/v3/contacts/doubleOptinConfirmation').to_return(status: 201, body: '{}')
+
+      post '/infolettre', params: { infolettre: { email: 'nom@example.com' } }
+      follow_redirect!
+
+      expect(bloc.at('.fr-message--valid').text.strip)
+        .to eq('Si l’adresse est valide, vous allez recevoir un e-mail pour confirmer votre inscription.')
+      expect(bloc.at('input[type="email"]')['aria-invalid']).to be_nil
+    end
+
+    it 'dit que l’inscription a échoué sans marquer faux une adresse bien écrite' do
+      credentials_factices
+      stub_request(:post, 'https://api.brevo.com/v3/contacts/doubleOptinConfirmation').to_return(status: 500)
+
+      post '/infolettre', params: { infolettre: { email: 'nom@example.com' } }
+      follow_redirect!
+
+      expect(bloc.at('.fr-message--error').text.strip).to eq('L’inscription n’a pas pu se faire. Réessayez dans quelques minutes.')
+      expect(bloc.at('input[type="email"]')['aria-invalid']).to be_nil
+    end
+
+    it 'n’apparaît ni dans l’administration ni sur la page de connexion' do
+      get new_admin_session_path
+      expect(bloc).to be_nil
+
+      sign_in Admin.create!(email: 'dorine@example.gouv.fr', password: 'mot-de-passe-solide')
+      get admin_root_path
+      expect(bloc).to be_nil
+    end
+  end
+
   describe 'GET /infolettre/confirmee' do
     it 'ramène à l’accueil celui qui a cliqué le lien de l’e-mail de Brevo, avec la confirmation de son inscription' do
       get '/infolettre/confirmee'
