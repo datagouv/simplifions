@@ -1,4 +1,6 @@
 class InfolettresController < ApplicationController
+  rate_limit to: 3, within: 1.minute, only: :create, with: -> { revenir_au_bloc('trop_de_demandes') }
+
   def create
     return revenir_au_bloc('demande_envoyee') if inscription[:reference].present?
 
