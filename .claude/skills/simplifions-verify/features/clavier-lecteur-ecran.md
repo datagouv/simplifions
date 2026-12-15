@@ -25,7 +25,7 @@ The first Tab of any page lands on a « Contenu » skip link that jumps to the m
 
 Drive: `features/clavier-lecteur-ecran.rb` (SKILL.md § Drive).
 
-Preconditions: catalogue imported; a visible solution with several integrating solutions; a visible démarche whose recommandation lists two endpoints or more; a visible démarche with a title icon and a site de consultation.
+Preconditions: catalogue imported; a visible solution with several integrating solutions; a visible démarche whose first recommandation with useful data lists two endpoints or more, all APIs; a visible démarche with a title icon and a site de consultation.
 
 - **Contenu.** Visit `/`, `send_keys(:tab)` on `body`: the focused element reads `Contenu`; Enter, then Tab: the focused element is inside `#content`, `performance.timeOrigin` unchanged.
 - **Étiquettes.** On `/demarches`, `send_keys(:tab)` on the first tag under `Démarches à destination des`: the focus is on the second tag, path still `/demarches`, same `timeOrigin`. Enter: that tag is pressed (`aria-pressed=true`) and the focus is on the result count (the count against the base is `catalogue-cas-usages.rb`).

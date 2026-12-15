@@ -26,6 +26,7 @@ Index for `simplifions-verify`. One file per user-facing feature; each holds the
 
 - [catalogue-cas-usages.md](catalogue-cas-usages.md) — search and filter the cas d'usages list; the count matches the database.
 - [fiche-cas-usage.md](fiche-cas-usage.md) — open a cas d'usage from the list and unfold a recommended data source; a moyen d'accès with no solution stays a readable, non-clickable line.
+- [carte-systemes-sources.md](carte-systemes-sources.md) — a recommendation whose useful data are systèmes d'information sources speaks of them, not of endpoints; its counters and the démarche total say « données ».
 - [matomo-evenements.md](matomo-evenements.md) — the events sent for each visitor gesture, read from the requests the browser sent; a logged-in admin is not measured.
 - [fiche-solution.md](fiche-solution.md) — open a solution: operator badge, one tab per category of integrating solution with its count.
 - [avis-page.md](avis-page.md) — say whether an article or a fiche was useful: one Matomo event per vote, a thank-you, and after Non or Moyennement a link to write what is missing.

@@ -5,7 +5,7 @@
    lien_fiche = (solution_path(cible.slug) if cible.page_publique?)
    nom_demarche = titre_demarche(recommandation.demarche)
    couvertures = recommandation.couvertures
-   acces_direct = cible.categorie_base_de_donnees? ? 'Par le jeu de données directement' : "Par l'API directement"
+   acces_direct = mot_des_donnees(recommandation, :acces_direct)
    accordeons = { 'brique_logicielle' => %w[fr-icon-code-box-fill api],
                   'logiciel_metier_cle_en_main' => %w[fr-icon-mac-fill logiciels],
                   'site_de_consultation' => %w[fr-icon-seo-fill sites] } %>
@@ -67,18 +67,16 @@
             <% end %>
             <% if utiles.any? %>
               <p class="fr-mt-4w">
-                <b>
-                  <span title="Un endpoint est une sous-partie d'une API, un point d'accès spécifique à l'intérieur de l'API." class="endpoint-term">Endpoints</span>
-                  de l'API utiles pour ce cas d'usage :
-                </b>
+                <b><%= mot_des_donnees(recommandation, :titre_html) %></b>
               </p>
               <div class="fr-table fr-table--multiline fr-table--no-caption fr-table--sm" data-controller="endpoints"
-                data-endpoints-solution-value="<%= cible.nom %>">
+                data-endpoints-solution-value="<%= cible.nom %>" data-endpoints-unite-value="<%= mot_des_donnees(recommandation, :unite) %>"
+                data-endpoints-unites-value="<%= mot_des_donnees(recommandation, :unites) %>">
                 <div class="fr-table__header">
                   <div class="fr-search-bar" role="search">
-                    <label class="fr-label" for="<%= dom_id(recommandation, :filtre_endpoints) %>">Filtrer les endpoints</label>
+                    <label class="fr-label" for="<%= dom_id(recommandation, :filtre_endpoints) %>"><%= mot_des_donnees(recommandation, :filtre) %></label>
                     <input id="<%= dom_id(recommandation, :filtre_endpoints) %>" class="fr-input" type="search"
-                      placeholder="Rechercher les endpoints utiles par mots-clés..."
+                      placeholder="<%= mot_des_donnees(recommandation, :placeholder) %>"
                       data-endpoints-target="input" data-action="input->endpoints#filter keydown.enter->endpoints#valider">
                     <button type="button" class="fr-btn" data-action="endpoints#valider">Filtrer</button>
                   </div>
@@ -90,13 +88,13 @@
                       <table>
                         <thead>
                           <tr>
-                            <th class="fr-col--md fr-py-2w" scope="col">Endpoints utiles de l'API</th>
+                            <th class="fr-col--md fr-py-2w" scope="col"><%= mot_des_donnees(recommandation, :colonne) %></th>
                             <th class="fr-col--lg fr-py-2w" scope="col">Description de l'utilité pour le cas d'usage «&nbsp;<%= nom_demarche %>&nbsp;»</th>
                           </tr>
                         </thead>
                         <tbody>
                           <tr hidden data-endpoints-target="empty">
-                            <td colspan="2"><i>Aucun endpoint ne correspond à votre recherche.</i></td>
+                            <td colspan="2"><i><%= mot_des_donnees(recommandation, :vide) %></i></td>
                           </tr>
                           <% utiles.each do |utile| %>
                             <tr data-endpoints-target="row">
@@ -112,7 +110,7 @@
                               <% if utile.description.present? %>
                                 <td class="fr-text--sm fr-py-1w"><%= markdown(utile.description) %></td>
                               <% else %>
-                                <td><i class="fr-text--xs">Cet endpoint est identifié comme utile pour ce cas d'usage.</i></td>
+                                <td><i class="fr-text--xs"><%= mention_de_l_utile(utile) %></i></td>
                               <% end %>
                             </tr>
                           <% end %>

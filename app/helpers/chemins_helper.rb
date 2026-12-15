@@ -23,16 +23,13 @@ module CheminsHelper
   def sujet_de_la_phrase_du_chemin(chemin, solution)
     return "La solution #{solution.nom} récupère " unless chemin.en_direct
 
-    "La solution #{solution.nom} intègre #{designation_definie(chemin.en_direct)} « #{chemin.en_direct.nom} » en direct, et récupère aussi "
+    "La solution #{solution.nom} intègre #{mot_des_donnees(chemin.en_direct, :designation_definie)} « #{chemin.en_direct.solution.nom} » en direct, et récupère aussi "
   end
-
-  def designation(solution) = solution.categorie_base_de_donnees? ? 'jeu de données' : 'API'
-  def designation_definie(solution) = solution.categorie_base_de_donnees? ? 'le jeu de données' : "l'API"
 
   def partiel_du_chemin(chemin) = (" · partiel : sans #{chemin.manquantes.map(&:nom).join(', ')}" if chemin.partiel?)
 
   def mention_du_chemin(chemin, prefixe:, avec_liens:)
-    debut = chemin.en_direct ? "#{designation(chemin.en_direct)} « #{chemin.en_direct.nom} » et via " : 'via '
+    debut = chemin.en_direct ? "#{mot_des_donnees(chemin.en_direct, :designation)} « #{chemin.en_direct.solution.nom} » et via " : 'via '
     safe_join([debut, noms_des_chemins(chemin.via, prefixe:, avec_liens:), partiel_du_chemin(chemin)].compact)
   end
 

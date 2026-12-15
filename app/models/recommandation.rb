@@ -239,7 +239,7 @@ class Recommandation < ApplicationRecord
 
   def chemin_direct(donnee, obtentions)
     briques = obtentions.select { it.brique && meme_source?(it.donnee, donnee) }.map(&:brique).uniq
-    Chemin.new(via: briques, manquantes: [], en_direct: (solution if briques.any?))
+    Chemin.new(via: briques, manquantes: [], en_direct: (self if briques.any?))
   end
 
   def meme_source?(une, autre) = feuilles[une.id].intersect?(feuilles[autre.id])

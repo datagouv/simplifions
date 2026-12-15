@@ -6,7 +6,7 @@
     <div class="fr-table__container">
       <div class="fr-table__content">
         <table>
-          <caption>API et jeux de données utiles intégrés par chaque solution : <%= titre %></caption>
+          <caption><%= texte_de_la_demarche(demarche, :legende) %> : <%= titre %></caption>
           <colgroup span="2"></colgroup>
           <% groupes.each do |_titre, utiles| %>
             <colgroup span="<%= utiles.size %>"></colgroup>
