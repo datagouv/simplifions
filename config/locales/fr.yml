@@ -11,6 +11,10 @@ fr:
     formats:
       court: "%d/%m/%Y à %H:%M"
   infolettre:
+    demande_envoyee: "Si l’adresse est valide, vous allez recevoir un e-mail pour confirmer votre inscription."
+    adresse_invalide: "Saisissez une adresse e-mail valide, par exemple nom@example.com."
+    trop_de_demandes: "Trop de demandes en peu de temps : réessayez dans une minute."
+    echec: "L’inscription n’a pas pu se faire. Réessayez dans quelques minutes."
     confirmee: "Votre inscription est confirmée : vous recevrez la lettre d’information de Simplifions."
   catalogue:
     renvoi:

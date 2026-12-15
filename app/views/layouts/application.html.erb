@@ -252,6 +252,7 @@
       <% end %>
       <%= yield %>
     </main>
+    <%= render "layouts/infolettre" unless page_d_administration? || devise_controller? %>
     <%= render "layouts/footer" %>
   </body>
 </html>
