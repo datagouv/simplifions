@@ -773,7 +773,7 @@ RSpec.describe 'Administration' do
       particuliers = Vocabulaire.create!(nom: 'Particuliers', slug: 'particuliers', categorie: 'usager')
       api = Solution.create!(nom: 'API QF', categorie: 'api')
       demarche = Demarche.create!(nom: 'Aides')
-      Recommandation.create!(demarche:, solution: api, niveau: :niveau_1)
+      Recommandation.create!(demarche:, solution: api, niveau: :niveau_2)
       Integration.create!(integratrice: Solution.create!(nom: 'Bouquet'), integree: api, type_integration: 'consomme')
       get "/admin/demarches/#{demarche.id}/edit"
       en_colonnes = response.parsed_body.at_css('#formulaire-fiche').css("input[type=checkbox]:not([name$='[vocabulaire_ids][]']), input[value='#{particuliers.id}']").to_h do |case_a_cocher|
