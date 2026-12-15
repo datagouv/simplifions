@@ -20,6 +20,6 @@ module SolutionsHelper
 
   def couverture_utile(solution, demarche)
     couverture = demarche.couverture(solution)
-    couverture if couverture.last.positive?
+    couverture if couverture.last.positive? && demarche.integratrices.exists?(solution.id)
   end
 end

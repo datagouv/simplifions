@@ -4,10 +4,12 @@
    usagers = @demarche.usagers
    acteurs = @demarche.acteurs
    par_categorie = @demarche.integratrices_par_categorie
-   onglets = [['donnees-disponibles', 'Données disponibles et utiles', @demarche.recommandations_publiees.size],
-              ['solutions-integratrices', 'Solutions ayant intégré ces données', par_categorie.values.sum(&:size)]]
+   a_transmettre = @demarche.cartes_a_transmettre
+   onglets = [['donnees-disponibles', 'Données disponibles et utiles', @demarche.cartes_a_recuperer.size],
+              ['solutions-integratrices', 'Solutions ayant intégré ces données', par_categorie.values.sum(&:size)],
+              *([['donnees-a-transmettre', 'Données à partager', a_transmettre.size]] if a_transmettre.any?)]
    sections = [['contexte-et-cadre-juridique', 'Contexte et cadre juridique'],
-               *onglets.first(par_categorie.any? ? 2 : 1).map { it.first(2) }]
+               *onglets.select.with_index { |(_, _, nombre), index| index.zero? || nombre.positive? }.map { it.first(2) }]
    lien_modification = contact_path("modifier-cas-usage", demarche: @demarche.slug) %>
 <div data-controller="affichage-personnalise tri-solutions" data-tri-solutions-tableau-utile-value="<%= @demarche.tableau_comparatif_utile? %>"
   <%= tag.attributes(data: matomo_zone("Cas d'usage", @demarche.nom)) %>>
@@ -78,7 +80,7 @@
       aria-labelledby="onglet-donnees-disponibles" tabindex="0">
       <div class="fr-container fiche-page">
         <h2 class="fr-sr-only"><%= onglets[0][1] %></h2>
-        <%= render partial: 'demarches/recommandation', collection: @demarche.recommandations_publiees, as: :recommandation,
+        <%= render partial: 'demarches/recommandation', collection: @demarche.cartes_a_recuperer, as: :recommandation,
               locals: { lien_modification:, demarche: @demarche } %>
         <% if (nombre = onglets[1][2]).positive? %>
           <% tableau_utile = @demarche.tableau_comparatif_utile? %>
@@ -108,6 +110,14 @@
               data-matomo-action="Afficher les solutions" data-matomo-nom="Cartes"><%= nombre == 1 ? 'Voir la solution' : "Voir les #{nombre} solutions" %></a>
           </div>
         <% end %>
+        <% if a_transmettre.any? %>
+          <div class="fr-background-alt--green-menthe fr-p-3w fr-mb-4w fr-grid-row fr-grid-row--middle fr-grid-row-gutters">
+            <p class="fr-col-12 fr-col-md fr-mb-2w fr-mb-md-0">
+              <span class="fr-text--lg fr-text--bold">Partagez vos données pour simplifier d’autres démarches</span>
+            </p>
+            <a href="#donnees-a-transmettre" class="fr-btn fr-btn--secondary fr-btn--icon-right fr-icon-arrow-right-line">Voir les données à partager</a>
+          </div>
+        <% end %>
       </div>
     </div>
     <div id="solutions-integratrices" class="fr-tabs__panel fr-background-alt--beige-gris-galet" role="tabpanel"
@@ -117,6 +127,19 @@
         <%= render 'demarches/solutions_integratrices', demarche: @demarche, par_categorie:, lien_modification: %>
       </div>
     </div>
+    <% if a_transmettre.any? %>
+      <div id="donnees-a-transmettre" class="fr-tabs__panel" role="tabpanel" aria-labelledby="onglet-donnees-a-transmettre" tabindex="0">
+        <div class="fr-container fiche-page">
+          <h2 class="fr-sr-only"><%= onglets[2][1] %></h2>
+          <p class="fr-text--lg fr-mb-4w">
+            Pour simplifier cette démarche, il est utile de partager les données
+            que votre organisme détient déjà. Les API ci-dessous permettent de les partager à d’autres administrations.
+          </p>
+          <%= render partial: 'demarches/recommandation', collection: a_transmettre, as: :recommandation,
+                locals: { lien_modification:, demarche: @demarche } %>
+        </div>
+      </div>
+    <% end %>
   </div>
 
   <%= yield :modales_integrations %>

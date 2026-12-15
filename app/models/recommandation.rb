@@ -11,6 +11,7 @@ class Recommandation < ApplicationRecord
   validates :niveau, presence: true
   enum :sens, { recuperer: 0, transmettre: 1 }
   validates :sens, presence: true
+  validates :parametres_a_saisir, absence: { message: :inutile_pour_partager }, if: :transmettre?, on: :admin
   normalizes :grist_id, with: ->(valeur) { valeur.presence }
   validates :grist_id, uniqueness: true, allow_nil: true
   normalizes :url_demande_acces, with: ->(url) { url.strip }
@@ -103,16 +104,16 @@ class Recommandation < ApplicationRecord
 
   def self.ransackable_associations(_auth_object = nil) = %w[demarche solution]
 
-  def enregistrer(attributs)
+  def enregistrer(attributs, contexte = nil)
     attributs = sans_retrait_si_masquee(sans_publication_de_donnee_utile(attributs))
     return publier_avec_la_demarche if retrait_en_attente? && publication_demandee?(attributs)
-    return super if publication_demandee?(attributs)
-    return enregistrer_brouillon(attributs.merge('visible' => '1')) if devient_donnee_utile?(attributs)
-    return super unless new_record?
+    return super(attributs, contexte:) if publication_demandee?(attributs)
+    return enregistrer_brouillon(attributs.merge('visible' => '1'), contexte) if devient_donnee_utile?(attributs)
+    return super(attributs, contexte:) unless new_record?
 
     assign_attributes(attributs)
     self.brouillon = { 'visible' => '1', 'modifie_le' => modifie_le, 'commence_le' => Time.current }
-    save
+    save(context: contexte)
   end
 
   def publier_avec_la_demarche = appliquer_brouillon.retiree? ? destroy! : ecrire('visible' => '1')

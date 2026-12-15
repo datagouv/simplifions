@@ -48,7 +48,7 @@ class Admin::RecommandationsController < Admin::BaseController
   end
 
   def enregistrer_puis_repondre(page)
-    enregistree = @recommandation.enregistrer(recommandation_params.merge(modifie_le: Time.current))
+    enregistree = @recommandation.enregistrer(recommandation_params.merge(modifie_le: Time.current), :admin)
     if @recommandation.destroyed?
       redirect_to admin_recommandations_path, notice: message_de_retrait, status: :see_other
     elsif params[:ligne]

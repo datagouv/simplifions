@@ -936,6 +936,31 @@ RSpec.describe 'Administration' do
         .to eq([['Solution pour partager des données'], []])
     end
 
+    it 'refuse une carte à partager qui garde des paramètres à saisir, jamais affichés, et dit de les supprimer' do
+      recommandation = Recommandation.create!(demarche: aides, solution: solution('Mes Aides'), niveau: :niveau_2, visible: true, parametres_a_saisir: 'SIRET')
+      patch "/admin/recommandations/#{recommandation.id}", params: { ligne: 1, recommandation: { sens: 'transmettre' } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      alerte = fenetre(flux_vers('formulaires-recommandations'), recommandation).at_css('.fr-alert--error')
+      expect(alerte.text.squish).to include('Supprimez le contenu de « Paramètres à saisir pour récupérer les données » avant d’enregistrer')
+      expect(recommandation.reload.slice(:sens, :brouillon)).to eq('sens' => 'recuperer', 'brouillon' => nil)
+
+      patch "/admin/recommandations/#{recommandation.id}", params: { ligne: 1, recommandation: { sens: 'transmettre', parametres_a_saisir: '' } }
+
+      expect(response).to have_http_status(:ok)
+      expect(recommandation.reload.appliquer_brouillon.slice(:sens, :parametres_a_saisir)).to eq('sens' => 'transmettre', 'parametres_a_saisir' => '')
+    end
+
+    it 'refuse d’ajouter une carte à partager avec des paramètres à saisir' do
+      expect {
+        post '/admin/recommandations', params: { ligne: 1, recommandation: { demarche_id: aides.id, solution_id: solution('Mes Aides').id, niveau: 'niveau_2',
+                                                                             sens: 'transmettre', parametres_a_saisir: 'SIRET' } }
+      }.not_to change(Recommandation, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include('Supprimez le contenu de « Paramètres à saisir pour récupérer les données » avant d’enregistrer')
+    end
+
     it 'ajoute une solution recommandée depuis la fenêtre vide, qui suit le brouillon de la démarche, puis remet une fenêtre vide' do
       post '/admin/recommandations', params: { ligne: 1, recommandation: { demarche_id: aides.id, solution_id: solution('Mes Aides').id, niveau: 'niveau_2' } }
       nouvelle = Recommandation.last
