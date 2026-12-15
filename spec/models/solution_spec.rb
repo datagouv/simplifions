@@ -470,11 +470,40 @@ RSpec.describe Solution do
         organisations: [Organisation.create!(nom: 'DGFIP', public_ou_prive: 'Public')])).not_to be_privee
     end
 
+    it 'spares an API with its own page whose operator has no type, so it stays recommendable' do
+      api = described_class.create!(nom: 'API Babily', categorie: 'api', a_une_fiche: true,
+        organisations: [Organisation.create!(nom: 'Babily', public_ou_prive: '')])
+
+      expect(api).not_to be_privee
+      expect(Recommandation.new(demarche: Demarche.create!(nom: 'Démarche'), solution: api, niveau: :niveau_1)).to be_valid
+    end
+
     it 'spares an API with its own page whose operators are not filled in yet, so it stays recommendable' do
       api = described_class.create!(nom: 'API SFIP', categorie: 'api', a_une_fiche: true)
 
       expect(api).not_to be_privee
       expect(Recommandation.new(demarche: Demarche.create!(nom: 'Démarche'), solution: api, niveau: :niveau_1)).to be_valid
+    end
+  end
+
+  describe 'API recommandée qui deviendrait privée' do
+    let(:editeur) { Organisation.create!(nom: 'Éditeur SAS', public_ou_prive: 'Privé') }
+    let(:api) { described_class.create!(nom: 'API SFIP', categorie: 'api', organisations: [editeur]) }
+
+    before { Recommandation.create!(demarche: Demarche.create!(nom: 'Cantine'), solution: api, niveau: :niveau_1) }
+
+    it 'refuses to give it a page while it is recommended' do
+      api.a_une_fiche = true
+
+      expect(api).not_to be_valid(:admin)
+      expect(api.errors).to be_added(:base, :api_privee_recommandee, count: 1)
+    end
+
+    it 'refuses to give its page a private operator while it is recommended' do
+      api.update!(a_une_fiche: true, organisations: [])
+      api.organisations = [editeur]
+
+      expect(api).not_to be_valid(:admin)
     end
   end
 

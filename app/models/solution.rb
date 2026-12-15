@@ -94,7 +94,8 @@ class Solution < ApplicationRecord
   def self.choix_admin = par_libelle_admin.map { [it.libelle_admin, it.id] }
   def libelle_admin = categorie ? "#{nom} (#{Vocabulaire.nom_de(categorie)})" : nom
 
-  def privee? = avec_page? && (fiche? || organisations.any?) && organisations.none?(&:publique?)
+  def privee? = privee_avec?(organisations)
+  def privee_avec?(operateurs) = avec_page? && (fiche? || operateurs.any?(&:privee?)) && operateurs.none?(&:publique?)
 
   def fournies = [self, *exposees]
 

@@ -16,6 +16,7 @@ class Organisation < ApplicationRecord
   }
 
   def publique? = public_ou_prive == 'Public'
+  def privee? = public_ou_prive == 'Privé'
 
   def solutions_rendues_privees
     return Solution.none unless publique?

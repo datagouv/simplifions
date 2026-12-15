@@ -11,6 +11,7 @@ module PageDeSolution
 
     validates(*CHAMPS_DE_FICHE, absence: true, unless: :avec_page?)
     validate -> { errors.add(:a_une_fiche, :fiche_publiee) }, on: :admin, if: -> { visible_in_database && a_une_fiche_changed?(from: true, to: false) }
+    validate -> { errors.add(:base, :api_privee_recommandee, count: recommandations.count) }, on: :admin, if: -> { categorie_api? && privee? && recommandations.exists? }
     validate -> { refus_de_categorie(categorie)&.then { errors.add(:categorie, it) } }, on: :admin, if: :categorie_changed?
 
     scope :avec_page, -> { fiches.or(categorie_api.where(a_une_fiche: true)) }

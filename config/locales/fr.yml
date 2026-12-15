@@ -190,6 +190,9 @@ fr:
       page_publique: "ne peut pas devenir jeu de données ou système d’information source tant que la solution est publiée : masquez-la d’abord"
       liee_a_des_solutions: "ne peut pas devenir API, jeu de données ou système d’information source tant que la solution fournit ou intègre des API : retirez d’abord ses lignes « La fournit » et « L’utilise »"
       fiche_publiee: "ne peut pas être décochée tant que l’API est publiée : cliquez sur « Masquer » pour retirer sa page"
+      api_privee_recommandee:
+        one: "Une API d’un opérateur privé ne peut pas être recommandée : retirez d’abord sa recommandation dans 1 démarche"
+        other: "Une API d’un opérateur privé ne peut pas être recommandée : retirez d’abord ses recommandations dans %{count} démarches"
       deja_utilise: "est déjà celui de « %{fiche} »"
       format_slug: "ne doit contenir que des minuscules sans accent, des chiffres et des tirets"
       solution_integree_elle_meme: "Une solution ne peut pas s’intégrer elle-même"
