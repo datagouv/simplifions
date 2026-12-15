@@ -202,7 +202,8 @@ RSpec.describe Demarche do
 
     it 'écarte les solutions sans donnée utile publiée intégrée et les catégories vides' do
       logiciel = integratrice('Acheteza', 'logiciel_metier_cle_en_main', bodacc)
-      integratrice('Attente', 'logiciel_metier_cle_en_main', en_attente)
+      cocher_avant_la_regle(demarche, Integration.create!(integratrice: integratrice('Attente', 'logiciel_metier_cle_en_main'), integree: en_attente,
+        type_integration: 'consomme', statut: '✅ en production'))
 
       expect(demarche.integratrices_par_categorie).to eq(logiciel_metier_cle_en_main: [logiciel])
     end

@@ -43,7 +43,7 @@ RSpec.describe 'Sources redistribuées par une API' do
   end
 
   it 'ne montre ni statut ni démarches sur la page d’une redistribution, et ne propose « Redistribuée » sur aucune autre' do
-    Recommandation.create!(demarche: Demarche.create!(nom: 'Tarification sociale'), solution: si_caf, niveau: :niveau_1)
+    Recommandation.create!(demarche: Demarche.create!(nom: 'Tarification sociale'), solution: si_caf, niveau: :niveau_2)
     redistribution = Integration.create!(integratrice: quotient_familial, integree: si_caf, type_integration: 'redistribue')
     cdap = Solution.create!(nom: 'CDAP', categorie: 'site_de_consultation')
     integration = Integration.create!(integratrice: cdap, integree: si_caf, type_integration: 'consomme')

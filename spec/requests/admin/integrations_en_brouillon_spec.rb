@@ -345,7 +345,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
       Recommandation.create!(demarche: bourses, solution: api_dgfip, niveau: :niveau_1, visible: true)
       bouquet.organisations << Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')
       Recommandation.create!(demarche: bourses, solution: bouquet, niveau: :niveau_2, visible: true)
-      Integration.create!(integratrice: zeta, integree: api_dgfip, type_integration: 'consomme', statut: Integration::STATUT_EN_PRODUCTION, demarches: [bourses])
+      cocher_avant_la_regle(bourses, Integration.create!(integratrice: zeta, integree: api_dgfip, type_integration: 'consomme', statut: Integration::STATUT_EN_PRODUCTION))
       ajouter('fournies', integratrice_id: bouquet.id, integree_id: api_dgfip.id)
       expect(page_publique('zeta')).not_to include('Comparer avec les autres solutions')
 
@@ -431,7 +431,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
 
     it 'dit sur la ligne qu’aucune démarche ne recommande son API' do
       ligne = Integration.create!(integratrice: zeta, integree: api_impot, type_integration: 'consomme')
-      expect(ligne_de_la_fiche(zeta, ligne).at_css('.fr-hint-text').text.squish).to eq('Aucune démarche ne recommande l’API.')
+      expect(ligne_de_la_fiche(zeta, ligne).at_css('.fr-hint-text').text.squish).to eq('Aucune carte de démarche ne compte l’API.')
     end
 
     it 'coche pour une API fournie les démarches où elle est utile sous la carte de sa solution, et les change en donnée utile au brouillon de la démarche' do
@@ -588,7 +588,7 @@ RSpec.describe 'Intégrations d’une solution publiée, en attente de sa public
       end
     end
 
-    it 'n’ouvre pas de fenêtre de démarches quand aucune ne recommande l’API ajoutée' do
+    it 'n’ouvre pas de fenêtre de démarches quand aucune carte ne compte l’API ajoutée' do
       ajouter('integrees', integratrice_id: zeta.id, integree_id: api_impot.id)
       expect(fenetre_des_demarches).to be_nil
     end

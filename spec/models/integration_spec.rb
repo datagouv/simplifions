@@ -165,14 +165,65 @@ RSpec.describe Integration do
     end
   end
 
+  describe 'démarches où l’API compte dans le score' do
+    let(:api_entreprise) do
+      Solution.create!(nom: 'Bouquet API Entreprise', categorie: 'brique_logicielle', organisations: [Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')])
+    end
+    let(:qualibat) { Solution.create!(nom: 'API Certification Qualibat', categorie: 'api') }
+    let(:sirene) { Solution.create!(nom: 'API Sirene', categorie: 'api') }
+    let(:annuaire) { Solution.create!(nom: 'Annuaire des entreprises', categorie: 'site_de_consultation') }
+    let(:integration) { described_class.create!(integratrice: annuaire, integree: qualibat, type_integration: 'consomme') }
+
+    def demarche_avec_la_carte(nom, utiles:)
+      Demarche.create!(nom:).tap do |demarche|
+        Recommandation.create!(demarche:, solution: api_entreprise, niveau: :niveau_2)
+        utiles.each { Recommandation.create!(demarche:, solution: it, niveau: :niveau_1) }
+      end
+    end
+
+    before { [qualibat, sirene].each { described_class.create!(integratrice: api_entreprise, integree: it, type_integration: 'expose') } }
+
+    it 'ne propose pas la démarche dont aucune carte ne compte l’API, même si elle la recommande' do
+      premier_contact = demarche_avec_la_carte('Premier point de contact', utiles: [sirene])
+      Recommandation.create!(demarche: premier_contact, solution: qualibat, niveau: :niveau_1, brouillon: { 'visible' => '1' })
+
+      expect(integration.demarches_autorisees).to be_empty
+      expect(integration.autorisee_pour?(premier_contact)).to be(false)
+    end
+
+    it 'propose la démarche dont une carte attend l’API comme donnée utile' do
+      marches = demarche_avec_la_carte('Marchés publics', utiles: [sirene, qualibat])
+
+      expect(integration.demarches_autorisees).to contain_exactly(marches)
+      expect(integration.autorisee_pour?(marches)).to be(true)
+    end
+
+    it 'propose la démarche dont une donnée utile est de même source que l’API' do
+      si_qualibat = Solution.create!(nom: 'SI Qualibat', categorie: 'systeme_source')
+      autre_api = Solution.create!(nom: 'API Qualifications', categorie: 'api')
+      [qualibat, autre_api].each { described_class.create!(integratrice: it, integree: si_qualibat, type_integration: 'redistribue') }
+      described_class.create!(integratrice: api_entreprise, integree: autre_api, type_integration: 'expose')
+      marches = demarche_avec_la_carte('Marchés publics', utiles: [autre_api])
+
+      expect(integration.demarches_autorisees).to contain_exactly(marches)
+    end
+
+    it 'ne propose pas la démarche dont la carte est la solution intégrée : la carte ne compte que ses données utiles' do
+      demarche_avec_la_carte('Marchés publics', utiles: [sirene])
+      du_bouquet = described_class.create!(integratrice: annuaire, integree: api_entreprise, type_integration: 'consomme')
+
+      expect(du_bouquet.demarches_autorisees).to be_empty
+    end
+  end
+
   describe 'démarches de l’intégration' do
     let(:cantine) { Demarche.create!(nom: 'Cantine à 1€') }
     let(:fraude) { Demarche.create!(nom: 'Lutte contre la fraude') }
     let(:integration) { described_class.create!(integratrice: bouquet, integree: api, type_integration: 'consomme') }
 
     before do
-      Recommandation.create!(demarche: cantine, solution: api, niveau: :niveau_1, visible: false)
-      Recommandation.create!(demarche: fraude, solution: Solution.create!(nom: 'API IBAN', categorie: 'api'), niveau: :niveau_1)
+      Recommandation.create!(demarche: cantine, solution: api, niveau: :niveau_2, visible: false)
+      Recommandation.create!(demarche: fraude, solution: Solution.create!(nom: 'API IBAN', categorie: 'api'), niveau: :niveau_2)
     end
 
     it 'se limitent à celles qui recommandent l’API intégrée, visible ou non' do
@@ -185,7 +236,7 @@ RSpec.describe Integration do
       expect(integration.reload.demarches).to contain_exactly(cantine)
       expect(integration).not_to be_valid
       expect(integration.errors.full_messages)
-        .to eq(['La démarche « Lutte contre la fraude » ne recommande pas l’API ou le jeu de données intégré'])
+        .to eq(['Aucune carte de la démarche « Lutte contre la fraude » ne compte l’API ou le jeu de données intégré'])
     end
 
     it 'revérifie les démarches gardées quand l’API change' do
@@ -194,7 +245,7 @@ RSpec.describe Integration do
 
       expect(integration).not_to be_valid
       expect(integration.errors.full_messages)
-        .to eq(['La démarche « Cantine à 1€ » ne recommande pas l’API ou le jeu de données intégré'])
+        .to eq(['Aucune carte de la démarche « Cantine à 1€ » ne compte l’API ou le jeu de données intégré'])
     end
 
     it 'refuse aussi une démarche hors règle à la création' do
@@ -210,7 +261,7 @@ RSpec.describe Integration do
 
       expect(fraude.reload.integrations).to be_empty
       expect(fraude.errors.full_messages)
-        .to eq(["L’intégration « #{integration.libelle} » porte sur une API ou un jeu de données que la démarche ne recommande pas"])
+        .to eq(["L’intégration « #{integration.libelle} » porte sur une API ou un jeu de données qu’aucune carte de la démarche ne compte"])
     end
   end
 

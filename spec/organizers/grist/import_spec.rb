@@ -156,6 +156,14 @@ RSpec.describe Grist::Import do
     )
   end
 
+  it 'écarte avec une note le lien vers une démarche où l’API n’est qu’une donnée utile sans carte, et importe l’intégration sans lui' do
+    stub_grist_champ('API_et_datasets_integres', 2, 'Integre_pour_les_cas_d_usages', ['L', 8, 6])
+
+    expect(result.report[:quarantine].join).not_to include('API_et_datasets_integres:2')
+    expect(Integration.find_by!(grist_id: 'API_et_datasets_integres:2').demarches.pluck(:grist_id)).to eq(['Cas_d_usages:8'])
+    expect(result.report[:notes].join).to include('API_et_datasets_integres:2 — démarche « Tarification sociale')
+  end
+
   it 'garde l’intégration dont l’API change dans le Grist, et écarte ses démarches devenues hors règle' do
     result
     fc = Integration.find_by!(grist_id: 'API_et_datasets_integres:101')
