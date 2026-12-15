@@ -61,7 +61,7 @@ RSpec.describe 'Cas d’usage : une même donnée obtenue par un autre chemin' d
     end
 
     it 'parle d’autres sources sur la tuile quand l’Annuaire passe aussi par une brique logicielle' do
-      brique = Solution.create!(nom: 'Pass marché', categorie: 'brique_logicielle')
+      brique = Solution.create!(nom: 'Pass marché', categorie: 'brique_logicielle', slug: 'pass-marche', visible: true)
       Integration.create!(integratrice: brique, integree: Solution.find_by!(nom: 'API Entreprise · Sirene'),
         type_integration: 'consomme', statut: '✅ en production', demarches: [demarche])
       Integration.create!(integratrice: Solution.find_by!(nom: 'Annuaire des entreprises'), integree: brique,

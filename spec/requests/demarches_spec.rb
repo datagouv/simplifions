@@ -941,7 +941,7 @@ RSpec.describe 'Demarches' do
       end
       logitud = Solution.create!(nom: 'Logitud', slug: 'logitud', categorie: 'logiciel_metier_cle_en_main', visible: true)
       Integration.create!(integratrice: logitud, integree: naissance, type_integration: 'consomme', statut: '✅ en production', demarches: [demarche])
-      passerelle = Solution.create!(nom: 'Passerelle', categorie: 'brique_logicielle')
+      passerelle = Solution.create!(nom: 'Passerelle', slug: 'passerelle', categorie: 'brique_logicielle', visible: true)
       Integration.create!(integratrice: passerelle, integree: naissance, type_integration: 'consomme', statut: '✅ en production', demarches: [demarche])
       Integration.create!(integratrice: logitud, integree: passerelle, type_integration: 'consomme', statut: '✅ en production')
 
