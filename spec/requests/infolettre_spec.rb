@@ -92,6 +92,17 @@ RSpec.describe 'Infolettre' do
       expect(Sentry).to have_received(:capture_exception).with(an_instance_of(Net::OpenTimeout))
     end
 
+    it 'n’appelle plus Brevo au 4ᵉ envoi en une minute depuis la même adresse IP' do
+      compteurs = ActiveSupport::Cache::MemoryStore.new
+      allow(InfolettresController.cache_store).to receive(:increment) { |*args, **options| compteurs.increment(*args, **options) }
+
+      4.times { |numero| s_inscrire(email: "nom#{numero}@example.com") }
+
+      expect(a_request(:post, brevo)).to have_been_made.times(3)
+      expect(response).to redirect_to("#{page_d_origine}#infolettre_email")
+      expect(flash[:infolettre]).to eq('trop_de_demandes')
+    end
+
     it 'prévient l’usager et l’équipe quand la clé d’API Brevo manque dans les credentials' do
       allow(Rails.application.credentials).to receive(:fetch).with(:brevo_api_key).and_return(nil)
 
