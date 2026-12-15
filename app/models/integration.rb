@@ -169,17 +169,18 @@ class Integration < ApplicationRecord
   def demarches_autorisees
     return Demarche.none unless consomme?
 
-    par_la_donnee = Demarche.where(id: Recommandation.where(solution_id: Integration.meme_donnee([integree_id])).select(:demarche_id))
+    par_la_donnee = Demarche.attendant(Integration.meme_donnee([integree_id]))
     return par_la_donnee unless integree&.categorie_brique_logicielle?
 
     par_la_donnee.or(Demarche.where(id: Integration.where(integratrice: integree).joins(:demarches).select('demarches.id')))
   end
 
-  def autorisee_pour?(demarche) = consomme? && (Integration.meme_donnee(Recommandation.where(demarche:).pluck(:solution_id)).include?(integree_id) || brique_de?(demarche))
+  def autorisee_pour?(demarche) = consomme? && (demarche.attend?(Integration.meme_donnee([integree_id])) || brique_de?(demarche))
   def brique_de?(demarche) = integree&.categorie_brique_logicielle? && demarche.integrations.exists?(integratrice_id: integree_id)
   def demarches_proposees = demarches_autorisees.or(Demarche.where(id: demarche_ids))
 
   def demarches_a_proposer = expose? ? Recommandation.demarches_de_la_carte(integratrice_id, integree_id) : demarches_proposees
+  def demarches_a_proposer? = (!expose? && demarche_ids.any?) || demarches_a_proposer.exists?
   def demarches_cochees_ids = expose? ? Recommandation.demarches_ou_utile(integree_id, demarches_a_proposer) : demarche_ids
 
   protected

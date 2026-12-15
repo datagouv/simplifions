@@ -21,17 +21,17 @@ class Grist::ImportIntegrations < Grist::ImportStep
       synchronise(Integration, gid, {
         integratrice:, integree:, type_integration: 'consomme',
         statut: fields['Status_de_l_integration'],
-        demarches: demarches_de_l_api(integree, ids('Cas_d_usages', fields['Integre_pour_les_cas_d_usages'], gid), gid)
+        demarches: demarches_de_l_api(Integration.new(integratrice:, integree:, type_integration: 'consomme'),
+          ids('Cas_d_usages', fields['Integre_pour_les_cas_d_usages'], gid), gid)
       })
     end
   end
 
-  def demarches_de_l_api(integree, demarche_ids, gid)
-    recommandations = Recommandation.where(id: context.seen['Recommandation'], solution: integree)
-    autorisees = Demarche.where(id: recommandations.select(:demarche_id)).where(id: demarche_ids)
-    Demarche.where(id: demarche_ids).where.not(id: autorisees).pluck(:nom).each do |nom|
-      note("#{gid} — démarche « #{nom} » hors des démarches de l’API, écartée")
-    end
+  def demarches_de_l_api(integration, demarche_ids, gid)
+    recommandations = Recommandation.where(id: context.seen['Recommandation'], solution: integration.integree)
+    candidates = Demarche.where(id: demarche_ids)
+    autorisees = candidates.where(id: recommandations.select(:demarche_id)).select { integration.autorisee_pour?(it) }
+    (candidates - autorisees).each { note("#{gid} — démarche « #{it.nom} » hors des démarches de l’API, écartée") }
     autorisees
   end
 end

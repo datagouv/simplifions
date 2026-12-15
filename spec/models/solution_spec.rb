@@ -309,6 +309,7 @@ RSpec.describe Solution do
       Recommandation.create!(demarche: autre, solution: api_qf, niveau: :niveau_1)
       Recommandation.create!(demarche: brouillon, solution: api_qf, niveau: :niveau_1)
       Recommandation.create!(demarche: cantine, solution: api_extra, niveau: :niveau_2)
+      [cantine, autre, brouillon].each { Recommandation.create!(demarche: it, solution: bouquet, niveau: :niveau_2) }
 
       logiciel = described_class.create!(nom: 'Acheteza', slug: 'acheteza-2', categorie: 'logiciel_metier_cle_en_main', visible: true)
       portail = described_class.create!(nom: 'Portail agents', slug: 'portail-agents', categorie: 'site_de_consultation', visible: true)

@@ -539,7 +539,7 @@ RSpec.describe 'Demarches' do
       Recommandation.create!(demarche:, solution: api_qf, niveau: :niveau_1, ordre: 1, visible: true,
         description: 'Le quotient familial du mois courant.')
       Recommandation.create!(demarche:, solution: api_statut, niveau: :niveau_1, ordre: 2, visible: true)
-      Recommandation.create!(demarche: autre_demarche, solution: api_statut, niveau: :niveau_1)
+      Recommandation.create!(demarche: autre_demarche, solution: api_statut, niveau: :niveau_2)
       Integration.create!(integratrice: logiciel, integree: api_qf, type_integration: 'consomme',
         statut: '✅ en production', demarches: [demarche])
       Integration.create!(integratrice: logiciel, integree: api_statut, type_integration: 'consomme',
@@ -802,10 +802,11 @@ RSpec.describe 'Demarches' do
 
       acheteza = Solution.create!(nom: 'Acheteza', slug: 'acheteza', categorie: 'logiciel_metier_cle_en_main', visible: true,
         organisations: [Organisation.create!(nom: 'Éditeur SAS', public_ou_prive: 'Privé')])
-      [bodacc, qf, en_attente].each do |api|
+      [bodacc, qf].each do |api|
         Integration.create!(integratrice: acheteza, integree: api, type_integration: 'consomme',
           statut: '✅ en production', demarches: [demarche])
       end
+      cocher_avant_la_regle(demarche, Integration.create!(integratrice: acheteza, integree: en_attente, type_integration: 'consomme', statut: '✅ en production'))
       Integration.create!(integratrice: acheteza, integree: bio, type_integration: 'consomme',
         statut: '⚙️ en développement', demarches: [demarche])
       sirene = Solution.create!(nom: 'API Sirene', categorie: 'api')
@@ -1122,7 +1123,8 @@ RSpec.describe 'Demarches' do
         integratrice('Acheteza', 'logiciel_metier_cle_en_main', bodacc)
         integratrice('Brique marchés', 'brique_logicielle', bio)
         integratrice('Zeta', 'logiciel_metier_cle_en_main', bodacc, bio)
-        integratrice('Sans donnée', 'logiciel_metier_cle_en_main', bouquet)
+        sans_donnee = Solution.create!(nom: 'Sans donnée', categorie: 'logiciel_metier_cle_en_main', slug: 'sans-donnee', visible: true)
+        cocher_avant_la_regle(demarche, Integration.create!(integratrice: sans_donnee, integree: bouquet, type_integration: 'consomme', statut: '✅ en production'))
 
         get demarche_path('marches-publics')
       end

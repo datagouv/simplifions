@@ -71,7 +71,7 @@ Index for `simplifions-verify`. One file per user-facing feature; each holds the
 - [admin-historique.md](admin-historique.md) — a fiche's history page, linked from its column: author (admin, Import Grist, data.gouv), each changed field before → after, ticked words by catégorie.
 - [admin-pleine-largeur.md](admin-pleine-largeur.md) — after login, admin pages, header and footer as wide as the window from 1248 px, the previewed page and the public site at the public width, the fiche's side panel still sticky.
 - [admin-navigation.md](admin-navigation.md) — under `/admin` the header bar has four entries (À reprendre, Démarches, Solutions, Référentiels and its sub-menu), the current one marked; the public bar elsewhere.
-- [admin-integrations-de-l-api.md](admin-integrations-de-l-api.md) — an intégration only offers the démarches that recommend its API, and the reverse; an out-of-rule link is marked, refused by the server, dropped by the import.
+- [admin-integrations-de-l-api.md](admin-integrations-de-l-api.md) — an intégration only offers the démarches where its API counts in the score, and the reverse; an out-of-rule link is marked, refused by the server, dropped by the import.
 - [admin-brouillon.md](admin-brouillon.md) — on a published démarche or solution, Enregistrer keeps a draft off the public site; Publier puts it online, Abandonner le brouillon drops it.
 - [admin-brouillons-en-cours.md](admin-brouillons-en-cours.md) — the démarches and solutions lists mark their drafts `Brouillon` and filter them with `État` `En brouillon`.
 - [admin-accueil.md](admin-accueil.md) — `/admin` says `Bonjour`, lists the drafts to resume with what changed, the last modified fiches, the catalogue counts and the `Rafraîchir depuis data.gouv` button.
