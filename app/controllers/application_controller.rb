@@ -4,6 +4,11 @@ class ApplicationController < ActionController::Base
   FILTRES_CATALOGUE = [:q, :sort, *FACETTES_CATALOGUE].freeze
   GUIDE_DES_COMMUNES = 'guide-base-petites-collectivites'.freeze
 
+  def default_url_options
+    adresse = Rails.configuration.x.adresse_du_site.presence
+    adresse ? URI(adresse).then { { host: it.host, protocol: it.scheme, port: it.port } } : {}
+  end
+
   private
 
   def paginer(liste, par_page)

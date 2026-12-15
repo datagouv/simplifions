@@ -150,6 +150,34 @@ RSpec.describe 'SEO' do
     end
   end
 
+  describe 'servi par un autre hôte que l’adresse du site' do
+    around do |exemple|
+      Rails.configuration.x.adresse_du_site = 'https://simplifions.data.gouv.fr'
+      host! 'production2.simplifions.example:8443'
+      exemple.run
+    ensure
+      Rails.configuration.x.adresse_du_site = nil
+    end
+
+    it 'annonce aux moteurs de recherche l’adresse du site, pas celle de l’hôte' do
+      get article_path('guide-base-petites-collectivites')
+
+      expect(response.parsed_body.at_css('link[rel=canonical]')['href']).to eq('https://simplifions.data.gouv.fr/articles/guide-base-petites-collectivites')
+      expect(response.parsed_body.at_css('meta[property="og:url"]')['content']).to eq('https://simplifions.data.gouv.fr/articles/guide-base-petites-collectivites')
+      donnees = JSON.parse(response.parsed_body.at_css('script[type="application/ld+json"]').text)
+      expect(donnees['mainEntityOfPage']).to eq('https://simplifions.data.gouv.fr/articles/guide-base-petites-collectivites')
+      expect(donnees['publisher']['url']).to eq('https://simplifions.data.gouv.fr/')
+    end
+
+    it 'ne liste dans sitemap.xml que des URL de l’adresse du site' do
+      get '/sitemap.xml'
+
+      urls = Nokogiri::XML(response.body).remove_namespaces!.css('loc').map(&:text)
+      expect(urls).to include('https://simplifions.data.gouv.fr/demarches')
+      expect(urls).to all(start_with('https://simplifions.data.gouv.fr/'))
+    end
+  end
+
   describe 'GET /sitemap.xml' do
     it 'liste les pages du site et les fiches visibles du catalogue, avec leur date de modification' do
       Demarche.create!(nom: 'Cantine', slug: 'cantine', visible: true, modifie_le: Time.zone.parse('2026-08-28T10:00:00Z'))

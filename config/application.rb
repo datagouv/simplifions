@@ -25,6 +25,7 @@ module Simplifions
     config.active_job.queue_adapter = :solid_queue
 
     config.x.contact_email = "contact-simplifions@data.gouv.fr"
+    config.x.adresse_du_site = "https://simplifions.data.gouv.fr" if Rails.env.production?
 
     config.exceptions_app = lambda do |env|
       page = env['PATH_INFO'] == '/404' ? ErreursController.action(:introuvable) : ActionDispatch::PublicExceptions.new(Rails.public_path)
