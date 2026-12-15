@@ -788,7 +788,7 @@ RSpec.describe 'Demarches' do
       page.find('.reco-card', text: /Via «\s+#{recommandee}\s+»/).find('button', text: 'Voir les données intégrées par Acheteza')
     end
 
-    def fenetre(recommandee) = page.find("dialog.fr-modal##{oeil(recommandee)['aria-controls']}", visible: :all)
+    def fenetre(recommandee) = ouvrir(page.find("dialog.fr-modal##{oeil(recommandee)['aria-controls']}", visible: :all))
     def texte(recommandee) = fenetre(recommandee).text(:all).squish
 
     it 'ouvre une fenêtre par carte' do
@@ -796,6 +796,50 @@ RSpec.describe 'Demarches' do
 
       expect(fenetres.uniq.size).to eq(3)
       expect(page).to have_css('dialog.fr-modal', count: 4, visible: :all)
+    end
+
+    it 'laisse hors de la page la liste des données intégrées, chargée à l’ouverture de la fenêtre' do
+      fenetre = page.find("dialog.fr-modal##{oeil('Bouquet API Entreprise')['aria-controls']}", visible: :all)
+
+      expect(fenetre.text(:all)).not_to include('API BODACC')
+      expect(ouvrir(fenetre).text(:all).squish).to include('API BODACC : intégrée')
+      expect(response.headers['X-Robots-Tag']).to eq('noindex')
+    end
+
+    it 'ne sert la liste que pour une solution et une carte publiées du cas d’usage' do
+      acheteza = Solution.find_by!(nom: 'Acheteza')
+      bodacc = Recommandation.joins(:solution).find_by!(solutions: { nom: 'API BODACC' })
+      entreprise = Recommandation.joins(:solution).find_by!(solutions: { nom: 'Bouquet API Entreprise' })
+
+      [donnees_integrees_demarche_path('marches-publics', Solution.find_by!(nom: 'Bouquet API Particulier').id),
+       donnees_integrees_demarche_path('marches-publics', acheteza.id, recommandation: bodacc.id)].each do |chemin|
+        get chemin
+        expect(response).to have_http_status(:not_found), chemin
+      end
+      get donnees_integrees_demarche_path('marches-publics', acheteza.id, recommandation: entreprise.id)
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'ne sert pas la liste avec la carte d’un autre cas d’usage' do
+      aides = Demarche.create!(nom: 'Aides publiques', slug: 'aides-publiques', visible: true)
+      acheteza = Solution.find_by!(nom: 'Acheteza')
+      carte_des_aides = Recommandation.create!(demarche: aides, solution: Solution.find_by!(nom: 'API BODACC'), niveau: :niveau_2, visible: true, ordre: 1)
+      Integration.find_by!(integratrice: acheteza, integree: carte_des_aides.solution).update!(demarches: [aides])
+
+      get donnees_integrees_demarche_path('aides-publiques', acheteza.id, recommandation: carte_des_aides.id)
+      expect(response).to have_http_status(:ok)
+      get donnees_integrees_demarche_path('marches-publics', acheteza.id, recommandation: carte_des_aides.id)
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it 'dit en français dans la fenêtre que sa liste n’a pas pu se charger, le cas d’usage masqué entre-temps' do
+      cadre = page.find("dialog.fr-modal##{oeil('Bouquet API Entreprise')['aria-controls']} turbo-frame", visible: :all)
+      Demarche.find_by!(slug: 'marches-publics').update!(visible: false)
+
+      get cadre['src']
+
+      expect(response).to have_http_status(:not_found)
+      expect(Capybara.string(response.body).find("turbo-frame##{cadre[:id]}")).to have_text('La liste des données intégrées n’a pas pu se charger.')
     end
 
     it 'reprend le haut de la carte : compteur de la recommandation puis total du cas d’usage' do
@@ -910,7 +954,7 @@ RSpec.describe 'Demarches' do
       carte_nc_connect = page.find('.reco-card', text: /Via «\s+NC Connect\s+»/).find('.solution-integratrice-card')
       expect(carte_nc_connect).to have_no_css('.solution-integratrice-card__couverture > .integration-indicator__count')
       expect(carte_nc_connect.text.squish).to include('1/1 API ou jeux de données au total pour ce cas d’usage')
-      fenetres = page.all('dialog.fr-modal', visible: :all).map { it.text(:all).squish }.join
+      fenetres = page.all('dialog.fr-modal', visible: :all).map { ouvrir(it).text(:all).squish }.join
       expect(fenetres).to include('API FranceConnect : intégrée')
       expect(fenetres).not_to include('NC Connect : non intégrée')
     end
@@ -968,13 +1012,15 @@ RSpec.describe 'Demarches' do
     it 'compte des données sous les logiciels et dans leur fenêtre' do
       tuile = carte('COMEDEC').find('.solution-integratrice-card', text: 'Cityviz')
 
+      fenetre = ouvrir(page.find("dialog##{tuile.find('button.solution-integratrice-card__oeil')['aria-controls']}"))
+
       expect(tuile.text.squish).to include('2/2 données « COMEDEC »')
-      expect(page.text(:all).squish).to include('données « COMEDEC » intégrées par cette solution')
+      expect(fenetre.text(:all).squish).to include('données « COMEDEC » intégrées par cette solution')
     end
 
     it 'dit « données » dans la tuile, la fenêtre et le tableau d’un logiciel qui les reçoit en direct et par une brique' do
       tuile = carte('COMEDEC').find('.solution-integratrice-card', text: 'Logitud')
-      fenetre = page.find("dialog##{tuile.find('button.solution-integratrice-card__oeil')['aria-controls']}")
+      fenetre = ouvrir(page.find("dialog##{tuile.find('button.solution-integratrice-card__oeil')['aria-controls']}"))
       ligne = fenetre.find('li', text: 'Actes de naissance').text(:all).squish
       cellule = page.find('table tbody tr', text: 'Logitud').find_all('td', text: 'Passerelle').first.text(:all).squish
 
@@ -984,7 +1030,7 @@ RSpec.describe 'Demarches' do
     end
 
     it 'dit « données » dans les textes de toute la démarche, qui compte des systèmes d’information sources' do
-      textes = page.text(:all).squish
+      textes = [page, *page.all('dialog.fr-modal', visible: :all).map { ouvrir(it) }].map { it.text(:all) }.join(' ').squish
 
       expect(carte('COMEDEC').find('.solution-integratrice-card', text: 'Cityviz').text.squish).to include('2/5 données au total pour ce cas d’usage')
       expect(textes).to include('Sur l’ensemble du cas d’usage : 2/5 données utiles intégrées.')
@@ -1088,7 +1134,7 @@ RSpec.describe 'Demarches' do
 
       it 'compte sur chaque carte le total du cas d’usage, et son œil ouvre la fenêtre de la solution' do
         carte = onglet_solutions.find('.solution-integratrice-card', text: 'Acheteza', visible: :all)
-        fenetre = page.find("dialog.fr-modal##{carte.find('button', text: 'Voir les données intégrées par Acheteza', visible: :all)['aria-controls']}", visible: :all)
+        fenetre = ouvrir(page.find("dialog.fr-modal##{carte.find('button', text: 'Voir les données intégrées par Acheteza', visible: :all)['aria-controls']}", visible: :all))
 
         expect(carte.text(:all).squish).to include('1/3 API ou jeux de données au total pour ce cas d’usage')
         expect(carte.text(:all)).not_to include('«')
@@ -1262,7 +1308,7 @@ RSpec.describe 'Demarches' do
         get demarche_path('marches-publics')
 
         zone = "Cas d'usage › Modale données intégrées"
-        expect(page.all('dialog', visible: :all).map { lien_de_comparaison(it) }.uniq)
+        expect(page.all('dialog', visible: :all).map { lien_de_comparaison(ouvrir(it)) }.uniq)
           .to contain_exactly(['Acheteza', zone, 'Comparer avec les autres solutions', 'Acheteza'],
             ['Zeta', zone, 'Comparer avec les autres solutions', 'Zeta'])
       end
@@ -1274,7 +1320,7 @@ RSpec.describe 'Demarches' do
         get demarche_path('marches-publics')
 
         expect(page).to have_css('dialog', visible: :all)
-        expect(page).to have_no_link('Comparer avec les autres solutions', visible: :all)
+        expect(page.all('dialog', visible: :all).map { ouvrir(it) }).to all(have_no_link('Comparer avec les autres solutions', visible: :all))
       end
     end
   end

@@ -44,6 +44,7 @@ Rails.application.routes.draw do
 
   get "demarches" => "demarches#index", as: :demarches
   get "demarches/:slug" => "demarches#show", as: :demarche
+  get "demarches/:slug/donnees-integrees/:solution_id" => "demarches#donnees_integrees", as: :donnees_integrees_demarche
   get "solutions" => "solutions#index", as: :solutions
   get "solutions/:slug" => "solutions#show", as: :solution
   get "cas-d-usages", to: redirect(path: "/demarches", status: 301)

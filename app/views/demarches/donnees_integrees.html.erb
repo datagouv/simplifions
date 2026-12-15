@@ -1,0 +1,5 @@
+<% modale_id = id_de_la_fenetre(@recommandation&.id, @solution.id) %>
+<%= turbo_frame_tag "#{modale_id}_contenu" do %>
+  <%= render 'demarches/donnees_integrees', modale_id:, solution: @solution, recommandation: @recommandation, demarche: @demarche,
+        couverture: @recommandation&.couvertures&.[](@solution.id), lien_modification: contact_path('modifier-cas-usage', demarche: @demarche.slug) %>
+<% end %>
