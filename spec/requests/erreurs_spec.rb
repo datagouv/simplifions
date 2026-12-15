@@ -25,6 +25,17 @@ RSpec.describe 'Pages d’erreur' do
     expect(response.parsed_body.at('h1').text).to eq('Page non trouvée')
   end
 
+  it 'canonise une adresse inconnue sur l’adresse du site, quel que soit l’hôte qui la sert' do
+    Rails.configuration.x.adresse_du_site = 'https://simplifions.data.gouv.fr'
+    host! 'production2.simplifions.example:8443'
+
+    get '/page-inexistante?source=moteur'
+
+    expect(response.parsed_body.at_css('link[rel=canonical]')['href']).to eq('https://simplifions.data.gouv.fr/page-inexistante?source=moteur')
+  ensure
+    Rails.configuration.x.adresse_du_site = nil
+  end
+
   it 'garde la page HTML pour une adresse inconnue en .json' do
     get '/page-inexistante.json'
 
