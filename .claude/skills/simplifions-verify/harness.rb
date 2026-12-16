@@ -209,9 +209,13 @@ module Verify
     end
 
     def modifier_la_carte(page, solution, champs)
-      modifier_dans_la_fenetre(page, "Modifier #{solution.libelle_admin}", champs)
-      page.assert_no_selector 'dialog[open]'
-      page.assert_selector '#message-recommandations .fr-valid-text', text: solution.libelle_admin
+      deplier_les_cartes(page)
+      carte = page.find('.cartes-recommandees h3', exact_text: solution.libelle_admin).ancestor('li[id^="recommandation_"]')
+      depliage = carte.find('[data-section-depliable-target=bouton]')
+      depliage.click if depliage['aria-expanded'] == 'false'
+      champs.each { |champ, valeur| carte.fill_in champ, with: valeur }
+      carte.click_button "Enregistrer le contenu de #{solution.libelle_admin}"
+      page.assert_selector "##{carte[:id]} [id^=message-contenu] .fr-valid-text", text: solution.libelle_admin
     end
 
     def glisser(page, message, texte)

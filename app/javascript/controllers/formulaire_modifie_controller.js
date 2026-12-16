@@ -12,6 +12,11 @@ const remettre = (champ) => {
   else if (champ.tagName === "SELECT") options(champ).forEach((option) => (option.selected = option.defaultSelected))
   else champ.value = champ.defaultValue
 }
+const saisieModifiee = (bouton) => [...(bouton.form?.elements || [])].some((champ) => champ.matches("[data-saisie-sur-place]") && differe(champ))
+const saisieSurPlaceEnCours = () => [...document.querySelectorAll("[data-enregistrer-sur-place]")].some((bouton) => bouton.hasAttribute("data-refusee") || saisieModifiee(bouton))
+const activerLesEnregistrementsSurPlace = () => document.querySelectorAll("[data-enregistrer-sur-place]").forEach((bouton) => {
+  bouton.disabled = !bouton.hasAttribute("data-refusee") && !saisieModifiee(bouton)
+})
 
 export default class extends Controller {
   static values = { modifie: Boolean, fiche: String }
@@ -22,6 +27,7 @@ export default class extends Controller {
     document.addEventListener("turbo:submit-end", this.terminer)
     document.addEventListener("turbo:before-visit", this.visiter)
     document.addEventListener("turbo:before-stream-render", this.rendreLeFlux)
+    document.addEventListener("turbo:before-morph-element", this.garderLaSaisie)
     window.navigation?.addEventListener("navigate", this.revenir)
     window.addEventListener("beforeunload", this.decharger)
   }
@@ -32,6 +38,7 @@ export default class extends Controller {
     document.removeEventListener("turbo:submit-end", this.terminer)
     document.removeEventListener("turbo:before-visit", this.visiter)
     document.removeEventListener("turbo:before-stream-render", this.rendreLeFlux)
+    document.removeEventListener("turbo:before-morph-element", this.garderLaSaisie)
     window.navigation?.removeEventListener("navigate", this.revenir)
     window.removeEventListener("beforeunload", this.decharger)
     document.documentElement.removeAttribute("data-fiche-modifiee")
@@ -44,11 +51,12 @@ export default class extends Controller {
   }
 
   marquer(event) {
+    if (event.target.matches("[data-saisie-sur-place]")) return activerLesEnregistrementsSurPlace()
     if (event.target.name && event.target.form === this.element) this.modifieValue = true
   }
 
   quitter() {
-    if (!this.modifieValue) return true
+    if (!this.modifieValue && !saisieSurPlaceEnCours()) return true
     if (!confirm(QUESTION)) return false
     this.element.reset()
     this.modifieValue = false
@@ -85,7 +93,13 @@ export default class extends Controller {
     event.detail.render = async (flux) => {
       await rendre(flux)
       this.modifieValueChanged()
+      activerLesEnregistrementsSurPlace()
     }
+  }
+
+  garderLaSaisie = (event) => {
+    const { currentElement: champ, newElement: nouveau } = event.detail
+    if (champ.matches?.("[data-saisie-sur-place]") && differe(champ) && champ.value !== nouveau.value) event.preventDefault()
   }
 
   visiter = (event) => {
@@ -97,6 +111,6 @@ export default class extends Controller {
   }
 
   decharger = (event) => {
-    if (this.modifieValue) event.preventDefault()
+    if (this.modifieValue || saisieSurPlaceEnCours()) event.preventDefault()
   }
 }

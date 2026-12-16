@@ -23,10 +23,18 @@
         locals: { carte: source, donnees: donnees.fetch(source, []).map { refusee&.id == it.id ? refusee : it }, recommandees: fiche.map(&:solution_id), nouvelle: } %>
   <%= turbo_stream.update "message-recommandations", "" %>
 <% else %>
-  <%= turbo_stream.update "cartes-recommandees", partial: "admin/demarches/cartes_recommandees", locals: { cartes:, donnees:, integrations:, cochees: affichee.integration_ids }, method: :morph %>
+  <%= turbo_stream.update "cartes-recommandees", partial: "admin/demarches/cartes_recommandees", locals: { cartes:, donnees:, integrations:, cochees: affichee.integration_ids, refusee: }, method: :morph %>
   <%= turbo_stream.update "rattachees-a-aucune-solution", partial: "admin/demarches/rattachees_a_aucune_solution", locals: { donnees: donnees.fetch(nil, []), integrations: integrations.fetch(nil, []), cochees: affichee.integration_ids } %>
   <%= turbo_stream.replace "fenetres-des-donnees-utiles", partial: "fenetres_des_donnees_utiles", locals: { cartes:, donnees: } %>
 <% end %>
-<%= turbo_stream.update(fenetre ? "message-#{fenetre}" : "message-recommandations") do %>
-  <%= tag.p message, class: [erreur ? "fr-error-text" : "fr-valid-text", "fr-mb-2w"], tabindex: (-1 if focus), autofocus: focus %>
+<% contenu = dom_id(@recommandation, :contenu) if params[:contenu] && !fenetre %>
+<% if contenu %>
+  <%= turbo_stream.update "message-recommandations", "" %>
+  <%= turbo_stream.update "message-#{contenu}" do %>
+    <%= tag.p (erreur ? message : "#{message} (#{l Time.current, format: '%H:%M'})"), class: [erreur ? "fr-error-text" : "fr-valid-text", "fr-mb-0"], tabindex: -1, autofocus: true %>
+  <% end %>
+<% else %>
+  <%= turbo_stream.update(fenetre ? "message-#{fenetre}" : "message-recommandations") do %>
+    <%= tag.p message, class: [erreur ? "fr-error-text" : "fr-valid-text", "fr-mb-2w"], tabindex: (-1 if focus), autofocus: focus %>
+  <% end %>
 <% end %>

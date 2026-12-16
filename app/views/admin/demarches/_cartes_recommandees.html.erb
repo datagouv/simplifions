@@ -1,6 +1,6 @@
-<%# locals: (cartes:, donnees:, integrations:, cochees:) -%>
+<%# locals: (cartes:, donnees:, integrations:, cochees:, refusee: nil) -%>
 <% cartes.each do |carte| %>
-  <%= render "admin/recommandations/carte", carte:, donnees: donnees.fetch(carte, []), integrations: integrations.fetch(carte, []).select { it.id.in?(cochees) } %>
+  <%= render "admin/recommandations/carte", carte:, donnees: donnees.fetch(carte, []), integrations: integrations.fetch(carte, []).select { it.id.in?(cochees) }, saisie: (refusee if refusee&.id == carte.id) || carte %>
 <% end %>
 <li class="fr-col-12">
   <button type="button" class="carte-ajout fr-btn fr-btn--tertiary fr-icon-add-line fr-btn--icon-left" aria-controls="fenetre-<%= dom_id(Recommandation) %>" data-fr-opened="false">Ajouter une solution recommandée</button>

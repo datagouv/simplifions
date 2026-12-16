@@ -1,4 +1,4 @@
-<%# locals: (carte:, donnees:, integrations:) -%>
+<%# locals: (carte:, donnees:, integrations:, saisie: carte) -%>
 <% nom = carte.solution&.libelle_admin %>
 <% details = dom_id(carte, :details) %>
 <%= tag.li id: dom_id(carte), class: ["fr-col-12", ("retiree" if carte.retiree?)],
@@ -17,7 +17,6 @@
         <% if carte.retiree? %>
           <%= render "admin/recommandations/bouton_remettre", recommandation: carte, nom:, icone: "fr-icon-arrow-go-back-line" %>
         <% else %>
-          <button type="button" id="<%= dom_id(carte, :modifier) %>" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-edit-line" title="Modifier <%= nom %>" aria-controls="fenetre-<%= dom_id(carte) %>" data-fr-opened="false">Modifier<span class="fr-sr-only"> <%= nom %></span></button>
           <%= render "admin/recommandations/bouton_retirer", recommandation: carte, nom:, icone: "fr-icon-delete-line" %>
         <% end %>
       </div>
@@ -25,9 +24,28 @@
     <%= render "admin/recommandations/badge", recommandation: carte %>
     <button type="button" class="fr-link fr-link--sm fr-icon-arrow-down-s-line fr-link--icon-right fr-mt-2w" aria-expanded="false" aria-controls="<%= details %>"
             data-section-depliable-target="bouton" data-action="section-depliable#basculer">
-      <%= [("Données utiles (#{donnees.size})" if carte.solution.exposees.any?), "Intégrations (#{integrations.size})"].compact.join(" · ") %><span class="fr-sr-only"> de <%= nom %></span>
+      <%= ["Contenu", ("Données utiles (#{donnees.size})" if carte.solution.exposees.any?), "Intégrations (#{integrations.size})"].compact.join(" · ") %><span class="fr-sr-only"> de <%= nom %></span>
     </button>
     <div id="<%= details %>" hidden data-section-depliable-target="contenu">
+      <div class="fr-background-default--grey fr-p-2w fr-mt-2w">
+        <h4 class="fr-text--md fr-text--bold fr-mb-2w">Contenu de la recommandation</h4>
+        <% contenu = dom_id(carte, :contenu) %>
+        <%= fields :recommandation, model: saisie, namespace: contenu do |f| %>
+          <% options = { form: contenu, disabled: carte.retiree?, data: { saisie_sur_place: true } } %>
+          <%= f.dsfr_select :solution_id, saisie.solutions_proposables.choix_admin, options %>
+          <%= f.dsfr_select :niveau, options_traduites(Recommandation, :niveau), options %>
+          <%= f.dsfr_select :sens, options_traduites(Recommandation, :sens), options.deep_merge(data: { controller: 'sens-de-la-recommandation', action: 'sens-de-la-recommandation#afficher' }) %>
+          <%= f.dsfr_number_field :ordre, options %>
+          <% %i[description donnees_utiles parametres_a_saisir].each do |champ| %>
+            <%= f.dsfr_text_area champ, options %>
+          <% end %>
+          <%= f.dsfr_text_field :url_demande_acces, options %>
+        <% end %>
+        <% unless carte.retiree? %>
+          <button type="submit" form="<%= contenu %>" class="fr-btn fr-btn--sm" <%= saisie.errors.any? ? "data-refusee" : "disabled" %> data-enregistrer-sur-place>Enregistrer<span class="fr-sr-only"> le contenu de <%= nom %></span></button>
+          <div id="message-<%= contenu %>" class="fr-mt-2w" role="status"></div>
+        <% end %>
+      </div>
       <% if carte.solution.exposees.any? %>
         <div class="fr-background-default--grey fr-p-2w fr-mt-2w">
           <div id="liste-<%= fenetre_des_donnees_utiles(carte) %>">

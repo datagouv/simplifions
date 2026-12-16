@@ -821,9 +821,9 @@ RSpec.describe 'Administration' do
       Recommandation.create!(demarche: aides, solution: orpheline, niveau: :niveau_1)
       fiche
 
-      expect(carte(page, a).at_css('h4').text.squish).to eq('Données utiles (1)')
+      expect(carte(page, a).css('h4').map { it.text.squish }).to include('Données utiles (1)')
       expect(donnees(carte(page, a))).to eq(['API X (API) Position 1'])
-      expect([carte(page, b).css('h4').map { it.text.squish }, donnees(carte(page, b))]).to eq([['Intégrations (0)'], []])
+      expect([carte(page, b).css('h4').map { it.text.squish }, donnees(carte(page, b))]).to eq([['Contenu de la recommandation', 'Intégrations (0)'], []])
       expect(orphelines(page).at_css('h3').text.squish).to eq('Rattachées à aucune solution recommandée')
       expect(donnees(orphelines(page))).to eq(['API Seule (API) —Sans position'])
       expect(page.css('h2, h3, h4').map { it.text.squish }).not_to include(a_string_starting_with('Données disponibles'))
@@ -853,7 +853,7 @@ RSpec.describe 'Administration' do
         ['Position 1', 'Aides Locales (API)', 'Masquée'], ['Position 2', 'Mes Aides (API)'], ['Position 3', 'Aide Rangée (API)'],
         ['Sans position', 'Nouvelle Aide (API)', 'Ajoutée au brouillon']
       ])
-      expect(page.at_css("#recommandation_#{Recommandation.find_by!(ordre: 2).id}").css('button').map { it.text.squish }).to eq(['Modifier Mes Aides (API)', 'Retirer Mes Aides (API)', 'Intégrations (0) de Mes Aides (API)', 'Ajouter / modifier une intégration pour Mes Aides (API)'])
+      expect(page.at_css("#recommandation_#{Recommandation.find_by!(ordre: 2).id}").css('button').map { it.text.squish }).to eq(['Retirer Mes Aides (API)', 'Contenu · Intégrations (0) de Mes Aides (API)', 'Enregistrer le contenu de Mes Aides (API)', 'Ajouter / modifier une intégration pour Mes Aides (API)'])
       details = page.at_css("#recommandation_#{Recommandation.find_by!(ordre: 2).id} button[aria-expanded=false]")
       expect(page.at_css("##{details['aria-controls']}")['hidden']).not_to be_nil
       expect(donnees(page)).to eq(['API QF (API) Position 1', 'API Impôt (API) —Sans position'])
@@ -861,20 +861,30 @@ RSpec.describe 'Administration' do
       expect(page.css('[role=tab]').map { it.text.squish }).not_to include(a_string_starting_with('Recommandations'))
     end
 
-    it 'ouvre pour chaque carte une fenêtre « Modifier » à son propre formulaire, hors de celui de la fiche, et une fenêtre vide pour ajouter' do
+    it 'modifie le contenu d’une carte dans son volet, par un formulaire hors de celui de la fiche' do
+      recommandation = Recommandation.create!(demarche: aides, solution: solution('Mes Aides'), niveau: :niveau_2, description: 'Avant')
+      fiche
+      champs = carte(page, recommandation).css('select, textarea, input:not([type=hidden])')
+      formulaire = page.at_css("form##{champs.first['form']}")
+
+      expect(champs.pluck('form').uniq).to eq([formulaire['id']])
+      expect(champs.pluck('name')).to eq(%w[solution_id niveau sens ordre description donnees_utiles parametres_a_saisir url_demande_acces].map { "recommandation[#{it}]" })
+      expect(formulaire.ancestors('#formulaire-fiche')).to be_empty
+      expect(carte(page, recommandation).at_css('button[data-enregistrer-sur-place]')['disabled']).not_to be_nil
+      patch "/admin/recommandations/#{recommandation.id}", params: { ligne: 1, contenu: 1, recommandation: { description: 'Après', url_demande_acces: ' https://datapass.example/ ' } }
+      expect(recommandation.reload.slice(:description, :url_demande_acces)).to eq('description' => 'Après', 'url_demande_acces' => 'https://datapass.example/')
+      expect(carte(flux_vers('cartes-recommandees'), recommandation).at_css('textarea[name="recommandation[description]"]').text.strip).to eq('Après')
+      expect(flux_vers("message-#{formulaire['id']}").at_css('p.fr-valid-text[autofocus]').text).to match(/\A« Aides → Mes Aides \(API\) » enregistré\. \(\d\d:\d\d\)\z/)
+      expect(flux_vers('message-recommandations').text.strip).to be_empty
+    end
+
+    it 'montre dans le volet de la carte ses valeurs, sans fenêtre « Modifier », et garde une fenêtre vide pour ajouter' do
       recommandation = Recommandation.create!(demarche: aides, solution: solution('Mes Aides'), niveau: :niveau_2, ordre: 2, description: 'Aide du mois')
       fiche
-      dialogue = fenetre(page, recommandation)
-      formulaire = dialogue.at_css('form')
+      volet = carte(page, recommandation)
 
-      expect(page.at_css("##{ActionView::RecordIdentifier.dom_id(recommandation, :modifier)}")['aria-controls']).to eq(dialogue['id'])
-      expect(dialogue.at_css('h2').text).to eq('Modifier la solution recommandée')
-      expect([formulaire['action'], formulaire.at_css('input[name=_method]')['value'], formulaire.ancestors('form').size]).to eq(["/admin/recommandations/#{recommandation.id}", 'patch', 0])
-      expect(formulaire.css('select, input:not([type=hidden]), textarea').pluck('name')).to eq(
-        %w[solution_id niveau sens ordre description donnees_utiles parametres_a_saisir url_demande_acces].map { "recommandation[#{it}]" }
-      )
-      expect([choisi(formulaire, :solution_id), choisi(formulaire, :ordre), choisi(formulaire, :description)]).to eq(['Mes Aides (API)', '2', 'Aide du mois'])
-      expect(dialogue.css('.fr-modal__footer button').map { [it.text, it['type'], it['form']] }).to eq([['Annuler', 'reset', formulaire['id']], ['Enregistrer', 'submit', formulaire['id']]])
+      expect([choisi(volet, :solution_id), choisi(volet, :niveau), choisi(volet, :ordre), choisi(volet, :description)]).to eq(['Mes Aides (API)', 'Solution recommandée', '2', 'Aide du mois'])
+      expect([fenetre(page, recommandation), page.at_css("##{ActionView::RecordIdentifier.dom_id(recommandation, :modifier)}")]).to eq([nil, nil])
 
       vide = page.at_css('dialog#fenetre-new_recommandation')
       expect([vide.at_css('h2').text, choisi(vide, :niveau), choisi(vide, :solution_id), vide.at_css('input[name="recommandation[demarche_id]"]')['value']])
@@ -898,34 +908,35 @@ RSpec.describe 'Administration' do
       recommandation = Recommandation.create!(demarche: aides, solution: logiciel, niveau: :niveau_2)
       fiche
 
-      expect(choisi(fenetre(page, recommandation), :solution_id)).to eq('Logiciel Aides (Logiciel métier)')
+      expect(choisi(carte(page, recommandation), :solution_id)).to eq('Logiciel Aides (Logiciel métier)')
       expect(page.at_css('dialog#fenetre-new_recommandation').css('option').map(&:text)).not_to include('Logiciel Aides (Logiciel métier)')
     end
 
-    it 'enregistre la fenêtre sur place : la carte à jour, en brouillon tant que la démarche publiée n’est pas publiée à nouveau' do
+    it 'enregistre le volet sur place : la carte à jour, en brouillon tant que la démarche publiée n’est pas publiée à nouveau' do
       recommandation = Recommandation.create!(demarche: aides, solution: solution('Mes Aides'), niveau: :niveau_2, ordre: 1, visible: true)
       patch "/admin/recommandations/#{recommandation.id}", params: { ligne: 1, recommandation: { ordre: '3', description: 'Aide du mois' } }
 
       expect(response.media_type).to eq('text/vnd.turbo-stream.html')
       expect(cartes(flux_vers('cartes-recommandees'))).to eq([['Position 3', 'Mes Aides (API)']])
-      expect(choisi(fenetre(flux_vers('formulaires-recommandations'), recommandation), :description)).to eq('Aide du mois')
-      expect(fenetre(flux_vers('formulaires-recommandations'), recommandation)['data-controller']).to be_nil
+      expect(choisi(carte(flux_vers('cartes-recommandees'), recommandation), :description)).to eq('Aide du mois')
       expect(flux_vers('message-recommandations').text.squish).to eq('« Aides → Mes Aides (API) » : brouillon enregistré, non publié.')
       expect(flux_vers('fenetres-des-donnees-utiles').css('[role=status]').text.strip).to be_empty
       expect(recommandation.reload.slice(:ordre, :description)).to eq('ordre' => 1, 'description' => nil)
     end
 
-    it 'rouvre la fenêtre refusée avec l’erreur sous son champ' do
+    it 'montre l’erreur d’un volet refusé sous son champ, dans la carte' do
       aides.update!(visible: false)
       recommandation = Recommandation.create!(demarche: aides, solution: solution('Mes Aides'), niveau: :niveau_2)
-      patch "/admin/recommandations/#{recommandation.id}", params: { ligne: 1, recommandation: { solution_id: '' } }
+      patch "/admin/recommandations/#{recommandation.id}", params: { ligne: 1, contenu: 1, recommandation: { solution_id: '', description: 'Gardée' } }
 
       expect(response).to have_http_status(:unprocessable_content)
-      dialogue = fenetre(flux_vers('formulaires-recommandations'), recommandation)
-      expect(dialogue['data-controller']).to eq('fenetre-rouverte')
-      erreur = dialogue.at_css('.fr-messages-group')
+      volet = carte(flux_vers('cartes-recommandees'), recommandation)
+      erreur = volet.at_css('.fr-messages-group')
       expect(erreur.text.squish).to eq('Choisissez une solution')
-      expect(dialogue.at_css('select[name="recommandation[solution_id]"]')['aria-describedby']).to eq(erreur['id'])
+      expect(volet.at_css('select[name="recommandation[solution_id]"]')['aria-describedby']).to eq(erreur['id'])
+      expect(choisi(volet, :description)).to eq('Gardée')
+      expect(volet.at_css('button[data-enregistrer-sur-place]').keys & %w[disabled data-refusee]).to eq(['data-refusee'])
+      expect(flux_vers("message-contenu_recommandation_#{recommandation.id}").at_css('.fr-error-text').text).to start_with('Recommandation non enregistrée')
       expect(recommandation.reload.solution).to be_present
     end
 
@@ -940,11 +951,11 @@ RSpec.describe 'Administration' do
 
     it 'refuse une carte à partager qui garde des paramètres à saisir, jamais affichés, et dit de les supprimer' do
       recommandation = Recommandation.create!(demarche: aides, solution: solution('Mes Aides'), niveau: :niveau_2, visible: true, parametres_a_saisir: 'SIRET')
-      patch "/admin/recommandations/#{recommandation.id}", params: { ligne: 1, recommandation: { sens: 'transmettre' } }
+      zone = "message-#{ActionView::RecordIdentifier.dom_id(recommandation, :contenu)}"
+      patch "/admin/recommandations/#{recommandation.id}", params: { ligne: 1, contenu: 1, recommandation: { sens: 'transmettre' } }
 
       expect(response).to have_http_status(:unprocessable_content)
-      alerte = fenetre(flux_vers('formulaires-recommandations'), recommandation).at_css('.fr-alert--error')
-      expect(alerte.text.squish).to include('Supprimez le contenu de « Paramètres à saisir pour récupérer les données » avant d’enregistrer')
+      expect(flux_vers(zone).text.squish).to include('Supprimez le contenu de « Paramètres à saisir pour récupérer les données » avant d’enregistrer')
       expect(recommandation.reload.slice(:sens, :brouillon)).to eq('sens' => 'recuperer', 'brouillon' => nil)
 
       patch "/admin/recommandations/#{recommandation.id}", params: { ligne: 1, recommandation: { sens: 'transmettre', parametres_a_saisir: '' } }
@@ -968,7 +979,7 @@ RSpec.describe 'Administration' do
       nouvelle = Recommandation.last
 
       expect(cartes(flux_vers('cartes-recommandees'))).to eq([['Sans position', 'Mes Aides (API)', 'Ajoutée au brouillon']])
-      expect(fenetre(flux_vers('formulaires-recommandations'), nouvelle).at_css('form')['action']).to eq("/admin/recommandations/#{nouvelle.id}")
+      expect(flux_vers('formulaires-recommandations').at_css("form#contenu_recommandation_#{nouvelle.id}")['action']).to eq("/admin/recommandations/#{nouvelle.id}")
       expect(choisi(flux_vers('formulaires-recommandations').at_css('dialog#fenetre-new_recommandation'), :solution_id)).to be_nil
       expect(nouvelle.slice(:demarche_id, :visible)).to eq('demarche_id' => aides.id, 'visible' => false)
     end
@@ -3165,7 +3176,7 @@ RSpec.describe 'Administration' do
       expect(retiree['class']).to include('retiree')
       expect(retiree.at_css('s').text).to eq('Mes Aides (API)')
       expect(retiree.at_css('.fr-badge.fr-badge--warning').text.squish).to eq('Retirée · à publier')
-      expect(retiree.css('button').map { it.text.squish }).to eq(['Remettre Mes Aides (API)', 'Intégrations (0) de Mes Aides (API)'])
+      expect(retiree.css('button').map { it.text.squish }).to eq(['Remettre Mes Aides (API)', 'Contenu · Intégrations (0) de Mes Aides (API)'])
       expect(encadre.at_css('#a-la-publication').text.squish).to eq('À la publication, 1 changement partira')
       expect(changements).to eq(['Solution recommandée retirée : Mes Aides (API)'])
     end
@@ -3240,7 +3251,7 @@ RSpec.describe 'Administration' do
 
       fiche
       expect(carte_de_la_fiche(carte)['class']).not_to include('retiree')
-      expect(carte_de_la_fiche(carte).css('button').map { it.text.squish }).to eq(['Modifier Mes Aides (API)', 'Retirer Mes Aides (API)', 'Intégrations (0) de Mes Aides (API)', 'Ajouter / modifier une intégration pour Mes Aides (API)'])
+      expect(carte_de_la_fiche(carte).css('button').map { it.text.squish }).to eq(['Retirer Mes Aides (API)', 'Contenu · Intégrations (0) de Mes Aides (API)', 'Enregistrer le contenu de Mes Aides (API)', 'Ajouter / modifier une intégration pour Mes Aides (API)'])
       expect(encadre).to be_nil
     end
 
@@ -3975,7 +3986,7 @@ RSpec.describe 'Administration' do
       demarche.integrations << cochee
       fiche
 
-      expect(page.at_css("li##{dom_id(a)}").css('h4').map { it.text.squish }).to eq(['Données utiles (1)', 'Intégrations (1)'])
+      expect(page.at_css("li##{dom_id(a)}").css('h4').map { it.text.squish }).to eq(['Contenu de la recommandation', 'Données utiles (1)', 'Intégrations (1)'])
       expect([integratrices_de(a), integratrices_de(b)]).to eq([['Autres (1) : Logiciel'], []])
       bouton = page.at_css("li##{dom_id(a)} button[aria-controls='fenetre-integrations-#{dom_id(a)}']")
       expect(bouton.text.squish).to eq('Ajouter / modifier une intégration pour Brique A (Brique technique)')
@@ -4002,7 +4013,7 @@ RSpec.describe 'Administration' do
       demarche.integrations << cochees
       fiche
 
-      expect(page.at_css("li##{dom_id(carte)}").css('h4').map { it.text.squish }).to eq(['Intégrations (5)'])
+      expect(page.at_css("li##{dom_id(carte)}").css('h4').map { it.text.squish }).to eq(['Contenu de la recommandation', 'Intégrations (5)'])
       expect(integratrices_de(carte)).to eq(
         ['Logiciel métier (2) : Atexo, Marco', 'Brique technique (1) : Mes Docs', 'Portail de consultation (1) : Place', 'Autres (1) : Bouquet']
       )

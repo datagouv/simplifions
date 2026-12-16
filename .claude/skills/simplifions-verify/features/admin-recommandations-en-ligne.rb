@@ -35,7 +35,7 @@ def cartes(page, ctx)
   raise "titre et données utiles #{lu_} pour #{attendu}" unless lu_ == ["Solutions recommandées (#{attendu.first})", attendu.last]
 
   ctx[:carte] = fiche(ctx).find(&:niveau_2?)
-  Verify.evidence(DOSSIER, page, 'cartes', "titres=#{lu_} premiere=#{Verify.cartes_de_la_fiche(page).first.find('p').text}")
+  Verify.evidence(DOSSIER, page, 'cartes', "titres=#{lu_} premiere=#{Verify.cartes_de_la_fiche(page).first.first('p').text}")
 end
 
 def modifier(page, ctx)
@@ -44,22 +44,22 @@ def modifier(page, ctx)
   page.find("#recommandation_#{carte.id}").assert_text 'Position 77'
   raise 'carte repliée par l’enregistrement' if page.has_css?('.cartes-recommandees [data-section-depliable-target=bouton][aria-expanded=false]', wait: 0)
 
-  focus = Verify.focus_sur(page)
+  focus = page.evaluate_script('document.activeElement.parentElement.id')
   base = lu { carte.reload.slice(:ordre, :brouillon) }
-  raise "focus #{focus}" unless focus == "modifier_recommandation_#{carte.id}"
+  raise "focus #{focus}" unless focus == "message-contenu_recommandation_#{carte.id}"
+  raise 'Enregistrer actif sans modification' unless page.find("#recommandation_#{carte.id} [data-enregistrer-sur-place]").disabled?
+
   raise "base #{base}" unless base['ordre'] == ctx[:avant][carte.id]['ordre'] && base['brouillon']&.dig('ordre').to_s == '77'
 
-  Verify.evidence(DOSSIER, page, 'modifiee', "message=#{page.find('#message-recommandations').text} focus=#{focus} ordre_en_base=#{base['ordre']} brouillon=#{base['brouillon']['ordre']}")
+  Verify.evidence(DOSSIER, page, 'modifiee', "message=#{page.find("#message-contenu_recommandation_#{carte.id}").text} focus=#{focus} ordre_en_base=#{base['ordre']} brouillon=#{base['brouillon']['ordre']}")
 end
 
 def libelles_proposables = Solution.where(categorie: %w[api base_de_donnees]).or(Solution.where(id: Vocabulaire.categorie_type_solution.find_by!(slug: 'api').solution_ids)).map { it.libelle_admin.squish }
 def options(dialog) = dialog.all('select[name="recommandation[solution_id]"] option').map(&:text).compact_blank
 
 def choix(page, ctx)
-  dialog = Verify.fenetre(page, "Modifier #{ctx[:carte].solution.libelle_admin}")
-  choisie = dialog.find('select[name="recommandation[solution_id]"] option[selected]').text
-  dialog.click_button 'Fermer'
-  page.assert_no_selector 'dialog[open]'
+  Verify.deplier_les_cartes(page)
+  choisie = page.find("#recommandation_#{ctx[:carte].id} select[name='recommandation[solution_id]'] option[selected]").text
   raise "solution choisie #{choisie}" unless choisie == ctx[:carte].solution.libelle_admin.squish
 
   proposees = options(Verify.fenetre(page, 'Ajouter une solution recommandée'))
@@ -85,6 +85,27 @@ def ajouter(page, ctx)
   page.find("#recommandation_#{ctx[:ajoutee].id}").assert_text(/Ajoutée au brouillon/i)
   compte = titre(page, 'onglet-recommandations')
   Verify.evidence(DOSSIER, page, 'ajoutee', "titre=#{compte} visible=#{ctx[:ajoutee].visible} brouillon=#{ctx[:ajoutee].brouillon.slice('visible')}")
+end
+
+def contenu(page, ctx)
+  premiere, seconde = fiche(ctx).select { it.niveau_2? && !it.retiree? }.first(2)
+  page.visit("/admin/demarches/#{ctx[:demarche].id}/edit")
+  Verify.deplier_les_cartes(page)
+  champ = ->(carte) { page.find("#recommandation_#{carte.id} textarea[name='recommandation[description]']") }
+  champ.(seconde).set('Vérif contenu non enregistré')
+  champ.(premiere).set('Vérif contenu enregistré')
+  page.find("#recommandation_#{premiere.id}").click_button "Enregistrer le contenu de #{premiere.solution.libelle_admin}"
+  page.assert_selector "#message-contenu_recommandation_#{premiere.id} .fr-valid-text", text: premiere.solution.libelle_admin
+  raise 'Enregistrer de l’autre carte grisé malgré sa saisie' if page.find("#recommandation_#{seconde.id} [data-enregistrer-sur-place]").disabled?
+  base = lu { premiere.reload.appliquer_brouillon.description }
+  garde = champ.(seconde).value
+  raise "contenu : base #{base.inspect}, saisie de l’autre carte #{garde.inspect}" unless base == 'Vérif contenu enregistré' && garde == 'Vérif contenu non enregistré'
+
+  question = page.dismiss_confirm { page.click_link 'Solutions', match: :first }
+  raise "départ sans question : #{question.inspect}" unless question == 'Quitter sans enregistrer les modifications ?'
+
+  champ.(seconde).set(seconde.description.to_s)
+  Verify.evidence(DOSSIER, page, 'contenu', "base=#{base} autre_carte_gardee=#{garde} question=#{question}")
 end
 
 def changer_l_ordre(page, ctx)
@@ -215,6 +236,7 @@ Verify.drive(__FILE__) do |page|
   Verify.login(page)
   Verify.check('Cards') { cartes(page, ctx) }
   Verify.check('Modify') { modifier(page, ctx) }
+  Verify.check('Content') { contenu(page, ctx) }
   Verify.check('Choices') { choix(page, ctx) }
   Verify.check('Error') { erreur(page) }
   Verify.check('Add') { ajouter(page, ctx) }

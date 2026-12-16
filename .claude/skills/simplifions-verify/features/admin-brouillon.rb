@@ -173,7 +173,7 @@ def retrait_remis(page, reco)
   page.assert_no_selector ENCADRE
   vu = carte_retiree(page, reco)
   brouillon = lu { reco.reload.brouillon }
-  raise "remise : carte #{vu} brouillon #{brouillon}" unless vu.first == false && vu.last.first == "Modifier #{reco.solution.libelle_admin}" && brouillon.nil?
+  raise "remise : carte #{vu} brouillon #{brouillon}" unless vu.first == false && vu.last.first == "Retirer #{reco.solution.libelle_admin}" && brouillon.nil?
 
   Verify.evidence(DOSSIER, page, 'retrait-remis', "carte=#{vu} brouillon=#{brouillon.inspect}")
 end
