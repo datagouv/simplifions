@@ -3,6 +3,7 @@
 <% filtre = local_assigns[:filtre] || f.field_id(attribut, :filtre) %>
 <% elements = local_assigns[:elements] || legende.downcase %>
 <% cochees = f.object.public_send(attribut) %>
+<% refusees = f.object.errors.where(attribut).select { it.options.key?(:valeur) }.to_h { [it.options[:valeur], it.message] } %>
 <%= tag.fieldset id: local_assigns[:id], class: "fr-fieldset", tabindex: (-1 unless courte), data: ({ controller: "liste-filtrable", action: "focusout->liste-filtrable#quitter" } unless courte) do %>
   <legend class="<%= courte ? "fr-fieldset__legend" : "fr-sr-only" %>"><%= legende %></legend>
   <% if local_assigns[:en_production] && !courte %>
@@ -34,7 +35,7 @@
     <% end %>
     <div class="fr-grid-row" id="<%= local_assigns[:filtre] ? "#{filtre}-cases" : f.field_id(attribut, :cases) %>">
       <%= f.collection_check_boxes attribut, collection, :id, libelle, include_hidden: local_assigns.fetch(:champ_vide, true) do |b| %>
-        <%= render "admin/case_filtrable", b:, courte:, cochee: cochees.include?(b.value), **local_assigns.slice(:mots_cles, :referentiel, :largeur, :en_production) %>
+        <%= render "admin/case_filtrable", b:, courte:, cochee: cochees.include?(b.value), erreur: refusees[b.value], messages: f.field_id(attribut, b.value, :messages), **local_assigns.slice(:mots_cles, :referentiel, :largeur, :en_production) %>
       <% end %>
     </div>
   <% end %>

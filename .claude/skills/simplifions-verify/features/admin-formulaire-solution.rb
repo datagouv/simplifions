@@ -115,8 +115,8 @@ end
 
 def fenetre(page)
   ouvrir_la_fenetre(page)
-  aides = { 'api' => aide_du_choix(page, 'api'), 'logiciel' => aide_du_choix(page, 'logiciel_metier_cle_en_main') }
-  raise "aides=#{aides}" unless aides['api'].start_with?('Efface : Slug') && aides['logiciel'] == 'Rien n’est effacé.'
+  aides = %w[api base_de_donnees logiciel_metier_cle_en_main].index_with { aide_du_choix(page, it) }
+  raise "aides=#{aides}" unless aides['api'] == 'Rien n’est effacé.' && aides['base_de_donnees'].start_with?('Efface : Slug') && aides['logiciel_metier_cle_en_main'] == 'Rien n’est effacé.'
 
   Verify.evidence(DOSSIER, page, 'fenetre', "aides=#{aides}")
   page.within('dialog[open]') { page.click_button 'Annuler' }
@@ -128,18 +128,19 @@ def publiee(page, solution)
   page.visit("/admin/solutions/#{solution.id}/edit")
   ouvrir_la_fenetre(page)
   refusees = %w[api base_de_donnees].index_with { page.find("#choix-nouvelle-categorie-#{it}", visible: :all).disabled? }
-  aide = aide_du_choix(page, 'api')
-  raise "refusees=#{refusees} aide=#{aide}" unless refusees.values.all? && aide.start_with?('Masquez d’abord')
+  aide = aide_du_choix(page, 'base_de_donnees')
+  raise "refusees=#{refusees} aide=#{aide}" unless refusees == { 'api' => false, 'base_de_donnees' => true } && aide.start_with?('Masquez d’abord')
 
   Verify.evidence(DOSSIER, page, 'publiee', "refusees=#{refusees} aide=#{aide}")
 ensure
   solution.update!(visible: false)
 end
 
-def api_sans_legende_ni_image?(solution) = solution.categorie == 'api' && solution.legende_image.blank? && !solution.image.attached?
+def api_qui_garde_sa_page?(solution) = solution.categorie == 'api' && solution.a_une_fiche? && solution.legende_image.present? && solution.image.attached?
 
 def relire(page, en_base)
-  "categorie=#{en_base.categorie} nom=#{en_base.nom} legende=#{en_base.legende_image.inspect} image=#{en_base.image.attached?} page=#{categorie_affichee(page)}"
+  "categorie=#{en_base.categorie} a_une_fiche=#{en_base.a_une_fiche} nom=#{en_base.nom} legende=#{en_base.legende_image.inspect} image=#{en_base.image.attached?} " \
+    "case_cochee=#{page.find('#solution_a_une_fiche', visible: :all).checked?} page=#{categorie_affichee(page)}"
 end
 
 def changer_et_enregistrer(page, solution)
@@ -150,9 +151,51 @@ def changer_et_enregistrer(page, solution)
   page.assert_text 'enregistré'
   en_base = ActiveRecord::Base.uncached { Solution.find(solution.id) }
   lu = relire(page, en_base)
-  raise "base #{lu}" unless api_sans_legende_ni_image?(en_base) && en_base.nom == solution.nom && lu.end_with?(': API')
+  raise "base #{lu}" unless api_qui_garde_sa_page?(en_base) && en_base.nom == solution.nom && lu.include?('case_cochee=true') && lu.end_with?(': API')
 
   Verify.evidence(DOSSIER, page, 'api-enregistree', lu)
+end
+
+def cocher_la_page(page, api)
+  page.visit("/admin/solutions/#{api.id}/edit")
+  page.find('label[for=solution_a_une_fiche]').click
+  page.assert_text 'Enregistrez pour que les nouveaux champs apparaissent.'
+  page.click_button 'Enregistrer', match: :first
+  page.assert_text 'enregistré'
+  en_base = ActiveRecord::Base.uncached { Solution.find(api.id) }
+  lu = "a_une_fiche=#{en_base.a_une_fiche} slug=#{en_base.slug} description_masquee,desactivee=#{champ_masque(page, 'solution_description_courte')}"
+  raise lu unless en_base.a_une_fiche? && en_base.slug.present? && champ_masque(page, 'solution_description_courte') == [false, false]
+
+  Verify.evidence(DOSSIER, page, 'page-solution-cochee', lu)
+  en_base
+end
+
+def page_publique(page, api)
+  api.update!(visible: true)
+  page.visit("/solutions/#{api.slug}")
+  page.assert_selector('h1', text: api.nom)
+  Verify.evidence(DOSSIER, page, 'page-solution-publique', "url=/solutions/#{api.slug} h1=#{api.nom}")
+end
+
+def decocher_puis_masquer(page, api)
+  page.visit("/admin/solutions/#{api.id}/edit")
+  page.find('label[for=solution_a_une_fiche]').click
+  page.assert_text 'Cliquez sur « Masquer » pour retirer la page solution'
+  intermediaire = page.evaluate_script("document.getElementById('solution_a_une_fiche').indeterminate")
+  Verify.evidence(DOSSIER, page, 'page-solution-intermediaire', "intermediaire=#{intermediaire}")
+  page.click_button 'Masquer'
+  page.assert_text 'enregistré'
+  en_base = ActiveRecord::Base.uncached { Solution.find(api.id) }
+  lu = "intermediaire=#{intermediaire} visible=#{en_base.visible} a_une_fiche=#{en_base.a_une_fiche} slug=#{en_base.slug.inspect} brouillon=#{en_base.brouillon.inspect}"
+  raise lu unless intermediaire && !en_base.visible && !en_base.a_une_fiche && en_base.slug.nil? && en_base.brouillon.nil?
+
+  Verify.evidence(DOSSIER, page, 'page-solution-masquee', lu)
+end
+
+def page_solution(page, nom)
+  api = cocher_la_page(page, Solution.create!(nom: "#{nom} API", categorie: 'api', organisations: [Organisation.find_or_create_by!(nom: 'DINUM', public_ou_prive: 'Public')]))
+  page_publique(page, api)
+  decocher_puis_masquer(page, api)
 end
 
 def etroit(page, solution)
@@ -177,10 +220,11 @@ Verify.drive(__FILE__) do |page|
   end
   Verify.check('Publiée') { publiee(page, solution) }
   Verify.check('One save') { changer_et_enregistrer(page, solution) }
+  Verify.check('Page solution') { page_solution(page, nom) }
   Verify.check('Proof') do
     etroit(page, solution)
     Verify.logout(page)
   end
 ensure
-  Solution.where(nom: [nom, "#{nom} ajoutée"]).destroy_all
+  Solution.where(nom: [nom, "#{nom} ajoutée", "#{nom} API"]).destroy_all
 end

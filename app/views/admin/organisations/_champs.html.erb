@@ -1,8 +1,10 @@
 <%# locals: (f:) -%>
 <%= f.dsfr_text_field :nom %>
 <%= f.dsfr_text_field :nom_long %>
-<fieldset class="fr-fieldset">
-  <legend class="fr-fieldset__legend fr-fieldset__legend--regular">Public ou privé</legend>
+<% id = f.field_id(:public_ou_prive) %>
+<% erreurs = f.object.errors.full_messages_for(:public_ou_prive) %>
+<%= tag.fieldset class: ["fr-fieldset", ("fr-fieldset--error" if erreurs.any?)], id:, tabindex: -1, aria: { labelledby: "#{id}-legende#{" #{id}-messages" if erreurs.any?}" } do %>
+  <legend class="fr-fieldset__legend fr-fieldset__legend--regular" id="<%= id %>-legende">Public ou privé</legend>
   <% ["", *Organisation::PUBLIC_OU_PRIVE].each do |valeur| %>
     <div class="fr-fieldset__element fr-fieldset__element--inline">
       <div class="fr-radio-group">
@@ -11,4 +13,11 @@
       </div>
     </div>
   <% end %>
-</fieldset>
+  <% if erreurs.any? %>
+    <div class="fr-messages-group" id="<%= id %>-messages" aria-live="polite">
+      <% erreurs.each do |erreur| %>
+        <p class="fr-message fr-message--error"><%= avec_retours_a_la_ligne(erreur) %></p>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

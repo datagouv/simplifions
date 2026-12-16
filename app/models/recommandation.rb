@@ -36,6 +36,12 @@ class Recommandation < ApplicationRecord
 
   def self.cartes_de(solutions) = niveau_2.where(solution_id: solutions).select(:demarche_id)
 
+  def self.demarches_utiles_via_les_fournisseurs_de(donnee)
+    fournisseurs = Integration.expose.parues.where(integree: donnee).select(:integratrice_id)
+    utiles = niveau_1.where(solution: donnee).select(:demarche_id)
+    niveau_2.where(solution_id: fournisseurs, demarche_id: utiles).includes(:solution, :demarche).group_by(&:solution).transform_values { it.map(&:demarche).sort_by(&:nom) }
+  end
+
   def self.a_retirer_a_la_publication(integration)
     return [] unless integration.expose? && integration.existante?
     return [] unless integration.retrait_en_attente? || integration.paire_en_attente?

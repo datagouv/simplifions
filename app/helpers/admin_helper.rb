@@ -15,6 +15,8 @@ module AdminHelper
     'niveau_1' => ['Ordre des données utiles modifié', 'bloc-solutions-recommandees']
   }.freeze
 
+  def avec_retours_a_la_ligne(texte) = safe_join(texte.split("\n"), tag.br)
+
   def rubrique_admin_ouverte?(modele) = (params[:type] || controller_name) == modele.model_name.route_key
 
   def lien_rubrique_admin(modele)
@@ -54,7 +56,9 @@ module AdminHelper
 
   def effet_du_changement_de_categorie(solution, categorie)
     return 'Catégorie actuelle.' if categorie == solution.categorie
-    return 'Masquez d’abord la solution pour la transformer en API ou en jeu de données.' unless solution.categorie_possible?(categorie)
+
+    refus = solution.refus_de_categorie(categorie)
+    return t("admin.categorie_refusee.#{refus}") if refus
 
     effaces = solution.champs_effaces_par(categorie).map { Solution.human_attribute_name(it) }
     effaces.any? ? "Efface : #{effaces.join(', ')}." : 'Rien n’est effacé.'

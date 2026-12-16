@@ -3,7 +3,9 @@
     <h2 class="fr-alert__title"><%= t("admin.erreurs", count: f.object.errors.count) %></h2>
     <ul>
       <% f.object.errors.each do |erreur| %>
-        <li><%= erreur.attribute == :base ? erreur.full_message : link_to(erreur.full_message, "##{f.field_id_for_error(erreur.attribute)}", data: { turbo: false }) %></li>
+        <% texte = erreur.options[:resume] || erreur.full_message %>
+        <% ancre = erreur.options.key?(:valeur) ? f.field_id(erreur.attribute, erreur.options[:valeur]) : f.field_id_for_error(erreur.attribute) %>
+        <li><%= erreur.attribute == :base ? texte : link_to(texte, "##{ancre}", data: { turbo: false }) %></li>
       <% end %>
     </ul>
   </div>
