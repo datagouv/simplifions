@@ -38,6 +38,8 @@ ActiveRecordDoctor.configure do
     "Solution.a_une_fiche"
   ]
 
+  detector :missing_foreign_keys, ignore_associations: ["Solution.vocabulaire_de_categorie"]
+
   detector :incorrect_dependent_option, ignore_associations: [
     # delete_all sauterait le nettoyage habtm de demarches_integrations
     "Solution.integrations_comme_integratrice", "Solution.integrations_comme_integree"

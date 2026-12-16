@@ -1,7 +1,7 @@
 <%# locals: (ligne:, fenetre:, proposees:) -%>
 <% nom = (ligne.solution_id_changed? ? Solution.find_by(id: ligne.solution_id_in_database) : ligne.solution)&.libelle_admin if ligne.persisted? %>
 <% formulaire = ligne.persisted? ? dom_id(ligne, :donnee_utile) : "#{fenetre}-nouvelle" %>
-<% choix = Solution.par_libelle_admin.where(id: [*proposees, ligne.solution_id_in_database]).map { [it.libelle_admin, it.id] } %>
+<% choix = Solution.where(id: [*proposees, ligne.solution_id_in_database]).choix_admin %>
 <%= form_with model: [:admin, ligne], id: formulaire, namespace: formulaire, html: { novalidate: true }, data: { enregistre_sur_place: true } do |f| %>
   <fieldset class="fr-fieldset">
     <legend class="fr-fieldset__legend"><%= nom ? safe_join(["Donnée utile : ", nom_de_la_recommandation(ligne, nom)]) : "Ajouter une donnée utile" %></legend>
