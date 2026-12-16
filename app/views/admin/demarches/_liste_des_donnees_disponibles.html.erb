@@ -4,7 +4,7 @@
   <ul class="donnees-disponibles">
     <% donnees.each do |donnee| %>
       <% nom = donnee.solution&.libelle_admin %>
-      <%= tag.li class: ("retiree" if donnee.retiree?) do %>
+      <%= tag.li class: ["fr-text--sm", ("retiree" if donnee.retiree?)] do %>
         <span><%= nom_de_la_recommandation(donnee, nom) %></span>
         <% if donnee.retiree? %>
           <%= render "admin/recommandations/badge", recommandation: donnee %>

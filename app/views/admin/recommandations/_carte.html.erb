@@ -3,7 +3,7 @@
 <% details = dom_id(carte, :details) %>
 <%= tag.li id: dom_id(carte), class: ["fr-col-12", ("retiree" if carte.retiree?)],
       data: { deplacement: dom_id(carte, :deplacement), controller: "section-depliable", action: "turbo:before-morph-attribute->section-depliable#garder" } do %>
-  <div class="carte-recommandee">
+  <div class="carte-recommandee fond-beige-gris-galet">
     <% if carte.transmettre? %>
       <p class="fr-badge fr-badge--sm fr-badge--no-icon badge-du-sens">Solution pour partager des données</p>
     <% end %>
@@ -11,7 +11,7 @@
       <span class="poignee fr-icon-drag-move-2-line" aria-hidden="true" title="Glisser pour déplacer" data-poignee></span>
       <%= carte.ordre ? "Position #{carte.ordre}" : "Sans position" %>
     </p>
-    <h3 class="fr-text--md fr-text--bold fr-mb-1w"><%= nom_de_la_recommandation(carte, nom) %></h3>
+    <h3 class="fr-h6 fr-mb-1w"><%= nom_de_la_recommandation(carte, nom) %></h3>
     <%= render "admin/recommandations/badge", recommandation: carte %>
     <ul class="fr-btns-group fr-btns-group--inline fr-btns-group--sm fr-mt-1w">
       <% if carte.retiree? %>
@@ -27,7 +27,7 @@
     </button>
     <div id="<%= details %>" hidden data-section-depliable-target="contenu">
       <% if carte.solution.exposees.any? %>
-        <div class="fr-mt-2w">
+        <div class="fr-background-default--grey fr-p-2w fr-mt-2w">
           <div id="liste-<%= fenetre_des_donnees_utiles(carte) %>">
             <%= render "admin/demarches/liste_des_donnees_disponibles", donnees: %>
           </div>
@@ -36,7 +36,7 @@
           <% end %>
         </div>
       <% end %>
-      <div class="fr-mt-2w">
+      <div class="fr-background-default--grey fr-p-2w fr-mt-2w">
         <h4 class="fr-text--md fr-text--bold fr-mb-1w">Intégrations (<%= integrations.size %>)</h4>
         <%= render "admin/demarches/liste_des_integrations", integrations: %>
         <% unless carte.retiree? %>
