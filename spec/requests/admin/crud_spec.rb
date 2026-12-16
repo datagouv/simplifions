@@ -874,7 +874,7 @@ RSpec.describe 'Administration' do
       formulaire = page.at_css("form##{champs.first['form']}")
 
       expect(champs.pluck('form').uniq).to eq([formulaire['id']])
-      expect(champs.pluck('name')).to eq(%w[niveau sens ordre donnees_utiles parametres_a_saisir url_demande_acces].map { "recommandation[#{it}]" })
+      expect(champs.pluck('name')).to eq(%w[sens ordre donnees_utiles parametres_a_saisir url_demande_acces].map { "recommandation[#{it}]" })
       expect(formulaire.ancestors('#formulaire-fiche')).to be_empty
       expect(carte(page, recommandation).at_css('button[data-enregistrer-sur-place]')['disabled']).not_to be_nil
       patch "/admin/recommandations/#{recommandation.id}", params: { ligne: 1, message: "message-#{formulaire['id']}", recommandation: { donnees_utiles: 'Après', url_demande_acces: ' https://datapass.example/ ' } }
@@ -889,12 +889,13 @@ RSpec.describe 'Administration' do
       fiche
       volet = carte(page, recommandation)
 
-      expect([choisi(volet, :solution_id), choisi(volet, :niveau), choisi(volet, :ordre), choisi(volet, :donnees_utiles)]).to eq(['Mes Aides (API)', 'Solution recommandée', '2', 'Aide du mois'])
+      expect([choisi(volet, :solution_id), choisi(volet, :ordre), choisi(volet, :donnees_utiles)]).to eq(['Mes Aides (API)', '2', 'Aide du mois'])
       expect([fenetre(page, recommandation), page.at_css("##{ActionView::RecordIdentifier.dom_id(recommandation, :modifier)}")]).to eq([nil, nil])
 
       vide = page.at_css('dialog#fenetre-new_recommandation')
-      expect([vide.at_css('h2').text, choisi(vide, :niveau), choisi(vide, :solution_id), vide.at_css('input[name="recommandation[demarche_id]"]')['value']])
-        .to eq(['Ajouter une solution recommandée', 'Solution recommandée', nil, aides.id.to_s])
+      expect([vide.at_css('h2').text, vide.at_css('select[name="recommandation[niveau]"]'), vide.at_css('input[type=hidden][name="recommandation[niveau]"]')['value'], choisi(vide, :solution_id)])
+        .to eq(['Ajouter une solution recommandée', nil, 'niveau_2', nil])
+      expect(vide.at_css('input[name="recommandation[demarche_id]"]')['value']).to eq(aides.id.to_s)
     end
 
     it 'ne propose à recommander que des API, des jeux de données et des solutions de type API' do

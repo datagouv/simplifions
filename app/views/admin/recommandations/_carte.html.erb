@@ -50,7 +50,6 @@
         <% contenu = dom_id(carte, :contenu) %>
         <%= fields :recommandation, model: saisie, namespace: contenu do |f| %>
           <% options = { form: contenu, disabled: carte.retiree?, data: { saisie_sur_place: true } } %>
-          <%= f.dsfr_select :niveau, options_traduites(Recommandation, :niveau), options %>
           <%= f.dsfr_select :sens, options_traduites(Recommandation, :sens), options.deep_merge(data: { controller: 'sens-de-la-recommandation', action: 'sens-de-la-recommandation#afficher' }) %>
           <%= f.dsfr_number_field :ordre, options %>
           <% %i[donnees_utiles parametres_a_saisir].each do |champ| %>

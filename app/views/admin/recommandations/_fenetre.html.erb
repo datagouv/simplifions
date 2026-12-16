@@ -6,9 +6,9 @@
     <%= render "admin/erreurs", f: %>
     <%= hidden_field_tag :ligne, 1, id: nil %>
     <%= f.hidden_field :demarche_id, id: nil if recommandation.new_record? %>
+    <%= f.hidden_field :niveau, value: "niveau_2", id: nil %>
     <%= render "admin/choix_filtrable", f:, attribut: :solution_id, choisie: recommandation.solution, legende: "Solution (obligatoire)", legende_visible: true, libelle_du_filtre: "Rechercher une solution",
           id: f.field_id(:solution_id, :choix), modele: "modele-recommandables", espace: id, formulaire:, erreurs: recommandation.errors.full_messages_for(:solution) + recommandation.errors.full_messages_for(:solution_id) %>
-    <%= f.dsfr_select :niveau, options_traduites(Recommandation, :niveau) %>
     <%= f.dsfr_select :sens, options_traduites(Recommandation, :sens), data: { controller: 'sens-de-la-recommandation', action: 'sens-de-la-recommandation#afficher' } %>
     <%= f.dsfr_number_field :ordre %>
     <%= f.dsfr_text_area :description %>
