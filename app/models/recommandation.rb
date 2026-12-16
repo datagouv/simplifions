@@ -161,7 +161,7 @@ class Recommandation < ApplicationRecord
   end
 
   def moyens_acces
-    solutions_integratrices.includes(:vocabulaires).order(:nom)
+    solutions_integratrices.includes(:vocabulaires, :organisations).order(:nom)
       .sort_by.with_index { |solution, rang_par_nom| [-integrees.fetch(solution.id, []).size, rang_par_nom] }
       .group_by(&:categorie)
   end
@@ -212,7 +212,7 @@ class Recommandation < ApplicationRecord
   def cochees_pour_la_demarche = Integration.consomme.en_production.where(id: demarche.integration_ids)
 
   def obtentions_directes(famille)
-    cochees_pour_la_demarche.where(integree_id: famille).includes(:integree)
+    cochees_pour_la_demarche.where(integree_id: famille).includes(integree: :organisations)
       .map { [it.integratrice_id, Obtention.new(donnee: it.integree, brique: nil)] }
   end
 

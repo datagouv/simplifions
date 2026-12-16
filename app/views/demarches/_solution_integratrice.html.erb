@@ -11,7 +11,7 @@
     <p class="fr-text--sm fr-mb-0"><%= solution.types_solution.join(' • ') %></p>
   <% end %>
   <% if demarche.donnees_utiles.any? %>
-    <% modale_id = "#{recommandation ? dom_id(recommandation) : 'cas_usage'}_donnees_integrees_#{solution.id}" %>
+    <% modale_id = id_de_la_fenetre(recommandation&.id, solution.id) %>
     <div class="integration-indicator solution-integratrice-card__couverture fr-p-1w">
       <% if couverture %>
         <%= render 'demarches/compteur', couverture: %>

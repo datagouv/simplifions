@@ -442,3 +442,7 @@ body:has(#recommandation_niveau option[value="niveau_1"]:checked) button[form="f
 .encadre-arrondi {
   border-radius: 0.5rem;
 }
+
+.fr-modal:not(.fr-modal--opened) turbo-frame:not([complete]) {
+  display: none;
+}

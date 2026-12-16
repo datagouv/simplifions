@@ -59,6 +59,37 @@ def verifie_sans_solution(nom, lignes)
   raise "#{nom} #{fautive}" if fautive
 end
 
+FENETRES_CHARGEES = "performance.getEntriesByType('resource').filter(it => it.name.includes('/donnees-integrees/')).length".freeze
+
+def fenetre_des_donnees_integrees(page)
+  avec_la_page = page.evaluate_script(FENETRES_CHARGEES)
+  raise "#{avec_la_page} fenêtres chargées avec la page" unless avec_la_page.zero?
+
+  Verify.onglet(page, 'Solutions ayant intégré ces données')
+  panneau = page.find('#solutions-integratrices')
+  panneau.choose('Cartes', allow_label_click: true)
+  oeil = panneau.first('button[title^="Voir les données intégrées par"]', minimum: 1)
+  page.scroll_to(oeil, align: :center)
+  oeil.click
+  fenetre = page.find("dialog##{oeil['aria-controls']}")
+  lignes = fenetre.all('li', text: /: (intégrée|non intégrée|obtenue)\z/, minimum: 1).size
+  chargees = page.evaluate_script(FENETRES_CHARGEES)
+  raise "#{chargees} fenêtres chargées après l’ouverture d’une seule" unless chargees == 1
+
+  Verify.evidence('fiche-cas-usage', page, 'fenetre-donnees-integrees', "#{oeil['title']} lignes=#{lignes} fenetres_chargees=#{chargees}")
+  comparer_depuis(page, fenetre)
+end
+
+def comparer_depuis(page, fenetre)
+  return unless fenetre.has_link?('Comparer avec les autres solutions', wait: 0)
+
+  fenetre.click_link 'Comparer avec les autres solutions'
+  page.assert_no_selector "dialog##{fenetre[:id]}.fr-modal--opened"
+  raise 'le tableau comparatif n’est pas affiché' unless page.find_field('Tableau comparatif', visible: :all).checked?
+
+  Verify.evidence('fiche-cas-usage', page, 'comparer-depuis-la-fenetre', "url=#{page.current_url}")
+end
+
 def non_conforme?(ligne)
   autre_gris = ligne['badge'] && ligne['badge'] != ligne['couleur']
   ligne['contraste'] < 4.5 || ligne['cliquable'] || ligne['fleche'] || autre_gris
@@ -69,7 +100,7 @@ Verify.drive(__FILE__) do |page|
     page.visit('/demarches')
     page.first('h3 a').text.tap do |titre|
       page.click_link titre
-      page.assert_selector 'h1', text: titre, wait: 15
+      page.assert_selector 'h1', text: titre
     end
   end
 
@@ -89,6 +120,8 @@ Verify.drive(__FILE__) do |page|
       "slug=#{demarche.slug} recommandations_niveau_2=#{demarche.recommandations.visibles.niveau_2.count} " \
       "accordeons_ouverts=#{section.all('button[aria-expanded=true]').size}")
   end
+
+  Verify.check('Integrated data window') { fenetre_des_donnees_integrees(page) }
 
   Verify.check('Sans solution') { fiche_sans_solution(page) }
 end

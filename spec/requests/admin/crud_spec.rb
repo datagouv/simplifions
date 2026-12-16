@@ -3533,6 +3533,17 @@ RSpec.describe 'Administration' do
         expect(solutions_integratrices_vues('/demarches/aides')).to eq([nil, nil])
       end
 
+      it 'montre dans la fenêtre les données que le brouillon intègre, que le site ne peut pas servir' do
+        cochee = integration_du_portail
+        patch "/admin/demarches/#{demarche.id}", params: { demarche: { integration_ids: ['', cochee.id] } }
+
+        get "/admin/demarches/#{demarche.id}/previsualisation"
+
+        fenetre = response.parsed_body.at_css('dialog.fr-modal')
+        expect(fenetre.at_css('turbo-frame')).to be_nil
+        expect(fenetre.text.squish).to include('API Impôt : intégrée')
+      end
+
       it 'cache l’intégration décochée dans le brouillon, encore sur le site' do
         integration_du_portail(demarches: [demarche])
         patch "/admin/demarches/#{demarche.id}", params: { demarche: { integration_ids: [''] } }

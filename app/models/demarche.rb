@@ -74,6 +74,8 @@ class Demarche < ApplicationRecord
     super
   end
 
+  def apercu? = @apercu.present?
+
   def recommandations_publiees
     @recommandations_publiees ||= @apercu ? cartes_telles_que_publiees : recommandations.visibles.niveau_2.includes(solution: %i[exposees organisations]).order(:ordre, :id).to_a
   end
@@ -106,6 +108,12 @@ class Demarche < ApplicationRecord
       nombres.keys.sort_by { [-nombres[it], I18n.transliterate(it.nom).downcase] }
         .group_by(&:categorie).slice(*Solution::CATEGORIES_INTEGRATRICES).transform_keys(&:to_sym)
     end
+  end
+
+  def fenetre_de_donnees_integrees(recommandation_id, solution_id)
+    recommandation = recommandation_id && (recommandations_publiees.find { it.id.to_s == recommandation_id } || raise(ActiveRecord::RecordNotFound))
+    integratrices = recommandation ? recommandation.solutions_integratrices.to_a : integratrices_par_categorie.values.flatten
+    [recommandation, integratrices.find { it.id.to_s == solution_id } || raise(ActiveRecord::RecordNotFound)]
   end
 
   def tableau_comparatif_utile? = donnees_utiles.size > 1 && integratrices_par_categorie.values.sum(&:size) > 1

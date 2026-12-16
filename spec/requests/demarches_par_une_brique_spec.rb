@@ -35,8 +35,14 @@ RSpec.describe 'Cas d’usage : une donnée obtenue par une brique logicielle' d
     integre(pass_marche, connecteur, demarches: [marches])
   end
 
+  def page_et_fenetres
+    corps = response.body
+    fenetres = Capybara.string(corps).all('dialog.fr-modal', visible: :all).map { ouvrir(it).native.to_html }
+    [corps, *fenetres].join
+  end
+
   def carte(nom) = page.find('.reco-card', text: /Via «\s+API Entreprise\s+»/).find('.solution-integratrice-card', text: nom, visible: :all)
-  def fenetre(nom) = page.find("dialog.fr-modal##{carte(nom).find('button.solution-integratrice-card__oeil', visible: :all)['aria-controls']}", visible: :all)
+  def fenetre(nom) = ouvrir(page.find("dialog.fr-modal##{carte(nom).find('button.solution-integratrice-card__oeil', visible: :all)['aria-controls']}", visible: :all))
 
   it 'donne au logiciel les API de Pass marché pour les marchés publics, en disant qu’il passe par Pass marché' do
     get demarche_path('marches-publics')
@@ -123,7 +129,7 @@ RSpec.describe 'Cas d’usage : une donnée obtenue par une brique logicielle' d
       get demarche_path('marches-publics')
 
       carte = page.find("##{ActionView::RecordIdentifier.dom_id(recommandation)}").find('.solution-integratrice-card', text: 'Profil acheteur X', visible: :all)
-      fenetre = page.find("dialog.fr-modal##{carte.find('button.solution-integratrice-card__oeil', visible: :all)['aria-controls']}", visible: :all)
+      fenetre = ouvrir(page.find("dialog.fr-modal##{carte.find('button.solution-integratrice-card__oeil', visible: :all)['aria-controls']}", visible: :all))
       expect(carte.text(:all).squish).to include('jeu de données « Base des marchés » et via Pass marché')
       expect(fenetre.find('li', text: 'Base des marchés', visible: :all).text(:all).squish).to include('intégrée jeu de données « Base des marchés » et via Pass marché')
     end
@@ -153,15 +159,14 @@ RSpec.describe 'Cas d’usage : une donnée obtenue par une brique logicielle' d
       get demarche_path('marches-publics')
 
       expect(carte('Profil acheteur X').text(:all).squish).to include('1/2').and include('Via Pass marché')
-      expect(response.body).not_to include('Connecteur')
+      expect(page_et_fenetres).not_to include('Connecteur')
     end
 
     it 'ne nomme ni ne compte Pass marché masquée, jusqu’à la publication de sa fiche' do
       pass_marche.update!(visible: false)
       get demarche_path('marches-publics')
 
-      expect(response.body).not_to include('Pass marché')
-      expect(response.body).not_to include('Profil acheteur X')
+      expect(page_et_fenetres).not_to include('Pass marché', 'Profil acheteur X')
 
       pass_marche.update!(visible: true)
       get demarche_path('marches-publics')

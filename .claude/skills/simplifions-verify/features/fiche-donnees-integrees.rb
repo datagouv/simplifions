@@ -30,7 +30,7 @@ def ouvrir_la_fenetre(page, demarche)
   carte.assert_selector('.solution-integratrice-card__total')
   texte = carte.text.squish
   oeil.click
-  Fenetre.new(demarche, oeil, texte, page.find("dialog##{oeil['aria-controls']}[open]"))
+  Fenetre.new(demarche, oeil, texte, page.find("dialog##{oeil['aria-controls']}[open]:has(turbo-frame[complete])"))
 end
 
 def lignes_cochees(modale)
@@ -119,7 +119,7 @@ def ouvrir_depuis_les_cartes(page)
   oeil = panneau.first('.solution-integratrice-card button.fr-icon-eye-line')
   page.scroll_to(oeil, align: :center)
   oeil.click
-  page.find("dialog##{oeil['aria-controls']}[open]")
+  page.find("dialog##{oeil['aria-controls']}[open]:has(turbo-frame[complete])")
 end
 
 def comparer_depuis_les_cartes(page)

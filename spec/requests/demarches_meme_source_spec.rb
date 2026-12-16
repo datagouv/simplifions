@@ -21,7 +21,7 @@ RSpec.describe 'Cas d’usage : une même donnée obtenue par un autre chemin' d
   def redistribue(api, *sources) = sources.each { Integration.create!(integratrice: api, integree: it, type_integration: 'redistribue') }
 
   def carte(recommandee, nom) = page.find('.reco-card', text: /Via «\s+#{recommandee}\s+»/).find('.solution-integratrice-card', text: nom, visible: :all)
-  def fenetre(recommandee, nom) = page.find("dialog.fr-modal##{carte(recommandee, nom).find('button.solution-integratrice-card__oeil', visible: :all)['aria-controls']}", visible: :all)
+  def fenetre(recommandee, nom) = ouvrir(page.find("dialog.fr-modal##{carte(recommandee, nom).find('button.solution-integratrice-card__oeil', visible: :all)['aria-controls']}", visible: :all))
   def ligne(recommandee, nom, donnee) = fenetre(recommandee, nom).find('li', text: donnee, visible: :all).text(:all).squish
 
   describe 'l’Annuaire des entreprises, qui intègre l’API Sirene de l’Insee que redistribue l’API Entreprise' do

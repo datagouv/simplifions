@@ -18,6 +18,8 @@ module DemarchesHelper
 
   def mention_de_l_utile(utile) = t("public.donnees_utiles.mention.#{utile.solution.categorie_systeme_source? ? 'source' : 'endpoint'}")
 
+  def id_de_la_fenetre(recommandation_id, solution_id) = "#{recommandation_id ? "recommandation_#{recommandation_id}" : 'cas_usage'}_donnees_integrees_#{solution_id}"
+
   def avec_icone(icone, texte)
     return texte if icone.blank?
 
