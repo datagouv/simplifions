@@ -11,16 +11,18 @@
       <span class="poignee fr-icon-drag-move-2-line" aria-hidden="true" title="Glisser pour déplacer" data-poignee></span>
       <%= carte.ordre ? "Position #{carte.ordre}" : "Sans position" %>
     </p>
-    <h3 class="fr-h6 fr-mb-1w"><%= nom_de_la_recommandation(carte, nom) %></h3>
+    <div class="fr-grid-row fr-grid-row--top fr-mb-1w">
+      <h3 class="fr-h6 fr-col fr-mb-0"><%= nom_de_la_recommandation(carte, nom) %></h3>
+      <div>
+        <% if carte.retiree? %>
+          <%= render "admin/recommandations/bouton_remettre", recommandation: carte, nom:, icone: "fr-icon-arrow-go-back-line" %>
+        <% else %>
+          <button type="button" id="<%= dom_id(carte, :modifier) %>" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-edit-line" title="Modifier <%= nom %>" aria-controls="fenetre-<%= dom_id(carte) %>" data-fr-opened="false">Modifier<span class="fr-sr-only"> <%= nom %></span></button>
+          <%= render "admin/recommandations/bouton_retirer", recommandation: carte, nom:, icone: "fr-icon-delete-line" %>
+        <% end %>
+      </div>
+    </div>
     <%= render "admin/recommandations/badge", recommandation: carte %>
-    <ul class="fr-btns-group fr-btns-group--inline fr-btns-group--sm fr-mt-1w">
-      <% if carte.retiree? %>
-        <li><%= render "admin/recommandations/bouton_remettre", recommandation: carte, nom: %></li>
-      <% else %>
-        <li><button type="button" id="<%= dom_id(carte, :modifier) %>" class="fr-btn fr-btn--secondary" aria-controls="fenetre-<%= dom_id(carte) %>" data-fr-opened="false">Modifier<span class="fr-sr-only"> <%= nom %></span></button></li>
-        <li><%= render "admin/recommandations/bouton_retirer", recommandation: carte, nom: %></li>
-      <% end %>
-    </ul>
     <button type="button" class="fr-link fr-link--sm fr-icon-arrow-down-s-line fr-link--icon-right fr-mt-2w" aria-expanded="false" aria-controls="<%= details %>"
             data-section-depliable-target="bouton" data-action="section-depliable#basculer">
       <%= [("Données utiles (#{donnees.size})" if carte.solution.exposees.any?), "Intégrations (#{integrations.size})"].compact.join(" · ") %><span class="fr-sr-only"> de <%= nom %></span>
@@ -29,19 +31,18 @@
       <% if carte.solution.exposees.any? %>
         <div class="fr-background-default--grey fr-p-2w fr-mt-2w">
           <div id="liste-<%= fenetre_des_donnees_utiles(carte) %>">
-            <%= render "admin/demarches/liste_des_donnees_disponibles", donnees: %>
+            <%= render "admin/demarches/liste_des_donnees_disponibles", donnees:, carte: %>
           </div>
-          <% unless carte.retiree? %>
-            <button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-add-line fr-btn--icon-left fr-mt-1w" aria-controls="fenetre-<%= fenetre_des_donnees_utiles(carte) %>" data-fr-opened="false">Ajouter une donnée utile<span class="fr-sr-only"> à <%= nom %></span></button>
-          <% end %>
         </div>
       <% end %>
       <div class="fr-background-default--grey fr-p-2w fr-mt-2w">
-        <h4 class="fr-text--md fr-text--bold fr-mb-1w">Intégrations (<%= integrations.size %>)</h4>
+        <div class="bloc-modifiable__entete fr-mb-1w">
+          <h4 class="fr-text--md fr-text--bold fr-mb-0">Intégrations (<%= integrations.size %>)</h4>
+          <% unless carte.retiree? %>
+            <button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-add-line fr-btn--icon-left" aria-controls="fenetre-<%= fenetre_des_integrations(carte) %>" data-fr-opened="false">Ajouter / modifier une intégration<span class="fr-sr-only"> pour <%= nom %></span></button>
+          <% end %>
+        </div>
         <%= render "admin/demarches/liste_des_integrations", integrations: %>
-        <% unless carte.retiree? %>
-          <button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-add-line fr-btn--icon-left fr-mt-1w" aria-controls="fenetre-<%= fenetre_des_integrations(carte) %>" data-fr-opened="false">Ajouter une intégration<span class="fr-sr-only"> à <%= nom %></span></button>
-        <% end %>
       </div>
     </div>
   </div>

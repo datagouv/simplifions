@@ -853,7 +853,7 @@ RSpec.describe 'Administration' do
         ['Position 1', 'Aides Locales (API)', 'Masquée'], ['Position 2', 'Mes Aides (API)'], ['Position 3', 'Aide Rangée (API)'],
         ['Sans position', 'Nouvelle Aide (API)', 'Ajoutée au brouillon']
       ])
-      expect(page.at_css("#recommandation_#{Recommandation.find_by!(ordre: 2).id}").css('button').map { it.text.squish }).to eq(['Modifier Mes Aides (API)', 'Retirer Mes Aides (API)', 'Intégrations (0) de Mes Aides (API)', 'Ajouter une intégration à Mes Aides (API)'])
+      expect(page.at_css("#recommandation_#{Recommandation.find_by!(ordre: 2).id}").css('button').map { it.text.squish }).to eq(['Modifier Mes Aides (API)', 'Retirer Mes Aides (API)', 'Intégrations (0) de Mes Aides (API)', 'Ajouter / modifier une intégration pour Mes Aides (API)'])
       details = page.at_css("#recommandation_#{Recommandation.find_by!(ordre: 2).id} button[aria-expanded=false]")
       expect(page.at_css("##{details['aria-controls']}")['hidden']).not_to be_nil
       expect(donnees(page)).to eq(['API QF (API) Position 1', 'API Impôt (API) —Sans position'])
@@ -1072,8 +1072,8 @@ RSpec.describe 'Administration' do
       vide = dialogue.css('form').last
       options = ->(formulaire) { formulaire.css('select[name="recommandation[solution_id]"] option').map(&:text).compact_blank }
 
-      expect(carte(page, a).at_css("button[aria-controls='fenetre-#{id}']").text.squish).to eq('Ajouter une donnée utile à Brique A (Brique technique)')
-      expect(carte(page, b).text).not_to include('Ajouter une donnée utile')
+      expect(carte(page, a).at_css("button[aria-controls='fenetre-#{id}']").text.squish).to eq('Ajouter / modifier une donnée utile pour Brique A (Brique technique)')
+      expect(carte(page, b).text).not_to include('Ajouter / modifier une donnée utile')
       expect(page.css('dialog[id^="fenetre-donnees-utiles"]').pluck('id')).to eq(["fenetre-#{id}"])
       expect([dialogue.ancestors('form').size, dialogue.ancestors('#cartes-recommandees').size]).to eq([0, 0])
       expect([options.call(vide), options.call(ligne_de_donnee(dialogue, utile))]).to eq([['API Y (API)'], ['API X (API)', 'API Y (API)']])
@@ -3240,7 +3240,7 @@ RSpec.describe 'Administration' do
 
       fiche
       expect(carte_de_la_fiche(carte)['class']).not_to include('retiree')
-      expect(carte_de_la_fiche(carte).css('button').map { it.text.squish }).to eq(['Modifier Mes Aides (API)', 'Retirer Mes Aides (API)', 'Intégrations (0) de Mes Aides (API)', 'Ajouter une intégration à Mes Aides (API)'])
+      expect(carte_de_la_fiche(carte).css('button').map { it.text.squish }).to eq(['Modifier Mes Aides (API)', 'Retirer Mes Aides (API)', 'Intégrations (0) de Mes Aides (API)', 'Ajouter / modifier une intégration pour Mes Aides (API)'])
       expect(encadre).to be_nil
     end
 
@@ -3978,7 +3978,7 @@ RSpec.describe 'Administration' do
       expect(page.at_css("li##{dom_id(a)}").css('h4').map { it.text.squish }).to eq(['Données utiles (1)', 'Intégrations (1)'])
       expect([integratrices_de(a), integratrices_de(b)]).to eq([['Autres (1) : Logiciel'], []])
       bouton = page.at_css("li##{dom_id(a)} button[aria-controls='fenetre-integrations-#{dom_id(a)}']")
-      expect(bouton.text.squish).to eq('Ajouter une intégration à Brique A (Brique technique)')
+      expect(bouton.text.squish).to eq('Ajouter / modifier une intégration pour Brique A (Brique technique)')
       expect([cases_de("integrations-#{dom_id(a)}"), cases_de("integrations-#{dom_id(b)}")]).to eq([[cochee.id, libre.id], [de_y.id]])
       ancetres = fenetre("integrations-#{dom_id(a)}").ancestors.pluck('id')
       expect([ancetres.include?('formulaire-fiche'), ancetres.include?('cartes-recommandees')]).to eq([true, false])
@@ -4027,7 +4027,7 @@ RSpec.describe 'Administration' do
       expect(page.css('[id]:not([type=hidden])').pluck('id').tally.select { |_, nombre| nombre > 1 }).to be_empty
       expect(cases_de("integrations-#{dom_id(seconde)}")).to be_empty
       expect(integratrices_de(retiree)).to eq(['Autres (1) : Portail'])
-      expect(page.at_css("li##{dom_id(retiree)}").text).not_to include('Ajouter une intégration')
+      expect(page.at_css("li##{dom_id(retiree)}").text).not_to include('Ajouter / modifier une intégration')
       orphelines = page.at_css('#rattachees-a-aucune-solution')
       expect(orphelines.css('.integratrices-par-categorie li').map { it.text.squish }).to eq(['Autres (1) : Guichet'])
       expect(orphelines.at_css("button[aria-controls='fenetre-integrations-rattachees-a-aucune-solution']")).to be_present

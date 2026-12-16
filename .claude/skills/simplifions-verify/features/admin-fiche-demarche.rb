@@ -29,7 +29,7 @@ def choisir_les_integrations(page, demarche, cible)
   Verify.deplier_les_cartes(page)
   carte = page.find("#recommandation_#{demarche.recommandations.first.id}")
   carte.assert_text 'Intégrations (0)'
-  dialog = Verify.fenetre(page, "Ajouter une intégration à #{cible.integree.libelle_admin}")
+  dialog = Verify.fenetre(page, "Ajouter / modifier une intégration pour #{cible.integree.libelle_admin}")
   Verify.cocher_l_integration(dialog, cible)
   dialog.click_button 'Enregistrer'
   verifier_les_integrations(page, demarche, cible)
@@ -45,7 +45,8 @@ def verifier_les_integrations(page, demarche, cible)
   texte = carte.text.squish
   categorie = cible.integratrice.categorie.presence_in(Solution::CATEGORIES_INTEGRATRICES)
   resume = "#{categorie ? Vocabulaire.nom_de(categorie) : 'Autres'} (1) : #{cible.integratrice.nom}"
-  raise "carte : #{texte}" unless texte.include?("Intégrations (1) #{resume}")
+  liste = carte.find('.integratrices-par-categorie').text.squish
+  raise "carte : #{texte}" unless carte.has_css?('h4', exact_text: 'Intégrations (1)') && liste.include?(resume)
 
   integrations = lu(demarche).integration_ids
   raise "intégrations en base : #{integrations}" unless integrations == [cible.id]

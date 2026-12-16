@@ -18,7 +18,7 @@
 <%= turbo_stream.replace "formulaires-recommandations", partial: "formulaires",
       locals: { demarche:, lignes:, nouvelle_carte: (nouvelle unless fenetre) || Recommandation.new(demarche:, niveau: :niveau_2) } %>
 <% if fenetre %>
-  <%= turbo_stream.update "liste-#{fenetre}", partial: "admin/demarches/liste_des_donnees_disponibles", locals: { donnees: donnees.fetch(source, []) } %>
+  <%= turbo_stream.update "liste-#{fenetre}", partial: "admin/demarches/liste_des_donnees_disponibles", locals: { donnees: donnees.fetch(source, []), carte: source } %>
   <%= turbo_stream.update "lignes-#{fenetre}", partial: "lignes_des_donnees_utiles", method: :morph,
         locals: { carte: source, donnees: donnees.fetch(source, []).map { refusee&.id == it.id ? refusee : it }, recommandees: fiche.map(&:solution_id), nouvelle: } %>
   <%= turbo_stream.update "message-recommandations", "" %>

@@ -4,7 +4,7 @@ Only an intégration typed `L’utilise` has démarches: an API fournie (`La fou
 
 ## Sub-features
 
-- `integrations-api-demarche` a démarche's intégrations windows (`Ajouter une intégration` on each card, `Modifier les intégrations` for those attached to no card) offer only intégrations of APIs it recommends, each one in a single window.
+- `integrations-api-demarche` a démarche's intégrations windows (`Ajouter / modifier une intégration` on each card, `Modifier les intégrations` for those attached to no card) offer only intégrations of APIs it recommends, each one in a single window.
 - `integrations-api-integration` an intégration offers only démarches recommending its API.
 - `integrations-api-hors-regle` an out-of-rule link stays checked, labelled `(hors règle)`.
 - `integrations-api-refus` the server refuses an out-of-rule link, names the démarche, saves nothing.
@@ -14,7 +14,7 @@ Only an intégration typed `L’utilise` has démarches: an API fournie (`La fou
 
 ## How to get to it (user POV)
 
-- `Démarches` → a démarche → a card's `Ajouter une intégration`; `/admin/integrations` (typed: out of the admin menu) or a solution's row link `Voir la page de l’intégration <libellé>` → `Démarches` group; `/admin/integrations/new`.
+- `Démarches` → a démarche → a card's `Ajouter / modifier une intégration`; `/admin/integrations` (typed: out of the admin menu) or a solution's row link `Voir la page de l’intégration <libellé>` → `Démarches` group; `/admin/integrations/new`.
 
 ## Driving it with Capybara
 

@@ -1,2 +1,3 @@
-<%# locals: (recommandation:, nom:, fenetre: nil) -%>
-<%= tag.button type: "submit", form: dom_id(recommandation, :remise), class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline", name: ("fenetre" if fenetre), value: fenetre do %>Remettre<span class="fr-sr-only"> <%= nom %></span><% end %>
+<%# locals: (recommandation:, nom:, fenetre: nil, icone: nil) -%>
+<%= tag.button type: "submit", form: dom_id(recommandation, :remise), class: ["fr-btn fr-btn--sm fr-btn--tertiary-no-outline", icone], title: ("Remettre #{nom}" if icone),
+      name: ("fenetre" if fenetre), value: fenetre do %>Remettre<span class="fr-sr-only"> <%= nom %></span><% end %>

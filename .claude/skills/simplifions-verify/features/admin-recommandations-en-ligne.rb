@@ -113,7 +113,7 @@ def donnees_utiles(page, ctx)
   carte = ctx[:a_completer]
   fenetre = "donnees-utiles-recommandation_#{carte.id}"
   page.visit("/admin/demarches/#{ctx[:demarche].id}/edit")
-  dialog = Verify.fenetre(page, "Ajouter une donnée utile à #{carte.solution.libelle_admin.squish}")
+  dialog = Verify.fenetre(page, "Ajouter / modifier une donnée utile pour #{carte.solution.libelle_admin.squish}")
   raise "fenêtre ouverte #{dialog[:id]}" unless dialog[:id] == "fenetre-#{fenetre}"
 
   ligne = dialog.first('fieldset')
@@ -153,7 +153,7 @@ def integrations(page, ctx)
     .find { !it.id.in?(Demarche.find(ctx[:demarche].id).appliquer_brouillon.integration_ids) }
   Verify.deplier_les_cartes(page)
   avant = page.find("#recommandation_#{carte.id}").find('h4', text: /\AIntégrations/).text
-  dialog = Verify.fenetre(page, "Ajouter une intégration à #{carte.solution.libelle_admin.squish}")
+  dialog = Verify.fenetre(page, "Ajouter / modifier une intégration pour #{carte.solution.libelle_admin.squish}")
   Verify.cocher_l_integration(dialog, cible)
   dialog.click_button 'Enregistrer'
   page.assert_text 'brouillon enregistré', wait: 15

@@ -3,9 +3,10 @@
 <% donnees = donnees_par_carte(recommandations) %>
 <% integrations = demarche.integrations_par_carte(cartes) %>
 <div id="bloc-solutions-recommandees" data-controller="section-depliable">
-  <div class="fr-mb-2w">
+  <div class="bloc-modifiable__entete">
     <button type="button" id="changer-l-ordre" class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-arrow-up-down-line fr-btn--icon-left" aria-expanded="false" aria-controls="consigne-de-rangement"
             data-section-depliable-target="bouton" data-action="section-depliable#basculer">Changer l’ordre</button>
+    <button type="button" class="fr-btn fr-btn--sm fr-icon-add-line fr-btn--icon-left" aria-controls="fenetre-<%= dom_id(Recommandation) %>" data-fr-opened="false">Ajouter une solution recommandée</button>
   </div>
   <p id="consigne-de-rangement" class="fr-text--sm fr-text-mention--grey" hidden data-section-depliable-target="contenu">Glissez une carte par sa poignée pour la déplacer. Au clavier : « Modifier », puis le champ Position.</p>
   <ul id="cartes-recommandees" class="cartes-recommandees fr-grid-row fr-grid-row--gutters" data-controller="rangement">

@@ -5,7 +5,7 @@ LEGENDE = 'Intégrations'.freeze
 
 API = Integration.group(:integree_id).order(count_all: :desc).count.keys.first
 
-def bouton_des_integrations = "Ajouter une intégration à #{Solution.find(API).libelle_admin}"
+def bouton_des_integrations = "Ajouter / modifier une intégration pour #{Solution.find(API).libelle_admin}"
 
 def preparer(nom)
   demarche = Demarche.create!(nom:)

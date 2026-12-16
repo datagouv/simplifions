@@ -177,7 +177,7 @@ module Verify
 
     def fenetre(page, bouton)
       montrer(page, bouton)
-      page.click_button bouton
+      page.click_button bouton, match: :first
       page.find('dialog[open]')
     end
 
