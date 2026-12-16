@@ -1,7 +1,7 @@
 module PageDeSolution
   extend ActiveSupport::Concern
 
-  CHAMPS_DE_FICHE = %i[slug site_internet url_demande_acces image legende_image description_courte permet ne_permet_pas].freeze
+  CHAMPS_DE_FICHE = %i[slug ordre site_internet url_demande_acces image legende_image description_courte permet ne_permet_pas].freeze
 
   included do
     validates :slug, presence: true, if: -> { visible? && avec_page? }

@@ -362,6 +362,42 @@ RSpec.describe 'Demarches' do
     end
   end
 
+  describe 'GET /demarches, ordre du catalogue' do
+    before do
+      { 'Zoo' => nil, 'eau' => nil, 'Écoles' => nil, 'Éclairage' => 2, 'Accueil' => 2, 'Bus' => 1 }.each do |nom, ordre|
+        Demarche.create!(nom:, ordre:, slug: nom.parameterize, visible: true, description_courte: 'Transport')
+      end
+    end
+
+    def titres = response.parsed_body.css('.demarche-card h3').map { it.text.squish }
+
+    it 'montre d’abord les rangs croissants, puis les fiches sans rang par ordre alphabétique, accents et majuscules ignorés' do
+      get demarches_path
+
+      expect(titres).to eq(%w[Bus Accueil Éclairage eau Écoles Zoo])
+    end
+
+    it 'garde l’ordre de l’équipe avec une recherche par mot-clé' do
+      get demarches_path(q: 'transport')
+
+      expect(titres).to eq(%w[Bus Accueil Éclairage eau Écoles Zoo])
+    end
+
+    it 'trie par ordre alphabétique, rangs ignorés' do
+      get demarches_path(sort: 'nom')
+
+      expect(titres).to eq(%w[Accueil Bus eau Éclairage Écoles Zoo])
+    end
+
+    it 'propose la pertinence par défaut, l’ordre alphabétique et les dates' do
+      get demarches_path
+
+      options = response.parsed_body.css('select#sort option').map { [it.text, it['value']] }
+      expect(options).to eq([['Pertinence', ''], ['Ordre alphabétique', 'nom'],
+                             ['Date de création', '-created'], ['Dernière mise à jour', '-last_modified']])
+    end
+  end
+
   describe 'GET /demarches/:slug' do
     it 'rend la démarche visible' do
       Demarche.create!(nom: 'Tarification cantine scolaire à 1€', slug: 'tarification-cantine-scolaire-a-1eur',

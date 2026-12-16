@@ -63,7 +63,7 @@
             <div class="fr-col-auto">
               <div class="fr-grid-row fr-grid-row--middle">
                 <%= f.label :sort, "Trier par :", class: "fr-col-auto fr-text--sm fr-m-0 fr-mr-1w" %>
-                <%= f.select :sort, [["Pertinence", ""], ["Date de création", "-created"], ["Dernière mise à jour", "-last_modified"]],
+                <%= f.select :sort, [["Pertinence", ""], ["Ordre alphabétique", "nom"], ["Date de création", "-created"], ["Dernière mise à jour", "-last_modified"]],
                       { selected: @filtres[:sort] }, class: "fr-select fr-col", aria: { describedby: "aide-tri" },
                       data: { matomo_action: "Trier les résultats", filtres_catalogue_target: "tri", action: "change->filtres-catalogue#comparerTri" } %>
                 <span id="aide-tri" class="fr-sr-only">Le tri s’applique avec le bouton Trier qui suit.</span>

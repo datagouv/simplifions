@@ -540,7 +540,7 @@ RSpec.describe Solution do
       described_class.create!(nom: 'Cochée seulement', slug: 'cochee', visible: true, vocabulaires: [vocabulaires(:portail_de_consultation)])
 
       expect(described_class.catalogue('categorie-de-solution' => 'portail-consultation')).to eq([annuaire])
-      expect(described_class.catalogue('categorie-de-solution' => 'brique-technique,portail-consultation')).to eq([bouquet, annuaire])
+      expect(described_class.catalogue('categorie-de-solution' => 'brique-technique,portail-consultation')).to contain_exactly(bouquet, annuaire)
       expect(described_class.catalogue('categorie-de-solution' => 'inconnue')).to be_empty
     end
   end

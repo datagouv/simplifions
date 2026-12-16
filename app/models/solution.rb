@@ -5,6 +5,7 @@ class Solution < ApplicationRecord
   include MotsHistorises
   include IntegrationsBrouillonnables
   include PageDeSolution
+  include Cataloguable
 
   has_paper_trail ignore: %i[modifie_le brouillon]
 
@@ -69,8 +70,6 @@ class Solution < ApplicationRecord
   def self.ransackable_attributes(_auth_object = nil) = %w[nom visible]
   def self.ransackable_scopes(_auth_object = nil) = %w[recherche en_brouillon]
 
-  TRIS = { '-created' => { cree_le: :desc }, '-last_modified' => { modifie_le: :desc } }.freeze
-
   scope :pour_vocabulaire, ->(slugs) { where(id: Solution.joins(:vocabulaires).where(vocabulaires: { slug: slugs.to_s.split(',') })) if slugs.present? }
   scope :pour_categorie, ->(slugs) { where(categorie: Vocabulaire.categorie_solution.where(slug: slugs.to_s.split(',')).pluck(:nature).then { it.include?('brique_logicielle') ? [*it, 'api'] : it }) if slugs.present? }
   scope :pour_acteur, ->(slugs) { where(id: Solution.joins(:types_acteurs).where('types_acteurs.slugs && ARRAY[?]::varchar[]', slugs.to_s.split(','))) if slugs.present? }
@@ -78,7 +77,7 @@ class Solution < ApplicationRecord
   def self.catalogue(params)
     visibles.avec_page.pour_vocabulaire(params['target-users']).pour_vocabulaire(params['types-de-simplification'])
       .pour_categorie(params['categorie-de-solution']).pour_acteur(params['fournisseurs-de-service'])
-      .recherche(params['q']).order(TRIS.fetch(params['sort'], {})).order(:id)
+      .recherche(params['q']).dans_l_ordre_du_catalogue(params['sort'])
   end
 
   def fiche? = HORS_FICHES.exclude?(categorie)

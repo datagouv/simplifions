@@ -105,11 +105,11 @@ module Brouillonnable
     copie = copie_avec_le_brouillon(attributs)
     erreurs = copie.tap(&:validate).errors.objects.dup
     copie.validate(contexte) if contexte
-    erreurs_sur_les_fichiers(erreurs, attributs) + (copie.errors.objects - erreurs)
+    erreurs_de_fichier_ou_de_nombre(erreurs, attributs) + (copie.errors.objects - erreurs)
   end
 
   def copie_avec_le_brouillon(attributs) = self.class.find(id).appliquer_brouillon(brouillon.to_h.merge(attributs))
-  def erreurs_sur_les_fichiers(erreurs, attributs) = erreurs.select { fichiers_de(attributs).compact_blank.key?(it.attribute.to_s) }
+  def erreurs_de_fichier_ou_de_nombre(erreurs, attributs) = erreurs.select { fichiers_de(attributs).compact_blank.key?(it.attribute.to_s) || it.type.in?(%i[not_a_number not_an_integer]) }
 
   def garder_la_saisie_sans_fichier(attributs)
     appliquer_brouillon(brouillon.to_h.merge(attributs.except(*fichiers_de(attributs).keys)))
