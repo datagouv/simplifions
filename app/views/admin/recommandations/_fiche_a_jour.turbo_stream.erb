@@ -27,11 +27,11 @@
   <%= turbo_stream.update "rattachees-a-aucune-solution", partial: "admin/demarches/rattachees_a_aucune_solution", locals: { donnees: donnees.fetch(nil, []), integrations: integrations.fetch(nil, []), cochees: affichee.integration_ids } %>
   <%= turbo_stream.replace "fenetres-des-donnees-utiles", partial: "fenetres_des_donnees_utiles", locals: { cartes:, donnees: } %>
 <% end %>
-<% contenu = dom_id(@recommandation, :contenu) if params[:contenu] && !fenetre %>
-<% if contenu %>
+<% zone = params[:message].presence_in(%i[contenu solution].map { "message-#{dom_id(@recommandation, it)}" }) unless fenetre %>
+<% if zone %>
   <%= turbo_stream.update "message-recommandations", "" %>
-  <%= turbo_stream.update "message-#{contenu}" do %>
-    <%= tag.p (erreur ? message : "#{message} (#{l Time.current, format: '%H:%M'})"), class: [erreur ? "fr-error-text" : "fr-valid-text", "fr-mb-0"], tabindex: -1, autofocus: true %>
+  <%= turbo_stream.update zone do %>
+    <%= tag.p (erreur ? message : "#{message_d_enregistrement(fiche.find { it.id == @recommandation.id } || @recommandation)} (#{l Time.current, format: '%H:%M'})"), class: [erreur ? "fr-error-text" : "fr-valid-text", "fr-mb-0"], tabindex: -1, autofocus: true %>
   <% end %>
 <% else %>
   <%= turbo_stream.update(fenetre ? "message-#{fenetre}" : "message-recommandations") do %>

@@ -202,7 +202,7 @@ module Verify
 
     def ajouter_une_solution_recommandee(page, solution, champs = {})
       dialog = fenetre(page, 'Ajouter une solution recommandée')
-      dialog.select solution.libelle_admin, from: 'Solution (obligatoire)'
+      choisir(dialog, 'Solution (obligatoire)', solution.libelle_admin.squish)
       champs.each { |champ, valeur| dialog.fill_in champ, with: valeur }
       dialog.click_button 'Enregistrer'
       page.assert_selector '#message-recommandations .fr-valid-text', text: solution.libelle_admin
@@ -283,7 +283,8 @@ module Verify
 
       groupe = page.find(:fieldset, libelle, visible: :all)
       filtrer(groupe, I18n.transliterate(nom).scan(/[[:alnum:]]+/).join(' ')) if groupe.has_css?('[data-liste-filtrable-target=filtre], [data-choix-filtrable-target=filtre]', wait: 2)
-      groupe.all('label').find { it.text(:all).squish == nom }&.click || raise("aucun choix « #{nom} » dans #{libelle}")
+      groupe.all('[data-choix-filtrable-target=element]:not(.fr-hidden), [data-liste-filtrable-target=element]:not(.fr-hidden), label').find { it.tag_name == 'label' ? it.text(:all).squish == nom : it['data-choix-filtrable-nom'] == nom }
+            &.then { it.tag_name == 'label' ? it : it.find('label') }&.click || raise("aucun choix « #{nom} » dans #{libelle}")
     end
 
     def plus_tard(page)

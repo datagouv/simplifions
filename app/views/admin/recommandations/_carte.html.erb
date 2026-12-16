@@ -11,16 +11,34 @@
       <span class="poignee fr-icon-drag-move-2-line" aria-hidden="true" title="Glisser pour déplacer" data-poignee></span>
       <%= carte.ordre ? "Position #{carte.ordre}" : "Sans position" %>
     </p>
-    <div class="fr-grid-row fr-grid-row--top fr-mb-1w">
-      <h3 class="fr-h6 fr-col fr-mb-0"><%= nom_de_la_recommandation(carte, nom) %></h3>
+    <% choix = dom_id(carte, :solution) %>
+    <% erreurs_de_solution = saisie.errors.full_messages_for(:solution) + saisie.errors.full_messages_for(:solution_id) %>
+    <div class="fr-grid-row fr-grid-row--top fr-mb-1w" data-controller="titre-modifiable">
+      <h3 class="<%= class_names("fr-h6 fr-col fr-mb-0", "fr-hidden" => erreurs_de_solution.any?) %>" data-titre-modifiable-target="titre"><%= nom_de_la_recommandation(carte, nom) %></h3>
       <div>
         <% if carte.retiree? %>
           <%= render "admin/recommandations/bouton_remettre", recommandation: carte, nom:, icone: "fr-icon-arrow-go-back-line" %>
         <% else %>
+          <button type="button" class="<%= class_names("fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-edit-line", "fr-hidden" => erreurs_de_solution.any?) %>" title="Changer la solution <%= nom %>"
+                  data-titre-modifiable-target="bouton" data-action="titre-modifiable#modifier">Changer la solution<span class="fr-sr-only"> <%= nom %></span></button>
           <%= render "admin/recommandations/bouton_retirer", recommandation: carte, nom:, icone: "fr-icon-delete-line" %>
         <% end %>
       </div>
+      <% unless carte.retiree? %>
+        <div class="<%= class_names("fr-col-12", "fr-hidden" => erreurs_de_solution.none?) %>" data-titre-modifiable-target="editeur">
+          <%= fields :recommandation, model: saisie, namespace: choix do |f| %>
+            <%= hidden_field_tag "recommandation[solution_id]", "", form: choix, id: nil %>
+            <%= render "admin/choix_filtrable", f:, attribut: :solution_id, choisie: saisie.solution, legende: "Solution recommandée", legende_visible: true, libelle_du_filtre: "Rechercher une solution",
+                  id: f.field_id(:solution_id, :choix), modele: "modele-recommandables", espace: choix, formulaire: choix, erreurs: erreurs_de_solution %>
+          <% end %>
+          <ul class="fr-btns-group fr-btns-group--inline fr-btns-group--sm">
+            <li><button type="submit" form="<%= choix %>" class="fr-btn">Valider<span class="fr-sr-only"> la solution</span></button></li>
+            <li><button type="button" class="fr-btn fr-btn--secondary" data-action="titre-modifiable#annuler">Annuler</button></li>
+          </ul>
+        </div>
+      <% end %>
     </div>
+    <div id="message-<%= choix %>" role="status"></div>
     <%= render "admin/recommandations/badge", recommandation: carte %>
     <button type="button" class="fr-link fr-link--sm fr-icon-arrow-down-s-line fr-link--icon-right fr-mt-2w" aria-expanded="false" aria-controls="<%= details %>"
             data-section-depliable-target="bouton" data-action="section-depliable#basculer">
@@ -32,7 +50,6 @@
         <% contenu = dom_id(carte, :contenu) %>
         <%= fields :recommandation, model: saisie, namespace: contenu do |f| %>
           <% options = { form: contenu, disabled: carte.retiree?, data: { saisie_sur_place: true } } %>
-          <%= f.dsfr_select :solution_id, saisie.solutions_proposables.choix_admin, options %>
           <%= f.dsfr_select :niveau, options_traduites(Recommandation, :niveau), options %>
           <%= f.dsfr_select :sens, options_traduites(Recommandation, :sens), options.deep_merge(data: { controller: 'sens-de-la-recommandation', action: 'sens-de-la-recommandation#afficher' }) %>
           <%= f.dsfr_number_field :ordre, options %>

@@ -1,9 +1,9 @@
-<%# locals: (f:, attribut:, choisie:, legende:, libelle_du_filtre:, id:, modele:, espace:, formulaire:, en_erreur: false, decrit_par: nil) -%>
+<%# locals: (f:, attribut:, choisie:, legende:, libelle_du_filtre:, id:, modele:, espace:, formulaire:, erreurs: [], en_erreur: erreurs.any?, decrit_par: ("#{id}-messages" if erreurs.any?), legende_visible: false) -%>
 <% filtre = f.field_id(attribut, :filtre) %>
 <%= tag.fieldset id:, class: class_names("fr-fieldset", "fr-fieldset--error" => en_erreur), aria: { describedby: decrit_par }, tabindex: -1,
       data: { controller: "choix-filtrable", action: "focusout->choix-filtrable#quitter keydown->choix-filtrable#noterLeClavier pointerdown->choix-filtrable#noterLaSouris keydown.esc->choix-filtrable#echapper turbo:morph-element->choix-filtrable#remettreLeChoix",
               choix_filtrable_modele_value: modele, choix_filtrable_espace_value: espace, choix_filtrable_formulaire_value: formulaire } do %>
-  <legend class="fr-sr-only"><%= legende %></legend>
+  <legend class="<%= legende_visible ? "fr-fieldset__legend fr-text--bold" : "fr-sr-only" %>"><%= legende %></legend>
   <div class="fr-fieldset__element fr-mb-0">
     <div class="fr-input-group fr-mb-0">
       <label class="fr-sr-only" for="<%= filtre %>"><%= libelle_du_filtre %></label>
@@ -21,4 +21,9 @@
       <% end %>
     </div>
   </div>
+  <% if erreurs.any? %>
+    <div id="<%= decrit_par %>" class="fr-messages-group" aria-live="polite">
+      <% erreurs.each do |erreur| %><p class="fr-message fr-message--error"><%= erreur %></p><% end %>
+    </div>
+  <% end %>
 <% end %>

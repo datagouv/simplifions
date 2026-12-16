@@ -19,6 +19,13 @@
         <%= render "fenetres_des_integrations", f:, cartes: fiche.select(&:niveau_2?) %>
       <% end %>
       <%= render "admin/recommandations/formulaires", demarche: en_base, lignes: fiche, nouvelle_carte: Recommandation.new(demarche: en_base, niveau: :niveau_2) %>
+      <template id="modele-recommandables">
+        <%= fields model: Recommandation.new, namespace: "modele-recommandables" do |f| %>
+          <%= f.collection_radio_buttons :solution_id, Solution.recommandables(nil).par_libelle_admin.includes(:organisations), :id, libelle_du_choix, include_hidden: false do |b| %>
+            <%= render "admin/option_filtrable", b: %>
+          <% end %>
+        <% end %>
+      </template>
       <%= render "admin/recommandations/fenetres_des_donnees_utiles", cartes: fiche.select(&:niveau_2?), donnees: donnees_par_carte(fiche) %>
     </div>
   </div>

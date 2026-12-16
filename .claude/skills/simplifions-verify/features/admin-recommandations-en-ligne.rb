@@ -55,19 +55,29 @@ def modifier(page, ctx)
 end
 
 def libelles_proposables = Solution.where(categorie: %w[api base_de_donnees]).or(Solution.where(id: Vocabulaire.categorie_type_solution.find_by!(slug: 'api').solution_ids)).map { it.libelle_admin.squish }
-def options(dialog) = dialog.all('select[name="recommandation[solution_id]"] option').map(&:text).compact_blank
+def options(page) = page.evaluate_script('[...document.getElementById("modele-recommandables").content.querySelectorAll("[data-choix-filtrable-nom]")].map((choix) => choix.dataset.choixFiltrableNom)')
 
 def choix(page, ctx)
   Verify.deplier_les_cartes(page)
-  choisie = page.find("#recommandation_#{ctx[:carte].id} select[name='recommandation[solution_id]'] option[selected]").text
-  raise "solution choisie #{choisie}" unless choisie == ctx[:carte].solution.libelle_admin.squish
+  carte = page.find("#recommandation_#{ctx[:carte].id}")
+  carte.click_button "Changer la solution #{ctx[:carte].solution.libelle_admin}"
+  choisie = carte.find_field('Rechercher une solution').value
+  focus = page.evaluate_script('document.activeElement.id')
+  raise "solution choisie #{choisie}, focus #{focus}" unless choisie == ctx[:carte].solution.libelle_admin.squish && focus.end_with?('filtre')
 
-  proposees = options(Verify.fenetre(page, 'Ajouter une solution recommandée'))
+  Verify.filtrer(carte, 'zzz')
+  raise 'filtre sans effet' unless Verify.cases_affichees(carte).empty?
+
+  carte.click_button 'Annuler'
+  raise 'titre non revenu' unless carte.has_css?('h3', text: ctx[:carte].solution.libelle_admin) && carte.has_no_field?('Rechercher une solution')
+
+  proposees = options(page)
   attendues, hors_filtre = lu { [libelles_proposables, Solution.count - libelles_proposables.size] }
   raise "options en trop #{proposees - attendues}, manquantes #{attendues - proposees}" unless proposees.sort == attendues.sort && proposees.size == attendues.size
   raise 'aucune solution hors filtre en base : le filtre n’est pas éprouvé' unless hors_filtre.positive?
 
   Verify.evidence(DOSSIER, page, 'choix', "proposees=#{proposees.size} hors_filtre_en_base=#{hors_filtre} choisie_a_la_modification=#{choisie}")
+  Verify.fenetre(page, 'Ajouter une solution recommandée')
 end
 
 def erreur(page)
@@ -78,7 +88,7 @@ end
 
 def ajouter(page, ctx)
   dialog = page.find('dialog[open]')
-  dialog.select ctx[:solution].libelle_admin, from: 'Solution (obligatoire)'
+  Verify.choisir(dialog, 'Solution (obligatoire)', ctx[:solution].libelle_admin.squish)
   dialog.click_button 'Enregistrer'
   page.assert_selector '#message-recommandations .fr-valid-text', text: ctx[:solution].libelle_admin
   ctx[:ajoutee] = lu { ctx[:demarche].recommandations.find_by!(solution: ctx[:solution]) }
@@ -222,6 +232,21 @@ ensure
   page.current_window.resize_to(1280, 1024)
 end
 
+def changer_la_solution(page, ctx)
+  autre = lu { Solution.where(categorie: 'api').where.not(id: ctx[:demarche].recommandations.select(:solution_id)).reject(&:privee?).first }
+  carte = page.find("#recommandation_#{ctx[:ajoutee].id}")
+  carte.click_button "Changer la solution #{ctx[:solution].libelle_admin}"
+  Verify.choisir(carte, 'Solution recommandée', autre.libelle_admin.squish)
+  carte.click_button 'Valider la solution'
+  page.assert_selector "#message-solution_recommandation_#{ctx[:ajoutee].id} .fr-valid-text", text: autre.libelle_admin.squish
+  carte = page.find("#recommandation_#{ctx[:ajoutee].id}")
+  raise 'titre non changé ou composant resté ouvert' unless carte.has_css?('h3', text: autre.libelle_admin.squish) && carte.has_no_field?('Rechercher une solution')
+
+  focus = page.evaluate_script('document.activeElement.parentElement.id')
+  ctx[:solution] = autre
+  Verify.evidence(DOSSIER, page, 'solution-changee', "titre=#{carte.find('h3').text} focus=#{focus} en_base=#{lu { ctx[:ajoutee].reload.solution.libelle_admin }}")
+end
+
 def remettre(ctx)
   lu do
     Demarche.where(id: ctx[:demarche].id).update_all(brouillon: ctx[:brouillon])
@@ -240,6 +265,7 @@ Verify.drive(__FILE__) do |page|
   Verify.check('Choices') { choix(page, ctx) }
   Verify.check('Error') { erreur(page) }
   Verify.check('Add') { ajouter(page, ctx) }
+  Verify.check('Change solution') { changer_la_solution(page, ctx) }
   Verify.check('Order') { changer_l_ordre(page, ctx) }
   Verify.check('Données utiles') { donnees_utiles(page, ctx) }
   Verify.check('Intégrations') { integrations(page, ctx) }
