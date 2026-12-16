@@ -53,7 +53,7 @@
           <%= f.dsfr_select :niveau, options_traduites(Recommandation, :niveau), options %>
           <%= f.dsfr_select :sens, options_traduites(Recommandation, :sens), options.deep_merge(data: { controller: 'sens-de-la-recommandation', action: 'sens-de-la-recommandation#afficher' }) %>
           <%= f.dsfr_number_field :ordre, options %>
-          <% %i[description donnees_utiles parametres_a_saisir].each do |champ| %>
+          <% %i[donnees_utiles parametres_a_saisir].each do |champ| %>
             <%= f.dsfr_text_area champ, options %>
           <% end %>
           <%= f.dsfr_text_field :url_demande_acces, options %>

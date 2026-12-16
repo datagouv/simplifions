@@ -868,28 +868,28 @@ RSpec.describe 'Administration' do
     end
 
     it 'modifie le contenu d’une carte dans son volet, par un formulaire hors de celui de la fiche' do
-      recommandation = Recommandation.create!(demarche: aides, solution: solution('Mes Aides'), niveau: :niveau_2, description: 'Avant')
+      recommandation = Recommandation.create!(demarche: aides, solution: solution('Mes Aides'), niveau: :niveau_2, donnees_utiles: 'Avant')
       fiche
       champs = carte(page, recommandation).css('[data-saisie-sur-place]')
       formulaire = page.at_css("form##{champs.first['form']}")
 
       expect(champs.pluck('form').uniq).to eq([formulaire['id']])
-      expect(champs.pluck('name')).to eq(%w[niveau sens ordre description donnees_utiles parametres_a_saisir url_demande_acces].map { "recommandation[#{it}]" })
+      expect(champs.pluck('name')).to eq(%w[niveau sens ordre donnees_utiles parametres_a_saisir url_demande_acces].map { "recommandation[#{it}]" })
       expect(formulaire.ancestors('#formulaire-fiche')).to be_empty
       expect(carte(page, recommandation).at_css('button[data-enregistrer-sur-place]')['disabled']).not_to be_nil
-      patch "/admin/recommandations/#{recommandation.id}", params: { ligne: 1, message: "message-#{formulaire['id']}", recommandation: { description: 'Après', url_demande_acces: ' https://datapass.example/ ' } }
-      expect(recommandation.reload.slice(:description, :url_demande_acces)).to eq('description' => 'Après', 'url_demande_acces' => 'https://datapass.example/')
-      expect(carte(flux_vers('cartes-recommandees'), recommandation).at_css('textarea[name="recommandation[description]"]').text.strip).to eq('Après')
+      patch "/admin/recommandations/#{recommandation.id}", params: { ligne: 1, message: "message-#{formulaire['id']}", recommandation: { donnees_utiles: 'Après', url_demande_acces: ' https://datapass.example/ ' } }
+      expect(recommandation.reload.slice(:donnees_utiles, :url_demande_acces)).to eq('donnees_utiles' => 'Après', 'url_demande_acces' => 'https://datapass.example/')
+      expect(carte(flux_vers('cartes-recommandees'), recommandation).at_css('textarea[name="recommandation[donnees_utiles]"]').text.strip).to eq('Après')
       expect(flux_vers("message-#{formulaire['id']}").at_css('p.fr-valid-text[autofocus]').text).to match(/\A« Aides → Mes Aides \(API\) » enregistré\. \(\d\d:\d\d\)\z/)
       expect(flux_vers('message-recommandations').text.strip).to be_empty
     end
 
     it 'montre dans le volet de la carte ses valeurs, sans fenêtre « Modifier », et garde une fenêtre vide pour ajouter' do
-      recommandation = Recommandation.create!(demarche: aides, solution: solution('Mes Aides'), niveau: :niveau_2, ordre: 2, description: 'Aide du mois')
+      recommandation = Recommandation.create!(demarche: aides, solution: solution('Mes Aides'), niveau: :niveau_2, ordre: 2, donnees_utiles: 'Aide du mois')
       fiche
       volet = carte(page, recommandation)
 
-      expect([choisi(volet, :solution_id), choisi(volet, :niveau), choisi(volet, :ordre), choisi(volet, :description)]).to eq(['Mes Aides (API)', 'Solution recommandée', '2', 'Aide du mois'])
+      expect([choisi(volet, :solution_id), choisi(volet, :niveau), choisi(volet, :ordre), choisi(volet, :donnees_utiles)]).to eq(['Mes Aides (API)', 'Solution recommandée', '2', 'Aide du mois'])
       expect([fenetre(page, recommandation), page.at_css("##{ActionView::RecordIdentifier.dom_id(recommandation, :modifier)}")]).to eq([nil, nil])
 
       vide = page.at_css('dialog#fenetre-new_recommandation')
@@ -920,14 +920,14 @@ RSpec.describe 'Administration' do
 
     it 'enregistre le volet sur place : la carte à jour, en brouillon tant que la démarche publiée n’est pas publiée à nouveau' do
       recommandation = Recommandation.create!(demarche: aides, solution: solution('Mes Aides'), niveau: :niveau_2, ordre: 1, visible: true)
-      patch "/admin/recommandations/#{recommandation.id}", params: { ligne: 1, recommandation: { ordre: '3', description: 'Aide du mois' } }
+      patch "/admin/recommandations/#{recommandation.id}", params: { ligne: 1, recommandation: { ordre: '3', donnees_utiles: 'Aide du mois' } }
 
       expect(response.media_type).to eq('text/vnd.turbo-stream.html')
       expect(cartes(flux_vers('cartes-recommandees'))).to eq([['Position 3', 'Mes Aides (API)']])
-      expect(choisi(carte(flux_vers('cartes-recommandees'), recommandation), :description)).to eq('Aide du mois')
+      expect(choisi(carte(flux_vers('cartes-recommandees'), recommandation), :donnees_utiles)).to eq('Aide du mois')
       expect(flux_vers('message-recommandations').text.squish).to eq('« Aides → Mes Aides (API) » : brouillon enregistré, non publié.')
       expect(flux_vers('fenetres-des-donnees-utiles').css('[role=status]').text.strip).to be_empty
-      expect(recommandation.reload.slice(:ordre, :description)).to eq('ordre' => 1, 'description' => nil)
+      expect(recommandation.reload.slice(:ordre, :donnees_utiles)).to eq('ordre' => 1, 'donnees_utiles' => nil)
     end
 
     it 'nomme dans le message de la carte la solution choisie, même en brouillon' do

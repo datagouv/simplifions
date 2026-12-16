@@ -201,7 +201,7 @@ def lignes_dans_l_ordre_des_cartes(page, demarche, nom)
     Recommandation.create!(demarche:, solution: Solution.create!(nom: "#{nom} #{lettre}", categorie: 'api'), niveau: :niveau_2, ordre:, visible: true).solution
   end
   page.visit("/admin/demarches/#{demarche.id}/edit")
-  [deuxieme, premiere].each { Verify.modifier_la_carte(page, it, CHAMP_UTILE => "Vérif ordre #{it.nom}") }
+  [deuxieme, premiere].each { Verify.modifier_la_carte(page, it, 'Données utiles disponibles' => "Vérif ordre #{it.nom}") }
   lignes = lignes_de_l_encadre(page, 'À la publication, 2 changements partiront')
   attendu = [premiere, deuxieme].map { "Solution recommandée modifiée : #{it.libelle_admin}" }
   raise "encadré après #{deuxieme.nom} puis #{premiere.nom} : #{lignes}" unless lignes == attendu

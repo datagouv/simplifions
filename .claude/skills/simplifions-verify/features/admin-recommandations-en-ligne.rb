@@ -101,20 +101,20 @@ def contenu(page, ctx)
   premiere, seconde = fiche(ctx).select { it.niveau_2? && !it.retiree? }.first(2)
   page.visit("/admin/demarches/#{ctx[:demarche].id}/edit")
   Verify.deplier_les_cartes(page)
-  champ = ->(carte) { page.find("#recommandation_#{carte.id} textarea[name='recommandation[description]']") }
+  champ = ->(carte) { page.find("#recommandation_#{carte.id} textarea[name='recommandation[donnees_utiles]']") }
   champ.(seconde).set('Vérif contenu non enregistré')
   champ.(premiere).set('Vérif contenu enregistré')
   page.find("#recommandation_#{premiere.id}").click_button "Enregistrer le contenu de #{premiere.solution.libelle_admin}"
   page.assert_selector "#message-contenu_recommandation_#{premiere.id} .fr-valid-text", text: premiere.solution.libelle_admin
   raise 'Enregistrer de l’autre carte grisé malgré sa saisie' if page.find("#recommandation_#{seconde.id} [data-enregistrer-sur-place]").disabled?
-  base = lu { premiere.reload.appliquer_brouillon.description }
+  base = lu { premiere.reload.appliquer_brouillon.donnees_utiles }
   garde = champ.(seconde).value
   raise "contenu : base #{base.inspect}, saisie de l’autre carte #{garde.inspect}" unless base == 'Vérif contenu enregistré' && garde == 'Vérif contenu non enregistré'
 
   question = page.dismiss_confirm { page.click_link 'Solutions', match: :first }
   raise "départ sans question : #{question.inspect}" unless question == 'Quitter sans enregistrer les modifications ?'
 
-  champ.(seconde).set(seconde.description.to_s)
+  champ.(seconde).set(seconde.donnees_utiles.to_s)
   Verify.evidence(DOSSIER, page, 'contenu', "base=#{base} autre_carte_gardee=#{garde} question=#{question}")
 end
 
