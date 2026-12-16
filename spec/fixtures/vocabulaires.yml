@@ -3,6 +3,7 @@ brique_technique:
   nom: Brique technique
   slug: brique-technique
   categorie: solution
+  grist_id: Categories_de_solution:1
   nature: brique_logicielle
 
 logiciel_metier:
@@ -10,6 +11,7 @@ logiciel_metier:
   nom: Logiciel métier
   slug: logiciel-metier
   categorie: solution
+  grist_id: Categories_de_solution:2
   nature: logiciel_metier_cle_en_main
 
 portail_de_consultation:
@@ -17,6 +19,7 @@ portail_de_consultation:
   nom: Portail de consultation
   slug: portail-consultation
   categorie: solution
+  grist_id: Categories_de_solution:3
   nature: site_de_consultation
 
 api:
