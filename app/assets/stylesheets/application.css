@@ -376,6 +376,11 @@ body:has(#recommandation_niveau option[value="niveau_1"]:checked) button[form="f
   padding: 1rem;
 }
 
+.carte-recommandee .badge-du-sens {
+  float: right;
+  margin-left: 1rem;
+}
+
 .cartes-recommandees .poignee {
   display: none;
 }

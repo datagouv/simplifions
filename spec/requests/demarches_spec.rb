@@ -1471,4 +1471,65 @@ RSpec.describe 'Demarches' do
       expect(response).to have_http_status(:moved_permanently)
     end
   end
+
+  describe 'cas d’usage qui recommande de transmettre des données' do
+    let(:page) { Capybara.string(response.body) }
+
+    def carte(recommandee) = page.find('.reco-card', text: /Via «\s+#{Regexp.escape(recommandee)}\s+»/)
+    def en_production(integratrice, integree, demarche) = Integration.create!(integratrice:, integree:, type_integration: 'consomme', statut: '✅ en production', demarches: [demarche])
+
+    describe 'API en écriture recommandée à côté des données à récupérer' do
+      before do
+        demarche = Demarche.create!(nom: 'Inscription d’un étudiant', slug: 'inscription-etudiant', visible: true)
+        bouquet = Solution.create!(nom: 'Bouquet API Particulier', categorie: 'brique_logicielle', organisations: [Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')])
+        lues = [Solution.create!(nom: 'API Statut étudiant', categorie: 'api'), Solution.create!(nom: 'API Statut boursier', categorie: 'api')]
+        Recommandation.create!(demarche:, solution: bouquet, niveau: :niveau_2, visible: true)
+        lues.each do |api|
+          Integration.create!(integratrice: bouquet, integree: api, type_integration: 'expose')
+          Recommandation.create!(demarche:, solution: api, niveau: :niveau_1, visible: true)
+        end
+        ecriture = Solution.create!(nom: 'API Statut étudiant - écriture', categorie: 'api')
+        Recommandation.create!(demarche:, solution: ecriture, niveau: :niveau_2, sens: :transmettre, visible: true,
+          donnees_utiles: 'Inscription de l’étudiant')
+        ganesh = Solution.create!(nom: 'Ganesh', slug: 'ganesh', categorie: 'logiciel_metier_cle_en_main', visible: true)
+        [*lues, ecriture].each { en_production(ganesh, it, demarche) }
+        en_production(Solution.create!(nom: 'Pégase', slug: 'pegase', categorie: 'logiciel_metier_cle_en_main', visible: true), lues.first, demarche)
+        en_production(Solution.create!(nom: 'Apogée', slug: 'apogee', categorie: 'logiciel_metier_cle_en_main', visible: true), ecriture, demarche)
+
+        get demarche_path('inscription-etudiant')
+      end
+
+      it 'ne compte pas l’API en écriture dans le score des logiciels' do
+        expect(carte('Bouquet API Particulier').find('.solution-integratrice-card', text: 'Ganesh').text.squish)
+          .to include('2/2 API ou jeux de données au total pour ce cas d’usage')
+        expect(page.find('#solutions-integratrices').text(:all)).not_to include('API Statut étudiant - écriture')
+        expect(page.find('#solutions-integratrices')).to have_no_text('Apogée')
+      end
+
+      it 'présente l’API en écriture dans un onglet à part, signalé à la fin des données disponibles' do
+        expect(page).to have_button('Données disponibles et utiles (1)')
+        expect(page).to have_button('Données à partager (1)')
+        expect(page.find('#donnees-disponibles')).to have_link('Voir les données à partager', href: '#donnees-a-transmettre')
+        expect(page.find('#donnees-disponibles')).to have_no_text('API Statut étudiant - écriture')
+        section = page.find('#donnees-a-transmettre')
+        expect(section).to have_text('Pour simplifier cette démarche, il est utile de partager')
+        ecriture = section.find('.reco-card', text: /Via «\s+API Statut étudiant - écriture\s+»/)
+
+        expect(ecriture).to have_text('Données à partager :')
+        expect(ecriture).to have_text('Moyens de partager ces données :')
+        expect(ecriture).to have_no_text('Informations à saisir pour récupérer la donnée')
+        expect(ecriture.text(:all)).to include('Apogée')
+        expect(ecriture).to have_no_css('.integration-indicator')
+        expect(section).to have_no_text('Bouquet API Particulier')
+      end
+
+      it 'ne montre ni compteur ni comparaison sur la fiche d’un logiciel qui n’intègre que l’API en écriture' do
+        get solution_path('apogee')
+
+        cas_usage = page.find('.demarche-card', text: 'Inscription d’un étudiant')
+        expect(cas_usage).to have_no_css('.integration-indicator')
+        expect(cas_usage).to have_no_link('Comparer avec les autres solutions')
+      end
+    end
+  end
 end

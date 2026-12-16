@@ -48,7 +48,7 @@ class Admin::RecommandationsController < Admin::BaseController
   end
 
   def enregistrer_puis_repondre(page)
-    enregistree = @recommandation.enregistrer(recommandation_params.merge(modifie_le: Time.current))
+    enregistree = @recommandation.enregistrer(recommandation_params.merge(modifie_le: Time.current), :admin)
     if @recommandation.destroyed?
       redirect_to admin_recommandations_path, notice: message_de_retrait, status: :see_other
     elsif params[:ligne]
@@ -65,6 +65,6 @@ class Admin::RecommandationsController < Admin::BaseController
   end
 
   def recommandation_params
-    params.expect(recommandation: %i[demarche_id solution_id niveau ordre description donnees_utiles parametres_a_saisir url_demande_acces visible retiree])
+    params.expect(recommandation: %i[demarche_id solution_id niveau sens ordre description donnees_utiles parametres_a_saisir url_demande_acces visible retiree])
   end
 end

@@ -79,6 +79,11 @@ body:has(.bouton-proposer-modification) {
   border-left: 4px solid var(--border-action-high-grey);
 }
 
+.reco-card--transmettre {
+  background-color: var(--background-alt-green-menthe);
+  border-left-color: var(--border-plain-green-menthe);
+}
+
 .reco-card .endpoint-term {
   text-decoration: underline dotted;
   text-underline-offset: 3px;

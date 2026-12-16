@@ -3,6 +3,8 @@ module DemarchesHelper
 
   def mot_des_donnees(recommandation, cle) = t("public.donnees_utiles.#{nature_des_donnees(recommandation)}.#{cle}")
 
+  def mot_du_sens(recommandation, cle) = t("public.sens.#{recommandation.sens}.#{cle}")
+
   def nature_des_donnees(recommandation)
     return :jeu if recommandation.solution.categorie_base_de_donnees?
 

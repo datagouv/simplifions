@@ -82,6 +82,7 @@ fr:
         demarche: "Démarche"
         demarche_id: "Démarche"
         niveau: "Type de recommandation"
+        sens: "Sens de la recommandation"
         ordre: "Position"
         description: "En quoi cette API ou ce jeu de données est utile"
         donnees_utiles: "Données utiles disponibles"
@@ -112,6 +113,9 @@ fr:
       recommandation/niveau:
         niveau_1: "Donnée utile (API ou jeu de données)"
         niveau_2: "Solution recommandée"
+      recommandation/sens:
+        recuperer: "Récupérer des données"
+        transmettre: "Partager des données"
       integration/type_integration:
         expose: "La fournit"
         consomme: "L’utilise"
@@ -140,6 +144,7 @@ fr:
         a_une_fiche: "L’API a sa page sur le site, dans le catalogue avec les briques techniques."
       recommandation:
         niveau: "Donnée utile : API ou jeu de données listé sous « Données disponibles » dans les cartes des solutions recommandées. Solution recommandée : carte sur la page du cas d’usage."
+        sens: "Pour une solution recommandée. Partager : la carte est affichée dans l’onglet « Données à partager » et ne compte pas dans le score des solutions."
         ordre: "Plus le nombre est petit, plus l’élément apparaît haut sur la page du cas d’usage."
         donnees_utiles: "Markdown accepté"
         parametres_a_saisir: "Markdown accepté"
@@ -164,6 +169,9 @@ fr:
             solution_id:
               format: "%{message}"
               taken: "Cette solution est déjà recommandée pour cette démarche"
+            parametres_a_saisir:
+              format: "%{message}"
+              inutile_pour_partager: "Supprimez le contenu de « Paramètres à saisir pour récupérer les données » avant d’enregistrer : une carte « Partager des données » ne l’affiche pas"
         integration:
           attributes:
             integratrice:
@@ -416,6 +424,17 @@ fr:
         one: "La solution %{noms} deviendra privée."
         other: "Ces solutions deviendront privées : %{noms}."
   public:
+    sens:
+      recuperer:
+        donnees: "Données disponibles :"
+        moyens: "Moyens d'accès à ces données :"
+        sites: "Ces sites vous permettent de consulter certaines des données utiles pour ce cas d'usage :"
+        conseil_sites_html: "Pour vraiment simplifier la vie des usagers, l'intégration directe de cette API ou de jeu de données dans vos logiciels métiers est à privilégier car elle permet de mettre en oeuvre le <i>dites-le-nous une fois</i> et la proactivité !"
+      transmettre:
+        donnees: "Données à partager :"
+        moyens: "Moyens de partager ces données :"
+        sites: "Ces sites vous permettent de partager vos données en les saisissant :"
+        conseil_sites_html: "Pour partager vos données sans ressaisie, l'intégration directe de cette API dans vos logiciels métiers est à privilégier : les données sont transmises automatiquement, à jour, aux administrations qui en ont besoin."
     autres_donnees_utiles: "Autres API et jeux de données"
     donnees_utiles:
       api: &donnees_api

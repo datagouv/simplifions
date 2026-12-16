@@ -93,7 +93,7 @@
           <%= render DemarcheCardComponent.pour(demarche, description: nil) do %>
             <% source = demarche.id.in?(@solution.demarche_ids_recommandantes)
                couverture = couverture_utile(@solution, demarche) unless source
-               comparable = demarche.id.in?(comparables) %>
+               comparable = demarche.id.in?(comparables) && (source || couverture) %>
             <% if couverture || comparable %>
               <div class="<%= class_names('fr-mb-1w', 'cas-usage-compteur fr-background-alt--grey': couverture) %>">
                 <% if couverture %>

@@ -869,7 +869,7 @@ RSpec.describe 'Administration' do
       expect(dialogue.at_css('h2').text).to eq('Modifier la solution recommandée')
       expect([formulaire['action'], formulaire.at_css('input[name=_method]')['value'], formulaire.ancestors('form').size]).to eq(["/admin/recommandations/#{recommandation.id}", 'patch', 0])
       expect(formulaire.css('select, input:not([type=hidden]), textarea').pluck('name')).to eq(
-        %w[solution_id niveau ordre description donnees_utiles parametres_a_saisir url_demande_acces].map { "recommandation[#{it}]" }
+        %w[solution_id niveau sens ordre description donnees_utiles parametres_a_saisir url_demande_acces].map { "recommandation[#{it}]" }
       )
       expect([choisi(formulaire, :solution_id), choisi(formulaire, :ordre), choisi(formulaire, :description)]).to eq(['Mes Aides (API)', '2', 'Aide du mois'])
       expect(dialogue.css('.fr-modal__footer button').map { [it.text, it['type'], it['form']] }).to eq([['Annuler', 'reset', formulaire['id']], ['Enregistrer', 'submit', formulaire['id']]])
@@ -925,6 +925,40 @@ RSpec.describe 'Administration' do
       expect(erreur.text.squish).to eq('Choisissez une solution')
       expect(dialogue.at_css('select[name="recommandation[solution_id]"]')['aria-describedby']).to eq(erreur['id'])
       expect(recommandation.reload.solution).to be_present
+    end
+
+    it 'signale sur sa carte une solution pour partager des données, et elle seule' do
+      partage = Recommandation.create!(demarche: aides, solution: solution('API écriture'), niveau: :niveau_2, ordre: 1, sens: :transmettre, visible: true)
+      lecture = Recommandation.create!(demarche: aides, solution: solution('Mes Aides'), niveau: :niveau_2, ordre: 2, visible: true)
+      fiche
+
+      expect([partage, lecture].map { page.at_css("##{ActionView::RecordIdentifier.dom_id(it)} .carte-recommandee").css('.fr-badge').map(&:text) })
+        .to eq([['Solution pour partager des données'], []])
+    end
+
+    it 'refuse une carte à partager qui garde des paramètres à saisir, jamais affichés, et dit de les supprimer' do
+      recommandation = Recommandation.create!(demarche: aides, solution: solution('Mes Aides'), niveau: :niveau_2, visible: true, parametres_a_saisir: 'SIRET')
+      patch "/admin/recommandations/#{recommandation.id}", params: { ligne: 1, recommandation: { sens: 'transmettre' } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      alerte = fenetre(flux_vers('formulaires-recommandations'), recommandation).at_css('.fr-alert--error')
+      expect(alerte.text.squish).to include('Supprimez le contenu de « Paramètres à saisir pour récupérer les données » avant d’enregistrer')
+      expect(recommandation.reload.slice(:sens, :brouillon)).to eq('sens' => 'recuperer', 'brouillon' => nil)
+
+      patch "/admin/recommandations/#{recommandation.id}", params: { ligne: 1, recommandation: { sens: 'transmettre', parametres_a_saisir: '' } }
+
+      expect(response).to have_http_status(:ok)
+      expect(recommandation.reload.appliquer_brouillon.slice(:sens, :parametres_a_saisir)).to eq('sens' => 'transmettre', 'parametres_a_saisir' => '')
+    end
+
+    it 'refuse d’ajouter une carte à partager avec des paramètres à saisir' do
+      expect {
+        post '/admin/recommandations', params: { ligne: 1, recommandation: { demarche_id: aides.id, solution_id: solution('Mes Aides').id, niveau: 'niveau_2',
+                                                                             sens: 'transmettre', parametres_a_saisir: 'SIRET' } }
+      }.not_to change(Recommandation, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include('Supprimez le contenu de « Paramètres à saisir pour récupérer les données » avant d’enregistrer')
     end
 
     it 'ajoute une solution recommandée depuis la fenêtre vide, qui suit le brouillon de la démarche, puis remet une fenêtre vide' do
@@ -1742,7 +1776,7 @@ RSpec.describe 'Administration' do
       {
         'demarches' => %w[demarche_nom], 'solutions' => %w[solution_nom], 'organisations' => %w[organisation_nom],
         'types_acteurs' => %w[type_acteur_nom], 'vocabulaires' => %w[vocabulaire_nom vocabulaire_slug vocabulaire_categorie],
-        'recommandations' => %w[recommandation_solution_id recommandation_demarche_id recommandation_niveau],
+        'recommandations' => %w[recommandation_solution_id recommandation_demarche_id recommandation_niveau recommandation_sens],
         'integrations' => %w[integration_integree_id integration_integratrice_id integration_type_integration]
       }.each do |chemin, obligatoires|
         get nouvelle_fiche(chemin)

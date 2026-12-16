@@ -79,9 +79,12 @@ class Demarche < ApplicationRecord
     @recommandations_publiees ||= @apercu ? cartes_telles_que_publiees : recommandations.visibles.niveau_2.includes(solution: %i[exposees organisations]).order(:ordre, :id).to_a
   end
 
+  def cartes_a_recuperer = recommandations_publiees.reject(&:transmettre?)
+  def cartes_a_transmettre = recommandations_publiees.select(&:transmettre?)
+
   def groupes_donnees_utiles
     @groupes_donnees_utiles ||= begin
-      seules, bouquets = recommandations_publiees.select { it.donnees_attendues.any? }.partition { !it.solution.fiche? }
+      seules, bouquets = cartes_a_recuperer.select { it.donnees_attendues.any? }.partition { !it.solution.fiche? }
       autres = seules.flat_map(&:donnees_attendues)
       bouquets.map { [it.solution.nom, it.donnees_attendues, [it]] } + (autres.any? ? [[nil, autres, seules]] : [])
     end
@@ -91,15 +94,15 @@ class Demarche < ApplicationRecord
 
   def couverture_du_groupe(recommandations, solution) = recommandations.map { it.couverture(solution.id) }.transpose.map(&:sum)
 
-  def integrees_par(solution) = recommandations_publiees.flat_map { it.integrees.fetch(solution.id, []) }.to_set
-  def chemins_de(solution) = recommandations_publiees.map { it.chemins.fetch(solution.id, {}) }.reduce({}) { |chemins, autres| autres.merge(chemins) }
+  def integrees_par(solution) = cartes_a_recuperer.flat_map { it.integrees.fetch(solution.id, []) }.to_set
+  def chemins_de(solution) = cartes_a_recuperer.map { it.chemins.fetch(solution.id, {}) }.reduce({}) { |chemins, autres| autres.merge(chemins) }
 
   def couverture(solution)
     integrees = integrees_par(solution)
     [donnees_utiles.count { integrees.include?(it.id) }, donnees_utiles.size]
   end
 
-  def integratrices = Solution.where(id: recommandations_publiees.flat_map { it.solutions_integratrices.ids }).includes(:organisations, :vocabulaires)
+  def integratrices = Solution.where(id: cartes_a_recuperer.flat_map { it.solutions_integratrices.ids }).includes(:organisations, :vocabulaires)
 
   def integratrices_par_categorie
     @integratrices_par_categorie ||= begin

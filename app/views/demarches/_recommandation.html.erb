@@ -9,7 +9,7 @@
    accordeons = { 'brique_logicielle' => %w[fr-icon-code-box-fill api],
                   'logiciel_metier_cle_en_main' => %w[fr-icon-mac-fill logiciels],
                   'site_de_consultation' => %w[fr-icon-seo-fill sites] } %>
-<div class="reco-card fr-p-2w fr-mb-4w" id="<%= dom_id(recommandation) %>"
+<div class="reco-card <%= 'reco-card--transmettre' if recommandation.transmettre? %> fr-p-2w fr-mb-4w" id="<%= dom_id(recommandation) %>"
   <%= tag.attributes(data: matomo_zone("Cas d'usage › Recommandation").merge(matomo_section: "Recommandation « #{cible.nom} »")) %>>
   <h3 class="fr-h4 fr-mb-2w">
     <span class="fr-text--alt"><em>Via «</em></span>
@@ -19,7 +19,7 @@
 
   <div class="fr-grid-row fr-grid-row--top fr-mx-2w">
     <div class="fr-mt-2w fr-mb-2w fr-col-12 fr-col-md-6">
-      <h4 class="fr-text--lg"><span aria-hidden="true" class="fr-icon-success-fill icon-green"></span> Données disponibles :</h4>
+      <h4 class="fr-text--lg"><span aria-hidden="true" class="fr-icon-success-fill icon-green"></span> <%= mot_du_sens(recommandation, :donnees) %></h4>
       <% if recommandation.donnees_utiles.present? %>
         <div class="fr-ml-3w"><%= markdown(recommandation.donnees_utiles) %></div>
       <% else %>
@@ -27,18 +27,20 @@
       <% end %>
     </div>
 
-    <div class="fr-px-2w fr-mt-2w fr-mb-2w fr-col-12 fr-col-md-6">
-      <h4 class="fr-text--lg"><span aria-hidden="true">✍️</span> Informations à saisir pour récupérer la donnée :</h4>
-      <% if recommandation.parametres_a_saisir.present? %>
-        <div class="fr-ml-3w"><%= markdown(recommandation.parametres_a_saisir) %></div>
-      <% else %>
-        <p class="fr-ml-3w fr-text--sm fr-text-mention--grey"><i>Information non renseignée.</i></p>
-      <% end %>
-    </div>
+    <% unless recommandation.transmettre? %>
+      <div class="fr-px-2w fr-mt-2w fr-mb-2w fr-col-12 fr-col-md-6">
+        <h4 class="fr-text--lg"><span aria-hidden="true">✍️</span> Informations à saisir pour récupérer la donnée :</h4>
+        <% if recommandation.parametres_a_saisir.present? %>
+          <div class="fr-ml-3w"><%= markdown(recommandation.parametres_a_saisir) %></div>
+        <% else %>
+          <p class="fr-ml-3w fr-text--sm fr-text-mention--grey"><i>Information non renseignée.</i></p>
+        <% end %>
+      </div>
+    <% end %>
   </div>
 
   <div class="fr-mt-2w fr-mx-2w">
-    <h4 class="fr-text--lg fr-mb-2w"><span aria-hidden="true" class="fr-icon-arrow-right-circle-fill"></span> Moyens d'accès à ces données :</h4>
+    <h4 class="fr-text--lg fr-mb-2w"><span aria-hidden="true" class="fr-icon-arrow-right-circle-fill"></span> <%= mot_du_sens(recommandation, :moyens) %></h4>
 
     <div class="fr-accordions-group" data-fr-group="false">
       <% if lien_fiche || lien_demande_acces || utiles.any? || cible.uid_datagouv.present? %>
@@ -185,9 +187,9 @@
               <% when 'logiciel_metier_cle_en_main' %>
                 <p><strong>Liste des logiciels métier, sur étagère</strong> conçus pour le cas d'usage «<i>&nbsp;<%= nom_demarche %>&nbsp;</i>» :</p>
               <% when 'site_de_consultation' %>
-                <p><b>Ces sites vous permettent de consulter certaines des données utiles pour ce cas d'usage :</b></p>
+                <p><b><%= mot_du_sens(recommandation, :sites) %></b></p>
                 <div class="fr-m-2w fr-highlight--orange-terre-battue fr-highlight">
-                  <p class="fr-mb-0"><span aria-hidden="true">💡</span> Pour vraiment simplifier la vie des usagers, l'intégration directe de cette API ou de jeu de données dans vos logiciels métiers est à privilégier car elle permet de mettre en oeuvre le <i>dites-le-nous une fois</i> et la proactivité !</p>
+                  <p class="fr-mb-0"><span aria-hidden="true">💡</span> <%= mot_du_sens(recommandation, :conseil_sites_html) %></p>
                 </div>
               <% end %>
 
