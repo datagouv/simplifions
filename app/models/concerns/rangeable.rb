@@ -4,6 +4,14 @@ module Rangeable
     renumeroter(voisines.insert(position.clamp(1, voisines.size + 1) - 1, self))
   end
 
+  def prendre_la_place_de(voisine_id)
+    index = rangees.map(&:id).index(voisine_id)
+    return deplacer_a(index + 1) if index
+
+    errors.add(:base, :voisine_introuvable)
+    false
+  end
+
   def deplacer_d_un_rang(sens) = deplacer_a(rang + (sens == 'monter' ? -1 : 1))
   def rang = rangees.map(&:id).index(id).to_i + 1
 

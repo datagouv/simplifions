@@ -35,6 +35,6 @@
   <% end %>
 <% else %>
   <%= turbo_stream.update(fenetre ? "message-#{fenetre}" : "message-recommandations") do %>
-    <%= tag.p message, class: [erreur ? "fr-error-text" : "fr-valid-text", "fr-mb-2w"], tabindex: (-1 if focus), autofocus: focus %>
+    <%= tag.p message, class: [erreur ? "fr-error-text" : "fr-valid-text", "fr-mb-2w"], tabindex: (-1 if focus || fenetre), autofocus: focus || fenetre.present? %>
   <% end %>
 <% end %>

@@ -1055,33 +1055,85 @@ RSpec.describe 'Administration' do
       dialogue = page.at_css("dialog#fenetre-#{id}")
       ligne = ligne_de_donnee(dialogue, utile)
 
-      expect(dialogue.css('form > fieldset > legend').map { it.text.squish }).to eq(['Donnée utile : API QF (API)', 'Ajouter une donnée utile'])
+      expect(dialogue.css('form h3').map { it.text.squish }).to eq(['API QF (API)', 'Ajouter une donnée utile'])
+      cible = dialogue.at_css('button[data-aller-au-champ-cible-value]', text: 'Ajouter une donnée utile')['data-aller-au-champ-cible-value']
+      expect(dialogue.css('form').last.at_css("input##{cible}")['type']).to eq('text')
+      expect([dialogue.css('form').last['class'], dialogue.at_css('button.carte-ajout').text.squish]).to eq(['carte-recommandee fr-background-alt--grey fr-mb-2w ajout-de-donnee-utile fr-hidden', 'Ajouter une donnée utile'])
+      enregistrer = ligne.at_css('button[data-enregistrer-sur-place]')
+      expect([enregistrer.text.squish, enregistrer['disabled'], ligne.css('[data-saisie-sur-place]').pluck('name')]).to eq(['Enregistrer la donnée utile API QF (API)', 'disabled', %w[recommandation[ordre] recommandation[description]]])
       expect(ligne.css('input[name], textarea').reject { it['type'] == 'hidden' }.pluck('name')).to eq(%w[solution_id ordre description].map { "recommandation[#{it}]" })
       expect([ligne.css('p.fr-badge').map(&:text), utile.visible]).to eq([[], false])
-      expect(ligne.at_css('[data-titre-modifiable-target=editeur]')['class']).to eq('fr-hidden')
+      expect([ligne.at_css('[data-titre-modifiable-target=editeur]')['class'], ligne['data-deplacement'], ligne['data-fenetre']]).to eq(['fr-mt-2w fr-hidden', "deplacement_recommandation_#{utile.id}", id])
       expect([ligne['action'], ligne.ancestors('form').size, choisi(ligne, :ordre), choisi(ligne, :description)]).to eq(["/admin/recommandations/#{utile.id}", 0, '2', 'Quotient'])
-      expect(ligne.css('button').map { it.text.squish }).to eq(['Changer la solution de la donnée utile API QF (API)', 'Effacer le filtre des choix', 'Garder API QF (API)', 'Enregistrer la donnée utile API QF (API)', 'Retirer API QF (API)'])
+      expect(ligne.css('button').map { it.text.squish }).to eq(['Changer la solution API QF (API)', 'Retirer API QF (API)', 'Effacer le filtre des choix', 'Valider la solution', 'Annuler', 'Enregistrer la donnée utile API QF (API)'])
 
       patch "/admin/recommandations/#{utile.id}", params: { ligne: 1, fenetre: id, recommandation: { niveau: 'niveau_1', ordre: '1' } }
       expect(donnees(flux_vers("liste-#{id}"))).to eq(['API QF (API) Position 1'])
       expect(flux.pluck('target')).not_to include('cartes-recommandees', 'rattachees-a-aucune-solution')
       expect(flux_vers("message-#{id}").text.squish).to eq('« Aides → API QF (API) » enregistré.')
+      expect(flux_vers("message-#{id}").at_css('p[autofocus][tabindex="-1"]')).to be_present
       expect(flux_vers('message-recommandations').text.strip).to be_empty
 
       post '/admin/recommandations', params: { ligne: 1, fenetre: id, recommandation: { demarche_id: aides.id, niveau: 'niveau_1', ordre: '5' } }
       vide = flux_vers("lignes-#{id}").css('form').last
       expect([vide.at_css('.fr-messages-group').text.squish, choisi(vide, :ordre)]).to eq(['Choisissez une solution', '5'])
+      expect(vide['class']).not_to include('fr-hidden')
       expect(flux_vers('formulaires-recommandations').at_css('dialog#fenetre-new_recommandation')['data-controller']).to be_nil
 
       post '/admin/recommandations', params: { ligne: 1, fenetre: id, recommandation: { demarche_id: aides.id, solution_id: impot.id, niveau: 'niveau_1' } }
       expect(donnees(flux_vers("liste-#{id}"))).to eq(['API QF (API) Position 1', 'API Impôt (API) —Sans position'])
-      expect(flux_vers("lignes-#{id}").css('form > fieldset > legend').map { it.text.squish }).to eq(['Donnée utile : API QF (API)', 'Donnée utile : API Impôt (API)', 'Ajouter une donnée utile'])
+      expect(flux_vers("lignes-#{id}").css('form h3').map { it.text.squish }).to eq(['API QF (API)', 'API Impôt (API)', 'Ajouter une donnée utile'])
       expect(flux.pluck('target')).not_to include('fenetres-des-donnees-utiles')
 
       retirer = ligne.at_css('button[data-turbo-confirm]')
       delete "/admin/recommandations/#{utile.id}", params: { ligne: 1, retirer['name'] => retirer['value'] }, as: :turbo_stream
       expect(flux_vers("message-#{id}").text.squish).to eq('« Aides → API QF (API) » supprimé.')
       expect(flux_vers('message-recommandations').text.strip).to be_empty
+    end
+
+    it 'range une donnée utile glissée dans sa fenêtre à son rang parmi toutes les données utiles, message dans la fenêtre' do
+      qf = solution('API QF')
+      impot = solution('API Impôt')
+      ailleurs = Recommandation.create!(demarche: aides, solution: solution('API Ailleurs'), niveau: :niveau_1, ordre: 1)
+      carte_mes_aides = Recommandation.create!(demarche: aides, solution: brique_exposant('Mes Aides', qf, impot), niveau: :niveau_2)
+      premiere = Recommandation.create!(demarche: aides, solution: qf, niveau: :niveau_1, ordre: 2)
+      seconde = Recommandation.create!(demarche: aides, solution: impot, niveau: :niveau_1, ordre: 3)
+      id = "donnees-utiles-#{ActionView::RecordIdentifier.dom_id(carte_mes_aides)}"
+      fiche
+      dialogue = page.at_css("dialog#fenetre-#{id}")
+
+      expect(ligne_de_donnee(dialogue, premiere)['data-recommandation']).to eq(premiere.id.to_s)
+      expect(page.css("form#deplacement_recommandation_#{seconde.id} input").pluck('name')).to include('fenetre', 'a_la_place_de')
+      patch "/admin/recommandations/#{seconde.id}/position", params: { ligne: 1, fenetre: id, a_la_place_de: premiere.id }
+
+      expect([ailleurs, seconde, premiere].map { it.reload.ordre }).to eq([1, 2, 3])
+      expect(flux_vers("lignes-#{id}").css('form h3').map { it.text.squish }).to eq(['API Impôt (API)', 'API QF (API)', 'Ajouter une donnée utile'])
+      expect(flux_vers("message-#{id}").text).to include('API Impôt (API)')
+    end
+
+    it 'range une donnée utile glissée à la bonne place après un déplacement dans la fenêtre d’une autre carte' do
+      qf = solution('API QF')
+      impot = solution('API Impôt')
+      carte_mes_aides = Recommandation.create!(demarche: aides, solution: brique_exposant('Mes Aides', qf, impot), niveau: :niveau_2)
+      orpheline_a = Recommandation.create!(demarche: aides, solution: solution('API A'), niveau: :niveau_1, ordre: 1)
+      premiere = Recommandation.create!(demarche: aides, solution: qf, niveau: :niveau_1, ordre: 2)
+      orpheline_b = Recommandation.create!(demarche: aides, solution: solution('API B'), niveau: :niveau_1, ordre: 3)
+      seconde = Recommandation.create!(demarche: aides, solution: impot, niveau: :niveau_1, ordre: 4)
+      fenetre = ->(carte) { "donnees-utiles-#{carte ? ActionView::RecordIdentifier.dom_id(carte) : 'rattachees-a-aucune-solution'}" }
+
+      patch "/admin/recommandations/#{orpheline_b.id}/position", params: { ligne: 1, fenetre: fenetre.call(nil), a_la_place_de: orpheline_a.id }
+      patch "/admin/recommandations/#{seconde.id}/position", params: { ligne: 1, fenetre: fenetre.call(carte_mes_aides), a_la_place_de: premiere.id }
+
+      expect([orpheline_b, orpheline_a, seconde, premiere].map { it.reload.ordre }).to eq([1, 2, 3, 4])
+    end
+
+    it 'ne range pas une donnée utile glissée à la place d’une donnée qui n’est plus sur la fiche, et le dit' do
+      utile = Recommandation.create!(demarche: aides, solution: solution('API QF'), niveau: :niveau_1, ordre: 1)
+
+      patch "/admin/recommandations/#{utile.id}/position", params: { ligne: 1, fenetre: '', a_la_place_de: 0 }, as: :turbo_stream
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(flux_vers('message-recommandations').text.squish).to eq('Recommandation non déplacée : la place visée n’existe plus, rechargez la page')
     end
 
     it 'propose depuis la carte d’ajouter une donnée utile parmi celles que sa solution fournit et que la démarche ne recommande pas encore' do
@@ -1124,7 +1176,7 @@ RSpec.describe 'Administration' do
       fiche
       id = 'donnees-utiles-rattachees-a-aucune-solution'
       expect(orphelines(page).at_css("button[aria-controls='fenetre-#{id}']").text.squish).to eq('Modifier les données utiles rattachées à aucune solution')
-      expect(page.at_css("dialog#fenetre-#{id}").css('legend').map { it.text.squish }).to eq(['Donnée utile : API Seule (API)'])
+      expect(page.at_css("dialog#fenetre-#{id}").css('form h3').map { it.text.squish }).to eq(['API Seule (API)'])
 
       patch "/admin/recommandations/#{orpheline.id}", params: { ligne: 1, fenetre: id, recommandation: { niveau: 'niveau_1', ordre: '3' } }
       expect(donnees(flux_vers("liste-#{id}"))).to eq(['API Seule (API) Position 3'])
@@ -3240,7 +3292,7 @@ RSpec.describe 'Administration' do
       expect(disponible.at_css('.fr-badge.fr-badge--warning').text.squish).to eq('Retirée · à publier')
       expect(disponible.css('button').map { it.text.squish }).to eq(['Remettre API QF (API)'])
       ligne = page.at_css("form##{ActionView::RecordIdentifier.dom_id(utile, :donnee_utile)}")
-      expect(ligne.at_css('legend s').text).to eq('API QF (API)')
+      expect(ligne.at_css('h3 s').text).to eq('API QF (API)')
       expect(ligne.at_css('.fr-badge.fr-badge--warning').text.squish).to eq('Retirée · à publier')
       expect(ligne.css('button').map { it.text.squish }).to eq(['Remettre API QF (API)'])
       expect(ligne.css('select, input:not([type=hidden]), textarea')).to be_empty

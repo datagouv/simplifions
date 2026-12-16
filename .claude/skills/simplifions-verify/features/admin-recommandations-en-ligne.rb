@@ -147,36 +147,66 @@ def donnees_utiles(page, ctx)
   dialog = Verify.fenetre(page, "Ajouter / modifier une donnée utile pour #{carte.solution.libelle_admin.squish}")
   raise "fenêtre ouverte #{dialog[:id]}" unless dialog[:id] == "fenetre-#{fenetre}"
 
+  glissee = glisser_une_donnee_utile(page, fenetre)
   ligne = dialog.first('form')
-  nom = ligne.first('legend').text.delete_prefix('Donnée utile : ')
+  nom = ligne.find('h3').text
   raise 'champ solution en double sous le titre, ou badge Masquée' if ligne.has_field?('Rechercher une solution', wait: 0) || ligne.has_css?('p.fr-badge', text: /Masquée/i, wait: 0)
 
   if ligne.has_button?('Changer la solution', wait: 0)
     ligne.click_button 'Changer la solution'
     raise 'le crayon n’ouvre pas la recherche remplie' unless ligne.find_field('Rechercher une solution').value == nom.squish
-    ligne.click_button "Garder #{nom}"
+    ligne.click_button 'Annuler'
     raise 'Garder ne referme pas la recherche' unless ligne.has_no_field?('Rechercher une solution')
   end
+  raise 'Enregistrer actif sans rien à enregistrer' unless ligne.find('button[data-enregistrer-sur-place]').disabled?
   ligne.fill_in 'Position', with: '55'
+  raise 'Enregistrer encore grisé après la saisie' if ligne.find('button[data-enregistrer-sur-place]').disabled?
   ligne.click_button 'Enregistrer'
-  page.assert_selector "#message-#{fenetre} .fr-valid-text", text: nom
+  page.assert_selector "#message-#{fenetre} .fr-valid-text", text: /#{Regexp.escape(nom)}.*enregistré/
   raise 'message aussi derrière la fenêtre' unless page.find('#message-recommandations', visible: :all).text(:all).strip.empty?
   page.assert_selector "dialog[open]#fenetre-#{fenetre}"
-  focus = page.evaluate_script("document.activeElement.closest('form')?.id")
+  focus = page.evaluate_script('document.activeElement.parentElement.id')
   utile = fiche(ctx).find { it.niveau_1? && it.ordre == 55 }
-  raise "donnée utile à la position 55 absente en base, focus #{focus}" unless utile && focus == "donnee_utile_recommandation_#{utile.id}"
+  raise "donnée utile à la position 55 absente en base, focus #{focus}" unless utile && focus == "message-#{fenetre}"
+  raise 'Enregistrer actif après l’enregistrement' unless page.find("form#donnee_utile_recommandation_#{utile.id} button[data-enregistrer-sur-place]").disabled?
 
   ajoutee = ajouter_une_donnee_utile(page, ctx, fenetre)
   page.find('dialog[open]').click_button 'Fermer'
   liste = page.find("#recommandation_#{carte.id}").all('.donnees-disponibles li').map { it.text.squish }
   raise "carte : #{liste}" unless liste.any? { it.start_with?(utile.solution.libelle_admin.squish) && it.end_with?('55') } && liste.any? { it.start_with?(ajoutee) }
 
-  Verify.evidence(DOSSIER, page, 'donnees-utiles', "focus=#{focus} ajoutee=#{ajoutee} carte=#{liste}")
+  Verify.evidence(DOSSIER, page, 'donnees-utiles', "focus=#{focus} glissee_en_tete=#{glissee} ajoutee=#{ajoutee} carte=#{liste}")
+end
+
+def glisser_une_donnee_utile(page, fenetre)
+  dialog = page.find("dialog[open]#fenetre-#{fenetre}")
+  titres = -> { dialog.all('form[data-deplacement] h3').map(&:text) }
+  return 'moins de deux données utiles' if titres.call.size < 2
+
+  dialog.click_button 'Changer l’ordre'
+  dialog.assert_text 'Glissez une donnée utile par sa poignée'
+  glissee = titres.call[1]
+  Verify.glisser(page, "#message-#{fenetre} .fr-valid-text", 'position') do
+    poignees = dialog.all('[data-poignee]', minimum: 2)
+    page.execute_script('arguments[0].scrollIntoView({ block: "center" })', poignees.first)
+    [poignees[1], poignees.first]
+  end
+  raise "après le glisser, en tête : #{titres.call.first}, attendu #{glissee}" unless dialog.has_css?('form[data-deplacement]:first-of-type h3', text: glissee)
+
+  dialog.click_button 'Changer l’ordre'
+  glissee
 end
 
 def ajouter_une_donnee_utile(page, ctx, fenetre)
   libres = lu { Solution.where(id: ctx[:a_completer].solution.exposee_ids - fiche(ctx).map(&:solution_id)).map { it.libelle_admin.squish } }
-  vide = page.find("dialog[open]#fenetre-#{fenetre}").all('form').last
+  dialog = page.find("dialog[open]#fenetre-#{fenetre}")
+  raise 'cadre d’ajout visible avant le clic' if dialog.has_css?('form.ajout-de-donnee-utile', wait: 0)
+  dialog.find('button.carte-ajout', text: 'Ajouter une donnée utile').click
+  raise 'bloc pointillé encore visible, cadre ouvert' if dialog.has_css?('button.carte-ajout', wait: 1)
+  focus = page.evaluate_script('document.activeElement.id')
+  raise "le bouton du haut ne mène pas à la recherche de l’ajout : #{focus}" unless focus == "#{fenetre}-nouvelle_recommandation_solution_id_filtre"
+
+  vide = dialog.all('form').last
   proposees = page.evaluate_script("[...document.getElementById('modele-#{fenetre}').content.querySelectorAll('[data-choix-filtrable-nom]')].map((choix) => choix.dataset.choixFiltrableNom)")
   raise "choix #{proposees} pour #{libres}" unless proposees.sort == libres.sort
 

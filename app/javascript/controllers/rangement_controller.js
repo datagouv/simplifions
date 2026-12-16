@@ -31,8 +31,14 @@ export default class extends Controller {
   ranger = ({ item, oldDraggableIndex, newDraggableIndex }) => {
     if (oldDraggableIndex === newDraggableIndex) return
 
-    const bouton = document.getElementById(item.dataset.deplacement).querySelector("[name=position]")
+    const formulaire = document.getElementById(item.dataset.deplacement)
+    const bouton = formulaire.querySelector("[name=position]")
     bouton.value = newDraggableIndex + 1
-    bouton.form.requestSubmit(bouton)
+    if (formulaire.elements.a_la_place_de) {
+      const voisine = this.element.querySelectorAll("[data-deplacement]")[newDraggableIndex + Math.sign(oldDraggableIndex - newDraggableIndex)]
+      formulaire.elements.a_la_place_de.value = voisine.dataset.recommandation
+      formulaire.elements.fenetre.value = item.dataset.fenetre
+    }
+    formulaire.requestSubmit(bouton)
   }
 }

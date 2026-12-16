@@ -14,15 +14,20 @@ const remettre = (champ) => {
 }
 const saisieModifiee = (bouton) => [...(bouton.form?.elements || [])].some((champ) => champ.matches("[data-saisie-sur-place]") && differe(champ))
 const saisieSurPlaceEnCours = () => [...document.querySelectorAll("[data-enregistrer-sur-place]")].some((bouton) => bouton.hasAttribute("data-refusee") || saisieModifiee(bouton))
-const activerLesEnregistrementsSurPlace = () => document.querySelectorAll("[data-enregistrer-sur-place]").forEach((bouton) => {
-  bouton.disabled = !bouton.hasAttribute("data-refusee") && !saisieModifiee(bouton)
-})
+const activerLesEnregistrementsSurPlace = () => {
+  const actif = document.activeElement
+  document.querySelectorAll("[data-enregistrer-sur-place]").forEach((bouton) => {
+    bouton.disabled = !bouton.hasAttribute("data-refusee") && !saisieModifiee(bouton)
+  })
+  if (actif?.disabled) actif.closest("dialog, li")?.querySelector("[role=status] [autofocus]")?.focus()
+}
 
 export default class extends Controller {
   static values = { modifie: Boolean, fiche: String }
 
   connect() {
     document.addEventListener("submit", this.soumettre, true)
+    document.addEventListener("input", this.suivreLaSaisieSurPlace)
     document.addEventListener("turbo:submit-start", this.partir)
     document.addEventListener("turbo:submit-end", this.terminer)
     document.addEventListener("turbo:before-visit", this.visiter)
@@ -34,6 +39,7 @@ export default class extends Controller {
 
   disconnect() {
     document.removeEventListener("submit", this.soumettre, true)
+    document.removeEventListener("input", this.suivreLaSaisieSurPlace)
     document.removeEventListener("turbo:submit-start", this.partir)
     document.removeEventListener("turbo:submit-end", this.terminer)
     document.removeEventListener("turbo:before-visit", this.visiter)
@@ -70,6 +76,10 @@ export default class extends Controller {
     }
     currentTarget.querySelectorAll("input, textarea, select").forEach(remettre)
     this.modifieValue = [...this.element.elements].some((champ) => champ.name && differe(champ))
+  }
+
+  suivreLaSaisieSurPlace = ({ target }) => {
+    if (target.matches?.("[data-saisie-sur-place]") && !this.element.contains(target)) activerLesEnregistrementsSurPlace()
   }
 
   soumettre = (event) => {

@@ -56,13 +56,13 @@ class DsfrFormBuilder < ActionView::Helpers::FormBuilder
 
   def dsfr_field_group(attribute, opts, group_class, input, &block)
     dsfr_input_group(attribute, opts, group_class) do
-      @template.safe_join([label_with_hint(attribute), input, (@template.capture(&block) if block), error_message(attribute)].compact)
+      @template.safe_join([label_with_hint(attribute, hint: opts[:hint] != false), input, (@template.capture(&block) if block), error_message(attribute)].compact)
     end
   end
 
-  def label_with_hint(attribute, classes = 'fr-label fr-text--bold')
+  def label_with_hint(attribute, classes = 'fr-label fr-text--bold', hint: true)
     label(attribute, class: classes) do |text|
-      @template.safe_join([required?(attribute) ? "#{text.translation} (obligatoire)" : text.translation, hint(attribute)].compact)
+      @template.safe_join([required?(attribute) ? "#{text.translation} (obligatoire)" : text.translation, (hint(attribute) if hint)].compact)
     end
   end
 
@@ -82,7 +82,7 @@ class DsfrFormBuilder < ActionView::Helpers::FormBuilder
 
   def input_options(attribute, opts)
     aria = errors_for(attribute).any? ? { aria: { invalid: true, describedby: messages_id(attribute) } } : {}
-    opts.except(:class, :input_group_options, :bouton_accole).merge(required: required?(attribute), **aria)
+    opts.except(:class, :input_group_options, :bouton_accole, :hint).merge(required: required?(attribute), **aria)
   end
 
   def messages_id(attribute) = "#{field_id(attribute)}-messages"

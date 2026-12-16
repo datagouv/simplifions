@@ -10,3 +10,7 @@
 </template>
 <%= render partial: "admin/recommandations/ligne_de_donnee_utile", collection: lignes, as: :ligne,
       locals: { fenetre:, proposees: carte ? carte.solution.exposee_ids - recommandees : [] } %>
+<% if carte %>
+  <%= tag.button type: "button", class: "carte-ajout fr-btn fr-btn--tertiary fr-icon-add-line fr-btn--icon-left",
+        data: { controller: "aller-au-champ", aller_au_champ_cible_value: "#{fenetre}-nouvelle_recommandation_solution_id_filtre", aller_au_champ_bloc_value: "#{fenetre}-nouvelle", action: "aller-au-champ#aller" } do %>Ajouter une donnée utile<% end %>
+<% end %>

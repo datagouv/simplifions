@@ -31,7 +31,9 @@ class Admin::RecommandationsController < Admin::BaseController
   end
 
   def position
-    @deplacee = @recommandation.appliquer_brouillon.deplacer_a(params.expect(:position).to_i)
+    recommandation = @recommandation.appliquer_brouillon
+    voisine = params[:a_la_place_de].presence
+    @deplacee = voisine ? recommandation.prendre_la_place_de(voisine.to_i) : recommandation.deplacer_a(params.expect(:position).to_i)
     render :position, formats: :turbo_stream, status: @deplacee ? :ok : :unprocessable_content
   end
 
