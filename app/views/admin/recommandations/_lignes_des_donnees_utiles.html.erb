@@ -1,4 +1,12 @@
 <%# locals: (carte:, donnees:, recommandees:, nouvelle: nil) -%>
 <% lignes = carte ? [*donnees, nouvelle || Recommandation.new(demarche: carte.demarche, niveau: :niveau_1)] : donnees %>
+<% fenetre = fenetre_des_donnees_utiles(carte) %>
+<template id="modele-<%= fenetre %>">
+  <%= fields model: Recommandation.new, namespace: "modele-#{fenetre}" do |f| %>
+    <%= f.collection_radio_buttons :solution_id, carte ? Solution.par_libelle_admin.includes(:organisations).where(id: carte.solution.exposee_ids - recommandees) : [], :id, libelle_du_choix, include_hidden: false do |b| %>
+      <%= render "admin/option_filtrable", b: %>
+    <% end %>
+  <% end %>
+</template>
 <%= render partial: "admin/recommandations/ligne_de_donnee_utile", collection: lignes, as: :ligne,
-      locals: { fenetre: fenetre_des_donnees_utiles(carte), proposees: carte ? carte.solution.exposee_ids - recommandees : [] } %>
+      locals: { fenetre:, proposees: carte ? carte.solution.exposee_ids - recommandees : [] } %>

@@ -1055,10 +1055,12 @@ RSpec.describe 'Administration' do
       dialogue = page.at_css("dialog#fenetre-#{id}")
       ligne = ligne_de_donnee(dialogue, utile)
 
-      expect(dialogue.css('form fieldset legend').map { it.text.squish }).to eq(['Donnée utile : API QF (API)', 'Ajouter une donnée utile'])
-      expect(ligne.css('select, input:not([type=hidden]), textarea').pluck('name')).to eq(%w[solution_id ordre description].map { "recommandation[#{it}]" })
+      expect(dialogue.css('form > fieldset > legend').map { it.text.squish }).to eq(['Donnée utile : API QF (API)', 'Ajouter une donnée utile'])
+      expect(ligne.css('input[name], textarea').reject { it['type'] == 'hidden' }.pluck('name')).to eq(%w[solution_id ordre description].map { "recommandation[#{it}]" })
+      expect([ligne.css('p.fr-badge').map(&:text), utile.visible]).to eq([[], false])
+      expect(ligne.at_css('[data-titre-modifiable-target=editeur]')['class']).to eq('fr-hidden')
       expect([ligne['action'], ligne.ancestors('form').size, choisi(ligne, :ordre), choisi(ligne, :description)]).to eq(["/admin/recommandations/#{utile.id}", 0, '2', 'Quotient'])
-      expect(ligne.css('button').map { it.text.squish }).to eq(['Enregistrer la donnée utile API QF (API)', 'Retirer API QF (API)'])
+      expect(ligne.css('button').map { it.text.squish }).to eq(['Changer la solution de la donnée utile API QF (API)', 'Effacer le filtre des choix', 'Garder API QF (API)', 'Enregistrer la donnée utile API QF (API)', 'Retirer API QF (API)'])
 
       patch "/admin/recommandations/#{utile.id}", params: { ligne: 1, fenetre: id, recommandation: { niveau: 'niveau_1', ordre: '1' } }
       expect(donnees(flux_vers("liste-#{id}"))).to eq(['API QF (API) Position 1'])
@@ -1073,7 +1075,7 @@ RSpec.describe 'Administration' do
 
       post '/admin/recommandations', params: { ligne: 1, fenetre: id, recommandation: { demarche_id: aides.id, solution_id: impot.id, niveau: 'niveau_1' } }
       expect(donnees(flux_vers("liste-#{id}"))).to eq(['API QF (API) Position 1', 'API Impôt (API) —Sans position'])
-      expect(flux_vers("lignes-#{id}").css('legend').map { it.text.squish }).to eq(['Donnée utile : API QF (API)', 'Donnée utile : API Impôt (API)', 'Ajouter une donnée utile'])
+      expect(flux_vers("lignes-#{id}").css('form > fieldset > legend').map { it.text.squish }).to eq(['Donnée utile : API QF (API)', 'Donnée utile : API Impôt (API)', 'Ajouter une donnée utile'])
       expect(flux.pluck('target')).not_to include('fenetres-des-donnees-utiles')
 
       retirer = ligne.at_css('button[data-turbo-confirm]')
@@ -1093,7 +1095,8 @@ RSpec.describe 'Administration' do
       fiche
       dialogue = page.at_css("dialog#fenetre-#{id}")
       vide = dialogue.css('form').last
-      options = ->(formulaire) { formulaire.css('select[name="recommandation[solution_id]"] option').map(&:text).compact_blank }
+      modele = dialogue.css("template#modele-#{id} [data-choix-filtrable-nom]").pluck('data-choix-filtrable-nom')
+      options = ->(formulaire) { (formulaire.css('[data-choix-filtrable-nom]').pluck('data-choix-filtrable-nom') + modele).uniq.sort }
 
       expect(carte(page, a).at_css("button[aria-controls='fenetre-#{id}']").text.squish).to eq('Ajouter / modifier une donnée utile pour Brique A (Brique technique)')
       expect(carte(page, b).text).not_to include('Ajouter / modifier une donnée utile')

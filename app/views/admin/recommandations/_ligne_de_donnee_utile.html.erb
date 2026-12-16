@@ -1,13 +1,15 @@
 <%# locals: (ligne:, fenetre:, proposees:) -%>
 <% nom = (ligne.solution_id_changed? ? Solution.find_by(id: ligne.solution_id_in_database) : ligne.solution)&.libelle_admin if ligne.persisted? %>
 <% formulaire = ligne.persisted? ? dom_id(ligne, :donnee_utile) : "#{fenetre}-nouvelle" %>
-<% choix = Solution.where(id: [*proposees, ligne.solution_id_in_database]).choix_admin %>
+<% erreurs = ligne.errors.full_messages_for(:solution) + ligne.errors.full_messages_for(:solution_id) %>
+<% a_choisir = nom.nil? || erreurs.any? %>
 <%= form_with model: [:admin, ligne], id: formulaire, namespace: formulaire, html: { novalidate: true }, data: { enregistre_sur_place: true } do |f| %>
   <fieldset class="fr-fieldset">
     <legend class="fr-fieldset__legend"><%= nom ? safe_join(["Donnée utile : ", nom_de_la_recommandation(ligne, nom)]) : "Ajouter une donnée utile" %></legend>
     <% if ligne.persisted? %>
       <div class="fr-fieldset__element"><%= render "admin/recommandations/badge", recommandation: ligne %></div>
     <% end %>
+    <% modifiable = !ligne.retiree? && (proposees.any? || a_choisir) %>
     <% if ligne.retiree? %>
       <div class="fr-fieldset__element"><%= render "admin/recommandations/bouton_remettre", recommandation: ligne, nom:, fenetre: %></div>
     <% else %>
@@ -15,7 +17,21 @@
       <%= hidden_field_tag :fenetre, fenetre, id: nil %>
       <%= f.hidden_field :niveau, value: "niveau_1", id: nil %>
       <%= f.hidden_field :demarche_id, id: nil if ligne.new_record? %>
-      <div class="fr-fieldset__element"><%= f.dsfr_select :solution_id, choix %></div>
+      <% if modifiable %>
+        <div class="fr-fieldset__element" data-controller="titre-modifiable">
+          <% if nom %>
+            <button type="button" class="<%= class_names("fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-edit-line fr-btn--icon-left", "fr-hidden" => a_choisir) %>"
+                    data-titre-modifiable-target="bouton" data-action="titre-modifiable#modifier">Changer la solution<span class="fr-sr-only"> de la donnée utile <%= nom %></span></button>
+          <% end %>
+          <div class="<%= class_names("fr-hidden" => !a_choisir) %>" data-titre-modifiable-target="editeur">
+            <%= render "admin/choix_filtrable", f:, attribut: :solution_id, choisie: (Solution.find_by(id: ligne.solution_id_in_database) if ligne.persisted?), legende: "Solution (obligatoire)", legende_visible: true,
+                  libelle_du_filtre: "Rechercher une solution", id: f.field_id(:solution_id, :choix), modele: "modele-#{fenetre}", espace: formulaire, formulaire:, erreurs: %>
+            <% if nom %>
+              <button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-mt-1w" data-action="titre-modifiable#annuler">Garder <%= nom %></button>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
       <div class="fr-fieldset__element"><%= f.dsfr_number_field :ordre %></div>
       <div class="fr-fieldset__element"><%= f.dsfr_text_area :description %></div>
       <div class="fr-fieldset__element">

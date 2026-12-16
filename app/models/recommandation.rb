@@ -95,7 +95,7 @@ class Recommandation < ApplicationRecord
   def self.sur_la_fiche = includes(solution: :vocabulaire_de_categorie).map(&:appliquer_brouillon).sort_by { [it.ordre ? 0 : 1, it.ordre.to_i, it.id] }
   def rangees = demarche.recommandations.sur_la_fiche.select { it.niveau == niveau }
   def ajoutee_au_brouillon? = brouillon.to_h['visible'] == '1'
-  def masquee? = !visible_in_database && !ajoutee_au_brouillon?
+  def masquee? = niveau_2? && !visible_in_database && !ajoutee_au_brouillon?
   def retrait_en_attente? = brouillon.to_h['retiree'] == '1'
   def retrait_a_publier? = demarche.visible? && visible? && !ajoutee_au_brouillon?
   def retrait_sans_retour_a_annoncer? = !retrait_a_publier? && demarche.suppression_sans_retour_a_annoncer?

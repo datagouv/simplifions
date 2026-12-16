@@ -147,8 +147,16 @@ def donnees_utiles(page, ctx)
   dialog = Verify.fenetre(page, "Ajouter / modifier une donnée utile pour #{carte.solution.libelle_admin.squish}")
   raise "fenêtre ouverte #{dialog[:id]}" unless dialog[:id] == "fenetre-#{fenetre}"
 
-  ligne = dialog.first('fieldset')
-  nom = ligne.find('legend').text.delete_prefix('Donnée utile : ')
+  ligne = dialog.first('form')
+  nom = ligne.first('legend').text.delete_prefix('Donnée utile : ')
+  raise 'champ solution en double sous le titre, ou badge Masquée' if ligne.has_field?('Rechercher une solution', wait: 0) || ligne.has_css?('p.fr-badge', text: /Masquée/i, wait: 0)
+
+  if ligne.has_button?('Changer la solution', wait: 0)
+    ligne.click_button 'Changer la solution'
+    raise 'le crayon n’ouvre pas la recherche remplie' unless ligne.find_field('Rechercher une solution').value == nom.squish
+    ligne.click_button "Garder #{nom}"
+    raise 'Garder ne referme pas la recherche' unless ligne.has_no_field?('Rechercher une solution')
+  end
   ligne.fill_in 'Position', with: '55'
   ligne.click_button 'Enregistrer'
   page.assert_selector "#message-#{fenetre} .fr-valid-text", text: nom
@@ -168,11 +176,11 @@ end
 
 def ajouter_une_donnee_utile(page, ctx, fenetre)
   libres = lu { Solution.where(id: ctx[:a_completer].solution.exposee_ids - fiche(ctx).map(&:solution_id)).map { it.libelle_admin.squish } }
-  vide = page.find("dialog[open]#fenetre-#{fenetre}").all('fieldset').last
-  proposees = vide.all('select option').map(&:text).compact_blank
+  vide = page.find("dialog[open]#fenetre-#{fenetre}").all('form').last
+  proposees = page.evaluate_script("[...document.getElementById('modele-#{fenetre}').content.querySelectorAll('[data-choix-filtrable-nom]')].map((choix) => choix.dataset.choixFiltrableNom)")
   raise "choix #{proposees} pour #{libres}" unless proposees.sort == libres.sort
 
-  vide.select proposees.first, from: 'Solution (obligatoire)'
+  Verify.choisir(vide, 'Solution (obligatoire)', proposees.first)
   vide.click_button 'Ajouter'
   page.assert_selector "#message-#{fenetre} .fr-valid-text", text: proposees.first
   proposees.first

@@ -15,7 +15,7 @@ export default class extends Controller {
   }
 
   basculer(enCours) {
-    this.titreTarget.classList.toggle("fr-hidden", enCours)
+    if (this.hasTitreTarget) this.titreTarget.classList.toggle("fr-hidden", enCours)
     this.boutonTarget.classList.toggle("fr-hidden", enCours)
     this.editeurTarget.classList.toggle("fr-hidden", !enCours)
   }
