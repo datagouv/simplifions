@@ -111,6 +111,9 @@ def ce_qui_partira(page, demarche, nom)
   ancre = page.document.synchronize do
     page.evaluate_script('location.hash').tap { raise Capybara::ExpectationNotMet, "lien du contexte : #{it}" unless it == '#demarche_contexte' }
   end
+  page.assert_selector '[role=tab][aria-selected=true]', text: /\AFiche/
+  page.find(ENCADRE).click_link "Solution recommandée ajoutée : #{ajoutee.libelle_admin}"
+  page.assert_selector '[role=tab][aria-selected=true]', text: /\ASolutions recommandées/
 
   Verify.evidence(DOSSIER, page, 'ce-qui-partira', "lignes=#{lignes} ancre=#{ancre}")
   page.find(Verify::BARRE_DEMARCHE).click_button 'Publier le brouillon'
@@ -125,12 +128,13 @@ end
 
 def carte_retiree(page, reco)
   carte = page.find("#recommandation_#{reco.id}")
-  [carte[:class].include?('retiree'), carte.all('s').map(&:text), carte.all('.fr-badge').map { it.text.squish.downcase }, carte.all('button').map { it.text.squish }]
+  [carte[:class].include?('retiree'), carte.all('s').map(&:text), carte.all('.fr-badge').map { it.text.squish.downcase }, carte.all('button:not([aria-expanded])').map { it.text.squish }]
 end
 
 def retirer_la_carte(page, demarche, reco)
   nom = reco.solution.libelle_admin
   page.visit("/admin/demarches/#{demarche.id}/edit")
+  Verify.deplier_les_cartes(page)
   page.accept_confirm("Supprimer la recommandation #{nom} ?") { page.click_button "Retirer #{nom}" }
   page.assert_selector '#message-recommandations .fr-valid-text', text: 'brouillon enregistré, non publié'
   page.assert_selector "#recommandation_#{reco.id}.retiree"
@@ -151,6 +155,7 @@ def retrait_barre(page, demarche, reco)
 
   panneau_du_retrait(page, reco)
   page.visit("/admin/demarches/#{demarche.id}/edit")
+  Verify.deplier_les_cartes(page)
 end
 
 def panneau_du_retrait(page, reco)
@@ -209,6 +214,7 @@ end
 def glisser_la_derniere_carte_en_tete(page, demarche)
   Verify.glisser(page, '#message-recommandations .fr-valid-text', 'déplacée en position 1') do
     page.visit("/admin/demarches/#{demarche.id}/edit")
+    Verify.deplier_les_cartes(page)
     page.click_button 'Changer l’ordre'
     poignees = page.all('.cartes-recommandees [data-poignee]', minimum: 3)
     page.execute_script('arguments[0].scrollIntoView({ block: "center" })', poignees.first)

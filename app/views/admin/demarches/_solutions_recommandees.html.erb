@@ -2,9 +2,8 @@
 <% cartes = recommandations.select(&:niveau_2?) %>
 <% donnees = donnees_par_carte(recommandations) %>
 <% integrations = demarche.integrations_par_carte(cartes) %>
-<section id="solutions-recommandees" class="bloc-modifiable" aria-labelledby="bloc-solutions-recommandees" data-controller="section-depliable">
-  <div class="bloc-modifiable__entete">
-    <h2 id="bloc-solutions-recommandees" class="fr-h4">Solutions recommandées <span id="compte-des-solutions-recommandees" class="fr-text-mention--grey">(<%= cartes.size %>)</span></h2>
+<div id="bloc-solutions-recommandees" data-controller="section-depliable">
+  <div class="fr-mb-2w">
     <button type="button" id="changer-l-ordre" class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-arrow-up-down-line fr-btn--icon-left" aria-expanded="false" aria-controls="consigne-de-rangement"
             data-section-depliable-target="bouton" data-action="section-depliable#basculer">Changer l’ordre</button>
   </div>
@@ -15,4 +14,4 @@
   <div id="rattachees-a-aucune-solution">
     <%= render "admin/demarches/rattachees_a_aucune_solution", donnees: donnees.fetch(nil, []), integrations: integrations.fetch(nil, []), cochees: demarche.integration_ids %>
   </div>
-</section>
+</div>

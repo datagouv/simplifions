@@ -29,8 +29,9 @@ def titre(page, id) = page.find("##{id}").text.squish
 
 def cartes(page, ctx)
   page.visit("/admin/demarches/#{ctx[:demarche].id}/edit")
+  Verify.deplier_les_cartes(page)
   attendu = fiche(ctx).partition(&:niveau_2?).map(&:size)
-  lu_ = [titre(page, 'bloc-solutions-recommandees'), page.all('.donnees-disponibles li').size]
+  lu_ = [titre(page, 'onglet-recommandations'), page.all('.donnees-disponibles li').size]
   raise "titre et données utiles #{lu_} pour #{attendu}" unless lu_ == ["Solutions recommandées (#{attendu.first})", attendu.last]
 
   ctx[:carte] = fiche(ctx).find(&:niveau_2?)
@@ -41,6 +42,8 @@ def modifier(page, ctx)
   carte = ctx[:carte]
   Verify.modifier_la_carte(page, carte.solution, 'Position' => '77')
   page.find("#recommandation_#{carte.id}").assert_text 'Position 77'
+  raise 'carte repliée par l’enregistrement' if page.has_css?('.cartes-recommandees [data-section-depliable-target=bouton][aria-expanded=false]', wait: 0)
+
   focus = Verify.focus_sur(page)
   base = lu { carte.reload.slice(:ordre, :brouillon) }
   raise "focus #{focus}" unless focus == "modifier_recommandation_#{carte.id}"
@@ -80,13 +83,14 @@ def ajouter(page, ctx)
   page.assert_selector '#message-recommandations .fr-valid-text', text: ctx[:solution].libelle_admin
   ctx[:ajoutee] = lu { ctx[:demarche].recommandations.find_by!(solution: ctx[:solution]) }
   page.find("#recommandation_#{ctx[:ajoutee].id}").assert_text(/Ajoutée au brouillon/i)
-  compte = titre(page, 'bloc-solutions-recommandees')
+  compte = titre(page, 'onglet-recommandations')
   Verify.evidence(DOSSIER, page, 'ajoutee', "titre=#{compte} visible=#{ctx[:ajoutee].visible} brouillon=#{ctx[:ajoutee].brouillon.slice('visible')}")
 end
 
 def changer_l_ordre(page, ctx)
   methode = Verify.glisser(page, '#message-recommandations .fr-valid-text', 'déplacée en position 1') do
     page.visit("/admin/demarches/#{ctx[:demarche].id}/edit")
+    Verify.deplier_les_cartes(page)
     page.assert_no_text 'Glissez une carte par sa poignée'
     page.click_button 'Changer l’ordre'
     page.assert_text 'Glissez une carte par sa poignée'
@@ -147,11 +151,13 @@ def integrations(page, ctx)
   carte = ctx[:a_completer]
   cible = lu { Demarche.rattachement(fiche(ctx).select(&:niveau_2?), ctx[:demarche].integrations_proposees.to_a, &:integree_id)[carte] }
     .find { !it.id.in?(Demarche.find(ctx[:demarche].id).appliquer_brouillon.integration_ids) }
+  Verify.deplier_les_cartes(page)
   avant = page.find("#recommandation_#{carte.id}").find('h4', text: /\AIntégrations/).text
   dialog = Verify.fenetre(page, "Ajouter une intégration à #{carte.solution.libelle_admin.squish}")
   Verify.cocher_l_integration(dialog, cible)
   dialog.click_button 'Enregistrer'
   page.assert_text 'brouillon enregistré', wait: 15
+  Verify.deplier_les_cartes(page)
   apres = page.find("#recommandation_#{carte.id}")
   apres.assert_text cible.integratrice.nom
   compte = apres.find('h4', text: /\AIntégrations/).text
@@ -186,6 +192,7 @@ end
 def etroit(page, ctx)
   page.current_window.resize_to(375, 812)
   page.visit("/admin/demarches/#{ctx[:demarche].id}/edit")
+  Verify.deplier_les_cartes(page)
   defilement = page.evaluate_script('document.documentElement.scrollWidth > innerWidth')
   raise 'défilement horizontal à 375 px' if defilement
 

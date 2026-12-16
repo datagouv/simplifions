@@ -176,6 +176,7 @@ module Verify
     end
 
     def fenetre(page, bouton)
+      montrer(page, bouton)
       page.click_button bouton
       page.find('dialog[open]')
     end
@@ -185,7 +186,15 @@ module Verify
       page.find('dialog[open]').click_button 'Enregistrer'
     end
 
+    def montrer(page, bouton) = page.has_button?(bouton, wait: 0) || deplier_les_cartes(page)
+
+    def deplier_les_cartes(page)
+      onglet(page, 'Solutions recommandées') if page.has_css?('[role=tab][aria-selected=false]', text: /\ASolutions recommandées/, wait: 0)
+      page.all('.cartes-recommandees [data-section-depliable-target=bouton][aria-expanded=false]').each(&:click)
+    end
+
     def modifier_la_fiche(page, champs)
+      onglet(page, 'Fiche') if page.has_css?('[role=tab][aria-selected=false]', text: /\AFiche/, wait: 0)
       formulaire = page.find('#formulaire-fiche')
       champs.each { |champ, valeur| formulaire.fill_in champ, with: valeur }
       page.find('aside.admin-panneau').click_button 'Enregistrer'
@@ -213,7 +222,10 @@ module Verify
       end || raise('glisser-déposer sans effet (drag_to et actions Selenium)')
     end
 
-    def cartes_de_la_fiche(page) = page.all('.cartes-recommandees li[id^="recommandation_"]')
+    def cartes_de_la_fiche(page)
+      deplier_les_cartes(page)
+      page.all('.cartes-recommandees li[id^="recommandation_"]')
+    end
 
     def onglet(page, libelle)
       bouton = page.find('[role=tab]', text: /\A#{libelle}/)

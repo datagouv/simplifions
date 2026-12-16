@@ -7,11 +7,15 @@ ATTENTE_ENREGISTREMENT = 15
 
 def onglet_retenu(page) = page.find('input[name=onglet]', visible: false).value
 
-def demarche_sans_onglet(page, demarche)
+def onglets_de_la_demarche(page, demarche)
   page.visit("/admin/demarches/#{demarche.id}/edit")
   page.assert_selector :field, 'Contexte'
-  page.assert_no_selector '[role=tablist]'
-  Verify.evidence(DOSSIER, page, 'demarche-sans-onglet', "onglets=#{page.all('[role=tab]').size}")
+  libelles = page.all('[role=tab]').map(&:text)
+  raise "onglets #{libelles}" unless libelles == ['Fiche', 'Solutions recommandées (0)']
+
+  Verify.onglet(page, 'Solutions recommandées')
+  page.assert_selector :button, 'Ajouter une solution recommandée'
+  Verify.evidence(DOSSIER, page, 'onglets-demarche', "onglets=#{libelles}")
 end
 
 def onglets_de_la_solution(page, solution)
@@ -67,7 +71,7 @@ Verify.drive(__FILE__) do |page|
   demarche = Demarche.create!(nom:)
   solution = Solution.create!(nom:)
 
-  Verify.check('Démarche without tabs') { demarche_sans_onglet(page, demarche) }
+  Verify.check('Démarche in two tabs') { onglets_de_la_demarche(page, demarche) }
   Verify.check('Solution tabs') { onglets_de_la_solution(page, solution) }
   Verify.check('Save from Historique') { enregistrer_depuis_historique(page, solution) }
   Verify.check('Error opens Fiche') { erreur_ouvre_fiche(page, solution) }

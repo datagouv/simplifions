@@ -848,12 +848,14 @@ RSpec.describe 'Administration' do
       Recommandation.create!(demarche: Demarche.create!(nom: 'Autre'), solution: solution('Ailleurs'), niveau: :niveau_2)
 
       fiche
-      expect(page.at_css('#formulaire-fiche').css('h2:not(.fr-modal__title)').map { it.text.squish }).to start_with('Solutions recommandées (4)')
+      expect(page.at_css('#onglet-recommandations').text.squish).to eq('Solutions recommandées (4)')
       expect(cartes(page)).to eq([
         ['Position 1', 'Aides Locales (API)', 'Masquée'], ['Position 2', 'Mes Aides (API)'], ['Position 3', 'Aide Rangée (API)'],
         ['Sans position', 'Nouvelle Aide (API)', 'Ajoutée au brouillon']
       ])
-      expect(page.at_css("#recommandation_#{Recommandation.find_by!(ordre: 2).id}").css('button').map { it.text.squish }).to eq(['Modifier Mes Aides (API)', 'Retirer Mes Aides (API)', 'Ajouter une intégration à Mes Aides (API)'])
+      expect(page.at_css("#recommandation_#{Recommandation.find_by!(ordre: 2).id}").css('button').map { it.text.squish }).to eq(['Modifier Mes Aides (API)', 'Retirer Mes Aides (API)', 'Intégrations (0) de Mes Aides (API)', 'Ajouter une intégration à Mes Aides (API)'])
+      details = page.at_css("#recommandation_#{Recommandation.find_by!(ordre: 2).id} button[aria-expanded=false]")
+      expect(page.at_css("##{details['aria-controls']}")['hidden']).not_to be_nil
       expect(donnees(page)).to eq(['API QF (API) Position 1', 'API Impôt (API) —Sans position'])
       expect(page.at_css('button[aria-controls="fenetre-new_recommandation"]').text.squish).to eq('Ajouter une solution recommandée')
       expect(page.css('[role=tab]').map { it.text.squish }).not_to include(a_string_starting_with('Recommandations'))
@@ -3163,7 +3165,7 @@ RSpec.describe 'Administration' do
       expect(retiree['class']).to include('retiree')
       expect(retiree.at_css('s').text).to eq('Mes Aides (API)')
       expect(retiree.at_css('.fr-badge.fr-badge--warning').text.squish).to eq('Retirée · à publier')
-      expect(retiree.css('button').map { it.text.squish }).to eq(['Remettre Mes Aides (API)'])
+      expect(retiree.css('button').map { it.text.squish }).to eq(['Remettre Mes Aides (API)', 'Intégrations (0) de Mes Aides (API)'])
       expect(encadre.at_css('#a-la-publication').text.squish).to eq('À la publication, 1 changement partira')
       expect(changements).to eq(['Solution recommandée retirée : Mes Aides (API)'])
     end
@@ -3238,7 +3240,7 @@ RSpec.describe 'Administration' do
 
       fiche
       expect(carte_de_la_fiche(carte)['class']).not_to include('retiree')
-      expect(carte_de_la_fiche(carte).css('button').map { it.text.squish }).to eq(['Modifier Mes Aides (API)', 'Retirer Mes Aides (API)', 'Ajouter une intégration à Mes Aides (API)'])
+      expect(carte_de_la_fiche(carte).css('button').map { it.text.squish }).to eq(['Modifier Mes Aides (API)', 'Retirer Mes Aides (API)', 'Intégrations (0) de Mes Aides (API)', 'Ajouter une intégration à Mes Aides (API)'])
       expect(encadre).to be_nil
     end
 
@@ -3942,7 +3944,7 @@ RSpec.describe 'Administration' do
       expect(page.css('#formulaire-fiche input[name="demarche[vocabulaire_ids][]"][checked]').pluck('value')).to contain_exactly(publics.id.to_s, dlnuf.id.to_s)
       expect(page.css('button.fr-icon-edit-line[aria-controls^="fenetre-"]')).to be_empty
       expect(page.at_css('aside h2').text).to eq('État et actions')
-      expect(page.at_css('[role=tablist]')).to be_nil
+      expect(page.css('[role=tab]').map { it.text.squish }).to eq(['Fiche', 'Solutions recommandées (0)'])
     end
 
     delegate :dom_id, to: :'ActionView::RecordIdentifier'
@@ -4101,7 +4103,7 @@ RSpec.describe 'Administration' do
       expect(demarche.reload.slice(:contexte, :nom)).to eq('contexte' => 'Nouveau', 'nom' => 'Aides')
       expect(demarche.vocabulaires).to contain_exactly(publics, dlnuf)
       expect(demarche.integrations).to eq([integration])
-      expect(response).to redirect_to("/admin/demarches/#{demarche.id}/edit")
+      expect(response).to redirect_to("/admin/demarches/#{demarche.id}/edit?onglet=fiche")
     end
 
     it 'signale un nom vide en haut de la fiche et sous le champ, sans ouvrir de fenêtre' do

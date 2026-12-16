@@ -26,6 +26,7 @@ def enregistrer_un_champ(page, demarche)
 end
 
 def choisir_les_integrations(page, demarche, cible)
+  Verify.deplier_les_cartes(page)
   carte = page.find("#recommandation_#{demarche.recommandations.first.id}")
   carte.assert_text 'Intégrations (0)'
   dialog = Verify.fenetre(page, "Ajouter une intégration à #{cible.integree.libelle_admin}")
@@ -38,6 +39,7 @@ def verifier_les_integrations(page, demarche, cible)
   page.assert_text "« #{demarche.nom} » enregistré."
   page.assert_no_selector 'dialog[open]'
   page.assert_current_path("/admin/demarches/#{demarche.id}/edit", ignore_query: true)
+  Verify.deplier_les_cartes(page)
   carte = page.find("#recommandation_#{demarche.recommandations.first.id}")
   page.scroll_to(carte, align: :center)
   texte = carte.text.squish

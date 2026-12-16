@@ -1,6 +1,8 @@
 <%# locals: (carte:, donnees:, integrations:) -%>
 <% nom = carte.solution&.libelle_admin %>
-<%= tag.li id: dom_id(carte), class: ["fr-col-12", ("retiree" if carte.retiree?)], data: { deplacement: dom_id(carte, :deplacement) } do %>
+<% details = dom_id(carte, :details) %>
+<%= tag.li id: dom_id(carte), class: ["fr-col-12", ("retiree" if carte.retiree?)],
+      data: { deplacement: dom_id(carte, :deplacement), controller: "section-depliable", action: "turbo:before-morph-attribute->section-depliable#garder" } do %>
   <div class="carte-recommandee">
     <% if carte.transmettre? %>
       <p class="fr-badge fr-badge--sm fr-badge--no-icon badge-du-sens">Solution pour partager des données</p>
@@ -19,22 +21,28 @@
         <li><%= render "admin/recommandations/bouton_retirer", recommandation: carte, nom: %></li>
       <% end %>
     </ul>
-    <% if carte.solution.exposees.any? %>
-      <div class="fr-mt-2w">
-        <div id="liste-<%= fenetre_des_donnees_utiles(carte) %>">
-          <%= render "admin/demarches/liste_des_donnees_disponibles", donnees: %>
+    <button type="button" class="fr-link fr-link--sm fr-icon-arrow-down-s-line fr-link--icon-right fr-mt-2w" aria-expanded="false" aria-controls="<%= details %>"
+            data-section-depliable-target="bouton" data-action="section-depliable#basculer">
+      <%= [("Données utiles (#{donnees.size})" if carte.solution.exposees.any?), "Intégrations (#{integrations.size})"].compact.join(" · ") %><span class="fr-sr-only"> de <%= nom %></span>
+    </button>
+    <div id="<%= details %>" hidden data-section-depliable-target="contenu">
+      <% if carte.solution.exposees.any? %>
+        <div class="fr-mt-2w">
+          <div id="liste-<%= fenetre_des_donnees_utiles(carte) %>">
+            <%= render "admin/demarches/liste_des_donnees_disponibles", donnees: %>
+          </div>
+          <% unless carte.retiree? %>
+            <button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-add-line fr-btn--icon-left fr-mt-1w" aria-controls="fenetre-<%= fenetre_des_donnees_utiles(carte) %>" data-fr-opened="false">Ajouter une donnée utile<span class="fr-sr-only"> à <%= nom %></span></button>
+          <% end %>
         </div>
+      <% end %>
+      <div class="fr-mt-2w">
+        <h4 class="fr-text--md fr-text--bold fr-mb-1w">Intégrations (<%= integrations.size %>)</h4>
+        <%= render "admin/demarches/liste_des_integrations", integrations: %>
         <% unless carte.retiree? %>
-          <button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-add-line fr-btn--icon-left fr-mt-1w" aria-controls="fenetre-<%= fenetre_des_donnees_utiles(carte) %>" data-fr-opened="false">Ajouter une donnée utile<span class="fr-sr-only"> à <%= nom %></span></button>
+          <button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-add-line fr-btn--icon-left fr-mt-1w" aria-controls="fenetre-<%= fenetre_des_integrations(carte) %>" data-fr-opened="false">Ajouter une intégration<span class="fr-sr-only"> à <%= nom %></span></button>
         <% end %>
       </div>
-    <% end %>
-    <div class="fr-mt-2w">
-      <h4 class="fr-text--md fr-text--bold fr-mb-1w">Intégrations (<%= integrations.size %>)</h4>
-      <%= render "admin/demarches/liste_des_integrations", integrations: %>
-      <% unless carte.retiree? %>
-        <button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-add-line fr-btn--icon-left fr-mt-1w" aria-controls="fenetre-<%= fenetre_des_integrations(carte) %>" data-fr-opened="false">Ajouter une intégration<span class="fr-sr-only"> à <%= nom %></span></button>
-      <% end %>
     </div>
   </div>
 <% end %>

@@ -11,6 +11,11 @@ export default class extends Controller {
     this.deplier(deplie)
   }
 
+  garder(event) {
+    const etat = { "aria-expanded": this.boutonTarget, hidden: this.contenuTarget }[event.detail.attributeName]
+    if (etat === event.target) event.preventDefault()
+  }
+
   deplier(deplie) {
     this.boutonTarget.setAttribute("aria-expanded", deplie)
     this.contenuTarget.hidden = !deplie

@@ -11,9 +11,11 @@
     <div class="fr-col-12 fr-col-md-8">
       <%= form_with model: [:admin, @demarche], id: "formulaire-fiche", html: { novalidate: true }, data: surveille_les_modifications(@demarche).merge(formulaire_modifie_fiche_value: (edit_admin_demarche_path(en_base) if @demarche.errors.any?)) do |f| %>
         <%= render "admin/erreurs", f: f %>
-        <%= render "champs", f: %>
-        <div id="message-recommandations" role="status"></div>
-        <%= render "solutions_recommandees", demarche: affichee, recommandations: fiche %>
+        <% recommandees = capture do %>
+          <div id="message-recommandations" role="status"></div>
+          <%= render "solutions_recommandees", demarche: affichee, recommandations: fiche %>
+        <% end %>
+        <%= render "admin/onglets", objet: @demarche, onglets: { "fiche" => ["Fiche", render("champs", f:)], "recommandations" => [tag.span { safe_join(["Solutions recommandées ", tag.span("(#{fiche.count(&:niveau_2?)})", id: "compte-des-solutions-recommandees")]) }, recommandees] } %>
         <%= render "fenetres_des_integrations", f:, cartes: fiche.select(&:niveau_2?) %>
       <% end %>
       <%= render "admin/recommandations/formulaires", demarche: en_base, lignes: fiche, nouvelle_carte: Recommandation.new(demarche: en_base, niveau: :niveau_2) %>
