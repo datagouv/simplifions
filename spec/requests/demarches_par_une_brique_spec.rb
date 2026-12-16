@@ -26,6 +26,15 @@ RSpec.describe 'Cas d’usage : une donnée obtenue par une brique logicielle' d
     Integration.create!(integratrice:, integree:, type_integration: 'consomme', statut: '✅ en production', demarches:)
   end
 
+  def pass_marche_dans_connecteur(visible: true)
+    connecteur = Solution.create!(nom: 'Connecteur', categorie: 'brique_logicielle', slug: 'connecteur', visible:)
+    autre_api = Solution.create!(nom: 'Attestation sociale', categorie: 'api')
+    Integration.create!(integratrice: Solution.find_by!(nom: 'API Entreprise'), integree: autre_api, type_integration: 'expose')
+    Recommandation.create!(demarche: marches, solution: autre_api, niveau: :niveau_1, visible: true)
+    integre(connecteur, autre_api, demarches: [marches])
+    integre(pass_marche, connecteur, demarches: [marches])
+  end
+
   def carte(nom) = page.find('.reco-card', text: /Via «\s+API Entreprise\s+»/).find('.solution-integratrice-card', text: nom, visible: :all)
   def fenetre(nom) = page.find("dialog.fr-modal##{carte(nom).find('button.solution-integratrice-card__oeil', visible: :all)['aria-controls']}", visible: :all)
 
@@ -130,25 +139,39 @@ RSpec.describe 'Cas d’usage : une donnée obtenue par une brique logicielle' d
   end
 
   it 'suit une brique dans une brique, chaque maillon coché pour la démarche' do
-    connecteur = Solution.create!(nom: 'Connecteur', categorie: 'brique_logicielle', slug: 'connecteur', visible: true)
-    autre_api = Solution.create!(nom: 'Attestation sociale', categorie: 'api')
-    Integration.create!(integratrice: Solution.find_by!(nom: 'API Entreprise'), integree: autre_api, type_integration: 'expose')
-    Recommandation.create!(demarche: marches, solution: autre_api, niveau: :niveau_1, visible: true)
-    integre(connecteur, autre_api, demarches: [marches])
-    integre(pass_marche, connecteur, demarches: [marches])
+    pass_marche_dans_connecteur
 
     get demarche_path('marches-publics')
 
     expect(carte('Profil acheteur X').text(:all).squish).to include('2/2').and include('Via Pass marché')
   end
 
+  describe 'brique masquée' do
+    it 'arrête la chaîne à une brique masquée au milieu, sans compter ce qu’elle obtient' do
+      pass_marche_dans_connecteur(visible: false)
+
+      get demarche_path('marches-publics')
+
+      expect(carte('Profil acheteur X').text(:all).squish).to include('1/2').and include('Via Pass marché')
+      expect(response.body).not_to include('Connecteur')
+    end
+
+    it 'ne nomme ni ne compte Pass marché masquée, jusqu’à la publication de sa fiche' do
+      pass_marche.update!(visible: false)
+      get demarche_path('marches-publics')
+
+      expect(response.body).not_to include('Pass marché')
+      expect(response.body).not_to include('Profil acheteur X')
+
+      pass_marche.update!(visible: true)
+      get demarche_path('marches-publics')
+
+      expect(carte('Profil acheteur X').text(:all).squish).to include('1/1').and include('Via Pass marché')
+    end
+  end
+
   it 'range dans l’admin de la démarche le lien d’une brique vers une autre brique sous la carte de ce qu’elle obtient' do
-    connecteur = Solution.create!(nom: 'Connecteur', categorie: 'brique_logicielle', slug: 'connecteur', visible: true)
-    autre_api = Solution.create!(nom: 'Attestation sociale', categorie: 'api')
-    Integration.create!(integratrice: Solution.find_by!(nom: 'API Entreprise'), integree: autre_api, type_integration: 'expose')
-    Recommandation.create!(demarche: marches, solution: autre_api, niveau: :niveau_1, visible: true)
-    integre(connecteur, autre_api, demarches: [marches])
-    integre(pass_marche, connecteur, demarches: [marches])
+    pass_marche_dans_connecteur
     sign_in Admin.create!(email: 'dorine@example.gouv.fr', password: 'mot-de-passe-solide')
 
     get "/admin/demarches/#{marches.id}/edit"

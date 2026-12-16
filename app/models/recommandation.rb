@@ -224,7 +224,7 @@ class Recommandation < ApplicationRecord
   end
 
   def briques_qui_obtiennent(famille)
-    cochees = cochees_pour_la_demarche.where(integratrice: Solution.categorie_brique_logicielle).includes(:integree).group_by(&:integratrice_id)
+    cochees = cochees_pour_la_demarche.where(integratrice: Solution.visibles.categorie_brique_logicielle).includes(:integree).group_by(&:integratrice_id)
     cochees.keys.index_with { obtenues_par_la_brique(it, cochees, Set.new).select { famille.include?(it.id) } }.compact_blank
   end
 
