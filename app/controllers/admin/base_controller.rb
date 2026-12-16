@@ -9,7 +9,7 @@ class Admin::BaseController < ApplicationController
 
   def abandonner_brouillon
     en_base.abandonner_brouillon!
-    redirect_to [:edit, :admin, en_base], notice: t('admin.brouillon_abandonne', nom: nom_en_base), status: :see_other
+    redirect_to polymorphic_path([:edit, :admin, en_base]), notice: t('admin.brouillon_abandonne', nom: nom_en_base), status: :see_other
   end
 
   def previsualisation
