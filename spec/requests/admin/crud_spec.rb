@@ -874,7 +874,7 @@ RSpec.describe 'Administration' do
       formulaire = page.at_css("form##{champs.first['form']}")
 
       expect(champs.pluck('form').uniq).to eq([formulaire['id']])
-      expect(champs.pluck('name')).to eq(%w[sens ordre donnees_utiles parametres_a_saisir url_demande_acces].map { "recommandation[#{it}]" })
+      expect(champs.pluck('name')).to eq(%w[ordre sens donnees_utiles parametres_a_saisir url_demande_acces].map { "recommandation[#{it}]" })
       expect(formulaire.ancestors('#formulaire-fiche')).to be_empty
       expect(carte(page, recommandation).at_css('button[data-enregistrer-sur-place]')['disabled']).not_to be_nil
       patch "/admin/recommandations/#{recommandation.id}", params: { ligne: 1, message: "message-#{formulaire['id']}", recommandation: { donnees_utiles: 'Après', url_demande_acces: ' https://datapass.example/ ' } }
@@ -960,6 +960,20 @@ RSpec.describe 'Administration' do
       fiche
 
       expect([partage, lecture].map { carte(page, it).css('.fr-badge').map(&:text).include?('Solution pour partager des données') }).to eq([true, false])
+    end
+
+    it 'demande le sens par une case « partager », cochée pour une carte à partager, et envoie « récupérer » une fois décochée' do
+      partage = Recommandation.create!(demarche: aides, solution: solution('API écriture'), niveau: :niveau_2, ordre: 1, sens: :transmettre, visible: true)
+      lecture = Recommandation.create!(demarche: aides, solution: solution('Mes Aides'), niveau: :niveau_2, ordre: 2, visible: true)
+      fiche
+      cases = [partage, lecture, nil].map { (it ? carte(page, it) : page.at_css('dialog#fenetre-new_recommandation')).at_css('input[type=checkbox][name="recommandation[sens]"]') }
+      decochee = carte(page, lecture).at_css('input[type=hidden][name="recommandation[sens]"]')
+
+      expect(cases.map { [it['value'], it['checked'].present?] }).to eq([['transmettre', true], ['transmettre', false], ['transmettre', false]])
+      expect([decochee['value'], decochee['form']]).to eq(['recuperer', cases[1]['form']])
+      expect([partage, lecture].map { page.at_css("label[for=#{carte(page, it).at_css('textarea[name="recommandation[donnees_utiles]"]')['id']}]").children.first.text })
+        .to eq(['Données à partager :', 'Données utiles disponibles'])
+      expect(cases.map { page.at_css("label[for=#{it['id']}]").text }).to all(include('Cette recommandation permet de partager des données', 'En cochant cette case, la recommandation est affichée dans l’onglet « Données à partager »'))
     end
 
     it 'refuse une carte à partager qui garde des paramètres à saisir, jamais affichés, et dit de les supprimer' do
@@ -1092,7 +1106,7 @@ RSpec.describe 'Administration' do
       expect(flux_vers('message-recommandations').text.strip).to be_empty
     end
 
-    it 'range une donnée utile glissée dans sa fenêtre à son rang parmi toutes les données utiles, message dans la fenêtre' do
+    it 'range une donnée utile glissée dans sa fenêtre à son rang dans cette fenêtre, message dans la fenêtre' do
       qf = solution('API QF')
       impot = solution('API Impôt')
       ailleurs = Recommandation.create!(demarche: aides, solution: solution('API Ailleurs'), niveau: :niveau_1, ordre: 1)
@@ -1101,40 +1115,35 @@ RSpec.describe 'Administration' do
       seconde = Recommandation.create!(demarche: aides, solution: impot, niveau: :niveau_1, ordre: 3)
       id = "donnees-utiles-#{ActionView::RecordIdentifier.dom_id(carte_mes_aides)}"
       fiche
-      dialogue = page.at_css("dialog#fenetre-#{id}")
 
-      expect(ligne_de_donnee(dialogue, premiere)['data-recommandation']).to eq(premiere.id.to_s)
-      expect(page.css("form#deplacement_recommandation_#{seconde.id} input").pluck('name')).to include('fenetre', 'a_la_place_de')
-      patch "/admin/recommandations/#{seconde.id}/position", params: { ligne: 1, fenetre: id, a_la_place_de: premiere.id }
+      expect(page.css("form#deplacement_recommandation_#{seconde.id} input").pluck('name')).to include('fenetre')
+      patch "/admin/recommandations/#{seconde.id}/position", params: { ligne: 1, fenetre: id, position: 1 }
 
-      expect([ailleurs, seconde, premiere].map { it.reload.ordre }).to eq([1, 2, 3])
+      expect([ailleurs, seconde, premiere].map { it.reload.ordre }).to eq([1, 1, 2])
       expect(flux_vers("lignes-#{id}").css('form h3').map { it.text.squish }).to eq(['API Impôt (API)', 'API QF (API)', 'Ajouter une donnée utile'])
       expect(flux_vers("message-#{id}").text).to include('API Impôt (API)')
     end
 
-    it 'range une donnée utile glissée à la bonne place après un déplacement dans la fenêtre d’une autre carte' do
+    it 'garde l’ordre d’une fenêtre où l’on enregistre une donnée utile après un déplacement dans une autre fenêtre' do
       qf = solution('API QF')
       impot = solution('API Impôt')
-      carte_mes_aides = Recommandation.create!(demarche: aides, solution: brique_exposant('Mes Aides', qf, impot), niveau: :niveau_2)
-      orpheline_a = Recommandation.create!(demarche: aides, solution: solution('API A'), niveau: :niveau_1, ordre: 1)
-      premiere = Recommandation.create!(demarche: aides, solution: qf, niveau: :niveau_1, ordre: 2)
+      caf = solution('API CAF')
+      carte_mes_aides = Recommandation.create!(demarche: aides, solution: brique_exposant('Mes Aides', qf, impot, caf), niveau: :niveau_2)
       orpheline_b = Recommandation.create!(demarche: aides, solution: solution('API B'), niveau: :niveau_1, ordre: 3)
+      orpheline_a = Recommandation.create!(demarche: aides, solution: solution('API A'), niveau: :niveau_1, ordre: 2)
+      premiere = Recommandation.create!(demarche: aides, solution: qf, niveau: :niveau_1, ordre: 1)
       seconde = Recommandation.create!(demarche: aides, solution: impot, niveau: :niveau_1, ordre: 4)
-      fenetre = ->(carte) { "donnees-utiles-#{carte ? ActionView::RecordIdentifier.dom_id(carte) : 'rattachees-a-aucune-solution'}" }
+      troisieme = Recommandation.create!(demarche: aides, solution: caf, niveau: :niveau_1, ordre: 5)
+      orphelines = 'donnees-utiles-rattachees-a-aucune-solution'
+      fiche
+      affichee = choisi(ligne_de_donnee(page.at_css("dialog#fenetre-#{orphelines}"), orpheline_a), :ordre)
 
-      patch "/admin/recommandations/#{orpheline_b.id}/position", params: { ligne: 1, fenetre: fenetre.call(nil), a_la_place_de: orpheline_a.id }
-      patch "/admin/recommandations/#{seconde.id}/position", params: { ligne: 1, fenetre: fenetre.call(carte_mes_aides), a_la_place_de: premiere.id }
+      patch "/admin/recommandations/#{premiere.id}/position", params: { ligne: 1, fenetre: "donnees-utiles-#{ActionView::RecordIdentifier.dom_id(carte_mes_aides)}", position: 3 }
+      patch "/admin/recommandations/#{orpheline_a.id}", params: { ligne: 1, fenetre: orphelines, recommandation: { niveau: 'niveau_1', ordre: affichee, description: 'Commentaire' } }
 
-      expect([orpheline_b, orpheline_a, seconde, premiere].map { it.reload.ordre }).to eq([1, 2, 3, 4])
-    end
-
-    it 'ne range pas une donnée utile glissée à la place d’une donnée qui n’est plus sur la fiche, et le dit' do
-      utile = Recommandation.create!(demarche: aides, solution: solution('API QF'), niveau: :niveau_1, ordre: 1)
-
-      patch "/admin/recommandations/#{utile.id}/position", params: { ligne: 1, fenetre: '', a_la_place_de: 0 }, as: :turbo_stream
-
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(flux_vers('message-recommandations').text.squish).to eq('Recommandation non déplacée : la place visée n’existe plus, rechargez la page')
+      expect([seconde, troisieme, premiere].map { it.reload.ordre }).to eq([1, 2, 3])
+      expect(flux_vers("lignes-#{orphelines}").css('form h3').map { it.text.squish }).to eq(['API A (API)', 'API B (API)'])
+      expect(orpheline_b.reload.ordre).to eq(3)
     end
 
     it 'propose depuis la carte d’ajouter une donnée utile parmi celles que sa solution fournit et que la démarche ne recommande pas encore' do

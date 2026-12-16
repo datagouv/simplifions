@@ -23,10 +23,7 @@
     <% end %>
     <%= form_with url: position_admin_recommandation_path(ligne), method: :patch, id: dom_id(ligne, :deplacement), data: { enregistre_sur_place: true } do %>
       <%= hidden_field_tag :ligne, 1, id: nil %>
-      <% if ligne.niveau_1? %>
-        <%= hidden_field_tag :fenetre, "", id: nil %>
-        <%= hidden_field_tag :a_la_place_de, "", id: nil %>
-      <% end %>
+      <%= hidden_field_tag :fenetre, "", id: nil if ligne.niveau_1? %>
       <%= tag.button type: "submit", name: "position", hidden: true %>
     <% end %>
   <% end %>

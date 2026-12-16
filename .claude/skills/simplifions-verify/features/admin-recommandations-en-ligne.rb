@@ -83,7 +83,7 @@ end
 def erreur(page)
   page.find('dialog[open]').click_button 'Enregistrer'
   erreur = page.find('dialog[open] .fr-message--error', text: 'Choisissez une solution')
-  Verify.evidence(DOSSIER, page, 'erreur', "fenetre=#{page.find('dialog[open] h2').text} erreur=#{erreur.text}")
+  Verify.evidence(DOSSIER, page, 'erreur', "fenetre=#{page.find('dialog[open] .fr-modal__title').text} erreur=#{erreur.text}")
 end
 
 def ajouter(page, ctx)
@@ -186,7 +186,7 @@ def glisser_une_donnee_utile(page, fenetre)
   dialog.click_button 'Changer l’ordre'
   dialog.assert_text 'Glissez une donnée utile par sa poignée'
   glissee = titres.call[1]
-  Verify.glisser(page, "#message-#{fenetre} .fr-valid-text", 'position') do
+  Verify.glisser(page, "#message-#{fenetre} .fr-valid-text", 'en position 1') do
     poignees = dialog.all('[data-poignee]', minimum: 2)
     page.execute_script('arguments[0].scrollIntoView({ block: "center" })', poignees.first)
     [poignees[1], poignees.first]

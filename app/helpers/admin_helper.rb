@@ -25,8 +25,6 @@ module AdminHelper
       aria: { current: ((current_page?(liste) ? 'page' : 'true') if rubrique_admin_ouverte?(modele)) }
   end
 
-  def donnees_par_carte(lignes) = Demarche.rattachement(lignes.select(&:niveau_2?), lignes.select(&:niveau_1?), &:solution_id)
-
   def fenetre_des_integrations(carte) = "integrations-#{carte ? dom_id(carte) : 'rattachees-a-aucune-solution'}"
   def fenetre_des_donnees_utiles(carte) = "donnees-utiles-#{carte ? dom_id(carte) : 'rattachees-a-aucune-solution'}"
 
@@ -76,7 +74,7 @@ module AdminHelper
 
   def dans_l_ordre_de_la_fiche(demarche)
     fiche = demarche.recommandations.sur_la_fiche
-    donnees = donnees_par_carte(fiche)
+    donnees = Demarche.donnees_par_carte(fiche)
     rangs = (fiche.select(&:niveau_2?).flat_map { [it, *donnees[it]] } + donnees.fetch(nil, [])).map(&:id)
     demarche.recommandations_en_brouillon.includes(:solution).sort_by { [rangs.index(it.id) || rangs.size, it.id] }
   end

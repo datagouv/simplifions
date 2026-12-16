@@ -381,6 +381,11 @@ body:has(#recommandation_niveau option[value="niveau_1"]:checked) button[form="f
   margin-left: 1rem;
 }
 
+.champ-du-rang {
+  flex: 0 0 11rem;
+  max-width: 11rem;
+}
+
 .cartes-recommandees .poignee {
   display: none;
 }

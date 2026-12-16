@@ -26,7 +26,7 @@
           <% end %>
         <% end %>
       </template>
-      <%= render "admin/recommandations/fenetres_des_donnees_utiles", cartes: fiche.select(&:niveau_2?), donnees: donnees_par_carte(fiche) %>
+      <%= render "admin/recommandations/fenetres_des_donnees_utiles", cartes: fiche.select(&:niveau_2?), donnees: Demarche.donnees_par_carte(fiche) %>
     </div>
   </div>
 <% end %>

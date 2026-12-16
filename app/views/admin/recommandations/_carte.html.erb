@@ -50,11 +50,9 @@
         <% contenu = dom_id(carte, :contenu) %>
         <%= fields :recommandation, model: saisie, namespace: contenu do |f| %>
           <% options = { form: contenu, disabled: carte.retiree?, data: { saisie_sur_place: true } } %>
-          <%= f.dsfr_select :sens, options_traduites(Recommandation, :sens), options.deep_merge(data: { controller: 'sens-de-la-recommandation', action: 'sens-de-la-recommandation#afficher' }) %>
-          <%= f.dsfr_number_field :ordre, options %>
-          <% %i[donnees_utiles parametres_a_saisir].each do |champ| %>
-            <%= f.dsfr_text_area champ, options %>
-          <% end %>
+          <%= render "admin/recommandations/ordre_et_sens", f:, options: %>
+          <%= f.dsfr_text_area :donnees_utiles, options.merge(libelle: (t("admin.donnees_a_partager") if saisie.transmettre?)) %>
+          <%= f.dsfr_text_area :parametres_a_saisir, options.merge(class: ("fr-hidden" if saisie.transmettre? && saisie.parametres_a_saisir.blank?)) %>
           <%= f.dsfr_text_field :url_demande_acces, options %>
         <% end %>
         <% unless carte.retiree? %>

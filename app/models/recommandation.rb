@@ -93,7 +93,12 @@ class Recommandation < ApplicationRecord
   end
 
   def self.sur_la_fiche = includes(solution: :vocabulaire_de_categorie).map(&:appliquer_brouillon).sort_by { [it.ordre ? 0 : 1, it.ordre.to_i, it.id] }
-  def rangees = demarche.recommandations.sur_la_fiche.select { it.niveau == niveau }
+
+  def rangees
+    fiche = demarche.recommandations.sur_la_fiche
+    niveau_2? ? fiche.select(&:niveau_2?) : Demarche.donnees_par_carte(fiche).values.find { it.include?(self) }.to_a
+  end
+
   def ajoutee_au_brouillon? = brouillon.to_h['visible'] == '1'
   def masquee? = niveau_2? && !visible_in_database && !ajoutee_au_brouillon?
   def retrait_en_attente? = brouillon.to_h['retiree'] == '1'

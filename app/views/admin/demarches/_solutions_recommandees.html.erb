@@ -1,6 +1,6 @@
 <%# locals: (demarche:, recommandations:) -%>
 <% cartes = recommandations.select(&:niveau_2?) %>
-<% donnees = donnees_par_carte(recommandations) %>
+<% donnees = Demarche.donnees_par_carte(recommandations) %>
 <% integrations = demarche.integrations_par_carte(cartes) %>
 <div id="bloc-solutions-recommandees" data-controller="section-depliable">
   <div class="bloc-modifiable__entete">

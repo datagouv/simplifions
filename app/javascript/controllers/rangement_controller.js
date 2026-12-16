@@ -34,11 +34,7 @@ export default class extends Controller {
     const formulaire = document.getElementById(item.dataset.deplacement)
     const bouton = formulaire.querySelector("[name=position]")
     bouton.value = newDraggableIndex + 1
-    if (formulaire.elements.a_la_place_de) {
-      const voisine = this.element.querySelectorAll("[data-deplacement]")[newDraggableIndex + Math.sign(oldDraggableIndex - newDraggableIndex)]
-      formulaire.elements.a_la_place_de.value = voisine.dataset.recommandation
-      formulaire.elements.fenetre.value = item.dataset.fenetre
-    }
+    if (formulaire.elements.fenetre) formulaire.elements.fenetre.value = item.dataset.fenetre
     formulaire.requestSubmit(bouton)
   }
 }

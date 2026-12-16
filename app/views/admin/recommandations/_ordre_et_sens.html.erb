@@ -1,0 +1,12 @@
+<%# locals: (f:, options: {}) -%>
+<div class="fr-grid-row fr-grid-row--gutters fr-mb-2w">
+  <div class="fr-col champ-du-rang">
+    <%= f.dsfr_number_field :ordre, options.merge(hint: false) %>
+  </div>
+  <div class="fr-col">
+    <%= f.dsfr_check_box :sens, options.deep_merge(libelle: "Cette recommandation permet de partager des données",
+                                                   hint: "En cochant cette case, la recommandation est affichée dans l’onglet « Données à partager » et ne compte pas dans le score d’intégration des solutions",
+                                                   data: { controller: "sens-de-la-recommandation", action: "sens-de-la-recommandation#afficher",
+                                                           sens_de_la_recommandation_libelles_value: { partage: t("admin.donnees_a_partager"), recuperation: Recommandation.human_attribute_name(:donnees_utiles) } }), %w[transmettre recuperer] %>
+  </div>
+</div>

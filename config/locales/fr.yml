@@ -213,7 +213,6 @@ fr:
       less_than_or_equal_to: "doit être inférieur ou égal à %{count}"
       record_invalid: "La validation a échoué : %{errors}"
       type_image: "doit être une image png, jpg ou webp"
-      voisine_introuvable: "la place visée n’existe plus, rechargez la page"
       page_publique: "ne peut pas devenir jeu de données ou système d’information source tant que la solution est publiée : masquez-la d’abord"
       liee_a_des_solutions: "ne peut pas devenir API, jeu de données ou système d’information source tant que la solution fournit ou intègre des API : retirez d’abord ses lignes « La fournit » et « L’utilise »"
       fiche_publiee: "ne peut pas être décochée tant que l’API est publiée : cliquez sur « Masquer » pour retirer sa page"
@@ -252,6 +251,7 @@ fr:
       last: "Dernière page"
       truncate: "…"
   admin:
+    donnees_a_partager: "Données à partager :"
     organisation:
       refus:
         type: "Public ou privé : cette organisation ne peut pas être privée, car des solutions sont recommandées dans des démarches."

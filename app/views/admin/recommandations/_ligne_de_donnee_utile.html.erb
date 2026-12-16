@@ -6,7 +6,7 @@
 <% a_choisir = nom.nil? || erreurs.any? %>
 <% modifiable = !ligne.retiree? && (proposees.any? || a_choisir) %>
 <%= form_with model: [:admin, ligne], id: formulaire, namespace: formulaire, class: class_names("carte-recommandee fr-background-alt--grey fr-mb-2w", "ajout-de-donnee-utile" => ligne.new_record?, "fr-hidden" => ligne.new_record? && ligne.errors.none?), html: { novalidate: true, aria: { labelledby: titre } },
-      data: { enregistre_sur_place: true, controller: "titre-modifiable", **(ligne.persisted? ? { deplacement: dom_id(ligne, :deplacement), recommandation: ligne.id, fenetre: } : {}) } do |f| %>
+      data: { enregistre_sur_place: true, controller: "titre-modifiable", **(ligne.persisted? ? { deplacement: dom_id(ligne, :deplacement), fenetre: } : {}) } do |f| %>
   <div class="fr-grid-row fr-grid-row--top">
     <% if ligne.persisted? %>
       <span class="poignee fr-icon-drag-move-2-line fr-mr-1w" aria-hidden="true" title="Glisser pour déplacer" data-poignee></span>

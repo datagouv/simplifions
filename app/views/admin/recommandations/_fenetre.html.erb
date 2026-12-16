@@ -9,10 +9,9 @@
     <%= f.hidden_field :niveau, value: "niveau_2", id: nil %>
     <%= render "admin/choix_filtrable", f:, attribut: :solution_id, choisie: recommandation.solution, legende: "Solution (obligatoire)", legende_visible: true, libelle_du_filtre: "Rechercher une solution",
           id: f.field_id(:solution_id, :choix), modele: "modele-recommandables", espace: id, formulaire:, erreurs: recommandation.errors.full_messages_for(:solution) + recommandation.errors.full_messages_for(:solution_id) %>
-    <%= f.dsfr_select :sens, options_traduites(Recommandation, :sens), data: { controller: 'sens-de-la-recommandation', action: 'sens-de-la-recommandation#afficher' } %>
-    <%= f.dsfr_number_field :ordre %>
+    <%= render "admin/recommandations/ordre_et_sens", f: %>
     <%= f.dsfr_text_area :description %>
-    <%= f.dsfr_text_area :donnees_utiles %>
+    <%= f.dsfr_text_area :donnees_utiles, libelle: (t("admin.donnees_a_partager") if recommandation.transmettre?) %>
     <%= f.dsfr_text_area :parametres_a_saisir %>
     <%= f.dsfr_text_field :url_demande_acces %>
   <% end %>
