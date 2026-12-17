@@ -53,7 +53,7 @@
           <%= render "admin/recommandations/ordre_et_sens", f:, options: %>
           <%= f.dsfr_text_area :donnees_utiles, options.merge(libelle: (t("admin.donnees_a_partager") if saisie.transmettre?)) %>
           <%= f.dsfr_text_area :parametres_a_saisir, options.merge(class: ("fr-hidden" if saisie.transmettre? && saisie.parametres_a_saisir.blank?)) %>
-          <%= f.dsfr_text_field :url_demande_acces, options %>
+          <%= f.dsfr_text_field :url_demande_acces, options.merge(hint: aide_url_demande_acces(saisie.solution)) %>
         <% end %>
         <% unless carte.retiree? %>
           <button type="submit" form="<%= contenu %>" class="fr-btn fr-btn--sm" <%= saisie.errors.any? ? "data-refusee" : "disabled" %> data-enregistrer-sur-place>Enregistrer<span class="fr-sr-only"> le contenu de <%= nom %></span></button>

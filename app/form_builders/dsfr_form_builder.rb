@@ -57,7 +57,7 @@ class DsfrFormBuilder < ActionView::Helpers::FormBuilder
 
   def dsfr_field_group(attribute, opts, group_class, input, &block)
     dsfr_input_group(attribute, opts, group_class) do
-      @template.safe_join([label_with_hint(attribute, hint: opts[:hint] != false, libelle: opts[:libelle]), input, (@template.capture(&block) if block), error_message(attribute)].compact)
+      @template.safe_join([label_with_hint(attribute, hint: opts.fetch(:hint, true), libelle: opts[:libelle]), input, (@template.capture(&block) if block), error_message(attribute)].compact)
     end
   end
 

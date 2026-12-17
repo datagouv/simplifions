@@ -19,7 +19,7 @@
   <%= f.dsfr_select :solution_id, choix_de_solutions do %>
     <%= lien_vers_la_fiche(recommandation.solution, recommandation.solution.libelle_admin) if recommandation.solution %>
   <% end %>
-  <%= f.dsfr_text_field :url_demande_acces %>
+  <%= f.dsfr_text_field :url_demande_acces, hint: aide_url_demande_acces(recommandation.solution) %>
   <%= f.dsfr_select :demarche_id, Demarche.order(:nom).pluck(:nom, :id) %>
   <%= f.dsfr_select :niveau, options_traduites(Recommandation, :niveau) %>
   <%= f.dsfr_select :sens, options_traduites(Recommandation, :sens), data: { controller: 'sens-de-la-recommandation', action: 'sens-de-la-recommandation#afficher' } %>

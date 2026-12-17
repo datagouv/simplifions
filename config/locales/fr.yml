@@ -149,6 +149,7 @@ fr:
         donnees_utiles: "Markdown accepté"
         parametres_a_saisir: "Markdown accepté"
         description: "Markdown accepté"
+        url_demande_acces: "S’il n’y a pas d’URL spécifique pour cette démarche, c’est le lien de demande d’accès de la solution qui est affiché"
       integration:
         type_integration: "La fournit : la solution met l’API ou le jeu de données à disposition. L’utilise : la solution s’en sert."
         statut: "Seulement pour « L’utilise » : laissé vide pour une API fournie."

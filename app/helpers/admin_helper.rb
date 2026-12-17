@@ -30,6 +30,13 @@ module AdminHelper
 
   def nom_de_la_recommandation(recommandation, nom) = recommandation.retiree? ? tag.s(nom, class: 'fr-text-mention--grey') : nom
 
+  def aide_url_demande_acces(solution)
+    return true unless solution
+
+    url = solution.url_demande_acces.presence
+    url ? "#{t('activerecord.hints.recommandation.url_demande_acces')} : #{url}" : 'La solution n’a pas de lien de demande d’accès : sans URL spécifique pour cette démarche, aucun bouton n’est affiché.'
+  end
+
   def texte_sans_brouillon(ligne)
     return t('admin.sans_brouillon') unless ligne.has_attribute?(:brouillon)
     return t('admin.aucun_brouillon') if ligne.passe_par_un_brouillon?
