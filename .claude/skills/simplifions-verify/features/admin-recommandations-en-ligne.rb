@@ -115,7 +115,21 @@ def contenu(page, ctx)
   raise "départ sans question : #{question.inspect}" unless question == 'Quitter sans enregistrer les modifications ?'
 
   champ.(seconde).set(seconde.donnees_utiles.to_s)
-  Verify.evidence(DOSSIER, page, 'contenu', "base=#{base} autre_carte_gardee=#{garde} question=#{question}")
+  sens = basculer_le_sens(page, seconde)
+  Verify.evidence(DOSSIER, page, 'contenu', "base=#{base} autre_carte_gardee=#{garde} question=#{question} sens=#{sens}")
+end
+
+def basculer_le_sens(page, carte)
+  zone = page.find("#recommandation_#{carte.id}")
+  libelle = -> { zone.find("label[for='#{zone.find("textarea[name='recommandation[donnees_utiles]']")[:id]}']").text }
+  initial = carte.transmettre? ? 'Partager des données' : 'Récupérer des données'
+  autre = carte.transmettre? ? 'Récupérer des données' : 'Partager des données'
+  zone.choose(autre, allow_label_click: true)
+  apres = [libelle.().lines.first.strip, zone.has_text?('En mode « Partager des données », la recommandation est affichée', wait: 0)]
+  zone.choose(initial, allow_label_click: true)
+  raise "sens basculé : #{apres}" unless apres == (carte.transmettre? ? ['Données utiles disponibles', false] : ['Données à partager :', true])
+
+  apres
 end
 
 def changer_l_ordre(page, ctx)

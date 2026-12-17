@@ -53,7 +53,6 @@
     </button>
     <div id="<%= details %>" hidden data-section-depliable-target="contenu">
       <div class="fr-background-default--grey fr-p-2w fr-mt-2w">
-        <h4 class="fr-text--md fr-text--bold fr-mb-2w">Contenu de la recommandation</h4>
         <% contenu = dom_id(carte, :contenu) %>
         <%= fields :recommandation, model: saisie, namespace: contenu do |f| %>
           <% options = { form: contenu, disabled: carte.retiree?, data: { saisie_sur_place: true } } %>

@@ -101,7 +101,9 @@ export default class extends Controller {
   rendreLeFlux = (event) => {
     const rendre = event.detail.render
     event.detail.render = async (flux) => {
+      const cochees = [...document.querySelectorAll("[type=radio]:checked")]
       await rendre(flux)
+      cochees.filter((choix) => choix.isConnected).forEach((choix) => (choix.checked = true))
       this.modifieValueChanged()
       activerLesEnregistrementsSurPlace()
     }

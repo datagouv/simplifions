@@ -823,7 +823,7 @@ RSpec.describe 'Administration' do
 
       expect(carte(page, a).css('h4').map { it.text.squish }).to include('Données utiles (1)')
       expect(donnees(carte(page, a))).to eq(['API X (API) Position 1'])
-      expect([carte(page, b).css('h4').map { it.text.squish }, donnees(carte(page, b))]).to eq([['Contenu de la recommandation', 'Intégrations (0)'], []])
+      expect([carte(page, b).css('h4').map { it.text.squish }, donnees(carte(page, b))]).to eq([['Intégrations (0)'], []])
       expect(orphelines(page).at_css('h3').text.squish).to eq('Rattachées à aucune solution recommandée')
       expect(donnees(orphelines(page))).to eq(['API Seule (API) —Sans position'])
       expect(page.css('h2, h3, h4').map { it.text.squish }).not_to include(a_string_starting_with('Données disponibles'))
@@ -874,7 +874,7 @@ RSpec.describe 'Administration' do
       formulaire = page.at_css("form##{champs.first['form']}")
 
       expect(champs.pluck('form').uniq).to eq([formulaire['id']])
-      expect(champs.pluck('name')).to eq(%w[sens donnees_utiles parametres_a_saisir url_demande_acces].map { "recommandation[#{it}]" })
+      expect(champs.pluck('name')).to eq(%w[sens sens donnees_utiles parametres_a_saisir url_demande_acces].map { "recommandation[#{it}]" })
       expect(formulaire.ancestors('#formulaire-fiche')).to be_empty
       expect(carte(page, recommandation).at_css('button[data-enregistrer-sur-place]')['disabled']).not_to be_nil
       patch "/admin/recommandations/#{recommandation.id}", params: { ligne: 1, message: "message-#{formulaire['id']}", recommandation: { donnees_utiles: 'Après', url_demande_acces: ' https://datapass.example/ ' } }
@@ -962,18 +962,19 @@ RSpec.describe 'Administration' do
       expect([partage, lecture].map { carte(page, it).css('.fr-badge').map(&:text).include?('Solution pour partager des données') }).to eq([true, false])
     end
 
-    it 'demande le sens par une case « partager », cochée pour une carte à partager, et envoie « récupérer » une fois décochée' do
+    it 'demande le sens par deux choix « Récupérer » et « Partager », l’aide du partage montrée pour une carte à partager seulement' do
       partage = Recommandation.create!(demarche: aides, solution: solution('API écriture'), niveau: :niveau_2, ordre: 1, sens: :transmettre, visible: true)
       lecture = Recommandation.create!(demarche: aides, solution: solution('Mes Aides'), niveau: :niveau_2, ordre: 2, visible: true)
       fiche
-      cases = [partage, lecture, nil].map { (it ? carte(page, it) : page.at_css('dialog#fenetre-new_recommandation')).at_css('input[type=checkbox][name="recommandation[sens]"]') }
-      decochee = carte(page, lecture).at_css('input[type=hidden][name="recommandation[sens]"]')
+      groupes = [partage, lecture, nil].map { (it ? carte(page, it) : page.at_css('dialog#fenetre-new_recommandation')).at_css('fieldset.fr-segmented') }
 
-      expect(cases.map { [it['value'], it['checked'].present?] }).to eq([['transmettre', true], ['transmettre', false], ['transmettre', false]])
-      expect([decochee['value'], decochee['form']]).to eq(['recuperer', cases[1]['form']])
+      expect(groupes.map { |groupe| groupe.css('input[type=radio][name="recommandation[sens]"]').map { [it['value'], it['checked'].present?, page.at_css("label[for=#{it['id']}]").text] } })
+        .to eq([[['recuperer', false, 'Récupérer des données'], ['transmettre', true, 'Partager des données']],
+                [['recuperer', true, 'Récupérer des données'], ['transmettre', false, 'Partager des données']],
+                [['recuperer', true, 'Récupérer des données'], ['transmettre', false, 'Partager des données']]])
+      expect(groupes.map { page.at_css("##{it['aria-describedby']}")['class'].include?('fr-hidden') }).to eq([false, true, true])
       expect([partage, lecture].map { page.at_css("label[for=#{carte(page, it).at_css('textarea[name="recommandation[donnees_utiles]"]')['id']}]").children.first.text })
         .to eq(['Données à partager :', 'Données utiles disponibles'])
-      expect(cases.map { page.at_css("label[for=#{it['id']}]").text }).to all(include('Cette recommandation permet de partager des données', 'En cochant cette case, la recommandation est affichée dans l’onglet « Données à partager »'))
     end
 
     it 'refuse une carte à partager qui garde des paramètres à saisir, jamais affichés, et dit de les supprimer' do
@@ -4063,7 +4064,7 @@ RSpec.describe 'Administration' do
       demarche.integrations << cochee
       fiche
 
-      expect(page.at_css("li##{dom_id(a)}").css('h4').map { it.text.squish }).to eq(['Contenu de la recommandation', 'Données utiles (1)', 'Intégrations (1)'])
+      expect(page.at_css("li##{dom_id(a)}").css('h4').map { it.text.squish }).to eq(['Données utiles (1)', 'Intégrations (1)'])
       expect([integratrices_de(a), integratrices_de(b)]).to eq([['Autres (1) : Logiciel'], []])
       bouton = page.at_css("li##{dom_id(a)} button[aria-controls='fenetre-integrations-#{dom_id(a)}']")
       expect(bouton.text.squish).to eq('Ajouter / modifier une intégration pour Brique A (Brique technique)')
@@ -4090,7 +4091,7 @@ RSpec.describe 'Administration' do
       demarche.integrations << cochees
       fiche
 
-      expect(page.at_css("li##{dom_id(carte)}").css('h4').map { it.text.squish }).to eq(['Contenu de la recommandation', 'Intégrations (5)'])
+      expect(page.at_css("li##{dom_id(carte)}").css('h4').map { it.text.squish }).to eq(['Intégrations (5)'])
       expect(integratrices_de(carte)).to eq(
         ['Logiciel métier (2) : Atexo, Marco', 'Brique technique (1) : Mes Docs', 'Portail de consultation (1) : Place', 'Autres (1) : Bouquet']
       )
