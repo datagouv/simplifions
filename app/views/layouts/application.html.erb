@@ -29,6 +29,9 @@
     <meta name="application-name" content="Simplifions">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#000091">
+    <% if admin_signed_in? %>
+      <meta name="turbo-prefetch" content="false">
+    <% end %>
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 

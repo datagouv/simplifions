@@ -9,7 +9,7 @@ The `Catégorie de solution` is chosen first, alone (`Continuer`); the form then
 - `ajout-organisation` — the organisation data.gouv.fr names is missing: the warning under the list, the window prefilled, the organisation created and checked.
 - `creation` — a new API with a data.gouv identifier shows its title and organisation from data.gouv.fr.
 - `inconnu` — an identifier data.gouv.fr does not know: saved, the block says nothing was taken.
-- `survol` — the pointer on a link of the form (`Voir la fiche` of a checked organisation) leaves the block in place: Turbo prefetches the link, which is no data.gouv lookup.
+- `survol` — the pointer on a link of the form (`Voir la fiche` of a checked organisation) leaves the block in place.
 - `doublon` — an identifier already used: refused, the message names the fiche that has it, nothing saved.
 
 ## How to get to it (user POV)
