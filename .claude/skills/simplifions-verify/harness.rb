@@ -218,6 +218,15 @@ module Verify
       page.assert_selector "##{carte[:id]} [id^=message-contenu] .fr-valid-text", text: solution.libelle_admin
     end
 
+    def ranger_la_carte(page, solution, rang)
+      deplier_les_cartes(page)
+      bouton = page.find('#changer-l-ordre')
+      bouton.click if bouton['aria-expanded'] == 'false'
+      carte = page.find('.cartes-recommandees h3', exact_text: solution.libelle_admin).ancestor('li[id^="recommandation_"]')
+      carte.fill_in('Position', with: rang).send_keys(:enter)
+      page.assert_selector '#message-recommandations .fr-valid-text', text: 'déplacée en position'
+    end
+
     def glisser(page, message, texte)
       %w[drag_to actions].find do |methode|
         source, cible = yield

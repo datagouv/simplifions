@@ -40,18 +40,18 @@ end
 
 def modifier(page, ctx)
   carte = ctx[:carte]
-  Verify.modifier_la_carte(page, carte.solution, 'Position' => '77')
-  page.find("#recommandation_#{carte.id}").assert_text 'Position 77'
+  Verify.modifier_la_carte(page, carte.solution, 'Données utiles disponibles' => 'Vérif modifiée')
   raise 'carte repliée par l’enregistrement' if page.has_css?('.cartes-recommandees [data-section-depliable-target=bouton][aria-expanded=false]', wait: 0)
 
   focus = page.evaluate_script('document.activeElement.parentElement.id')
-  base = lu { carte.reload.slice(:ordre, :brouillon) }
+  base = lu { carte.reload.slice(:donnees_utiles, :brouillon) }
   raise "focus #{focus}" unless focus == "message-contenu_recommandation_#{carte.id}"
   raise 'Enregistrer actif sans modification' unless page.find("#recommandation_#{carte.id} [data-enregistrer-sur-place]").disabled?
 
-  raise "base #{base}" unless base['ordre'] == ctx[:avant][carte.id]['ordre'] && base['brouillon']&.dig('ordre').to_s == '77'
+  raise "base #{base}" unless base['donnees_utiles'] == carte.donnees_utiles && base['brouillon']&.dig('donnees_utiles') == 'Vérif modifiée'
 
-  Verify.evidence(DOSSIER, page, 'modifiee', "message=#{page.find("#message-contenu_recommandation_#{carte.id}").text} focus=#{focus} ordre_en_base=#{base['ordre']} brouillon=#{base['brouillon']['ordre']}")
+  Verify.modifier_la_carte(page, carte.solution, 'Données utiles disponibles' => carte.donnees_utiles.to_s)
+  Verify.evidence(DOSSIER, page, 'modifiee', "message=#{page.find("#message-contenu_recommandation_#{carte.id}").text} focus=#{focus} en_base=#{base['donnees_utiles'].inspect} brouillon=#{base['brouillon']['donnees_utiles']}")
 end
 
 def libelles_proposables = Solution.where(categorie: %w[api base_de_donnees]).or(Solution.where(id: Vocabulaire.categorie_type_solution.find_by!(slug: 'api').solution_ids)).map { it.libelle_admin.squish }
@@ -138,6 +138,22 @@ def changer_l_ordre(page, ctx)
   raise "première carte #{premiere}, en base #{en_base}, glissée #{ctx[:glissee]}" unless [premiere, en_base].uniq == [ctx[:glissee]]
 
   Verify.evidence(DOSSIER, page, 'ordre-change', "methode=#{methode} message=#{page.find('#message-recommandations').text}")
+  ranger_au_clavier(page, ctx)
+end
+
+def ranger_au_clavier(page, ctx)
+  seconde = fiche(ctx).select(&:niveau_2?).second
+  raise 'mention « Position » toujours affichée en mode « Changer l’ordre »' if page.find("#recommandation_#{seconde.id}").first('p').text.include?('osition')
+
+  Verify.ranger_la_carte(page, seconde.solution, '1')
+  premiere = Verify.cartes_de_la_fiche(page).first[:id]
+  en_base = "recommandation_#{fiche(ctx).find(&:niveau_2?).id}"
+  raise "première carte #{premiere}, en base #{en_base}, rangée #{seconde.id}" unless [premiere, en_base].uniq == ["recommandation_#{seconde.id}"]
+
+  page.click_button 'Changer l’ordre'
+  raise 'champ Position affiché hors du mode « Changer l’ordre »' if page.find('#cartes-recommandees').has_field?('Position', wait: 0)
+
+  Verify.evidence(DOSSIER, page, 'ordre-clavier', "message=#{page.find('#message-recommandations').text} premiere=#{premiere} hors_mode=#{page.find("##{premiere}").first('p').text}")
 end
 
 def donnees_utiles(page, ctx)

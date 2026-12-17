@@ -71,7 +71,7 @@ end
 
 def remontee_en_brouillon(page, demarche, api)
   page.visit("/admin/demarches/#{demarche.id}/edit")
-  Verify.modifier_la_carte(page, api, 'Position' => '0')
+  Verify.ranger_la_carte(page, api, '1')
 end
 
 def apercu_comme_publie(page, demarche, apis)

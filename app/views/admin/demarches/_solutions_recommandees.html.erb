@@ -8,7 +8,7 @@
             data-section-depliable-target="bouton" data-action="section-depliable#basculer">Changer l’ordre</button>
     <button type="button" class="fr-btn fr-btn--sm fr-icon-add-line fr-btn--icon-left" aria-controls="fenetre-<%= dom_id(Recommandation) %>" data-fr-opened="false">Ajouter une solution recommandée</button>
   </div>
-  <p id="consigne-de-rangement" class="fr-text--sm fr-text-mention--grey" hidden data-section-depliable-target="contenu">Glissez une carte par sa poignée pour la déplacer. Au clavier : le champ Position, dans le contenu de la carte.</p>
+  <p id="consigne-de-rangement" class="fr-text--sm fr-text-mention--grey" hidden data-section-depliable-target="contenu">Glissez une carte par sa poignée pour la déplacer. Au clavier : le champ Position, en haut de chaque carte.</p>
   <ul id="cartes-recommandees" class="cartes-recommandees fr-grid-row fr-grid-row--gutters" data-controller="rangement">
     <%= render "admin/demarches/cartes_recommandees", cartes:, donnees:, integrations:, cochees: demarche.integration_ids %>
   </ul>

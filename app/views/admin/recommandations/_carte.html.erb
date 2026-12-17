@@ -9,8 +9,15 @@
     <% end %>
     <p class="fr-text--xs fr-text-mention--grey fr-mb-1w">
       <span class="poignee fr-icon-drag-move-2-line" aria-hidden="true" title="Glisser pour déplacer" data-poignee></span>
-      <%= carte.ordre ? "Position #{carte.ordre}" : "Sans position" %>
+      <%= tag.span carte.ordre ? "Position #{carte.ordre}" : "Sans position", class: ("rang-lu" unless carte.retiree?) %>
     </p>
+    <% unless carte.retiree? %>
+      <div class="fr-input-group fr-mb-1w rang-modifiable">
+        <label class="fr-label" for="<%= dom_id(carte, :rang) %>">Position<span class="fr-sr-only"> de <%= nom %></span></label>
+        <input type="number" id="<%= dom_id(carte, :rang) %>" class="fr-input" min="1" step="1" value="<%= carte.ordre %>"
+               data-action="keydown.enter->rangement#placer:prevent blur->rangement#placer">
+      </div>
+    <% end %>
     <% choix = dom_id(carte, :solution) %>
     <% erreurs_de_solution = saisie.errors.full_messages_for(:solution) + saisie.errors.full_messages_for(:solution_id) %>
     <div class="fr-grid-row fr-grid-row--top fr-mb-1w" data-controller="titre-modifiable">
@@ -50,7 +57,7 @@
         <% contenu = dom_id(carte, :contenu) %>
         <%= fields :recommandation, model: saisie, namespace: contenu do |f| %>
           <% options = { form: contenu, disabled: carte.retiree?, data: { saisie_sur_place: true } } %>
-          <%= render "admin/recommandations/ordre_et_sens", f:, options: %>
+          <%= render "admin/recommandations/ordre_et_sens", f:, options:, rang: false %>
           <%= f.dsfr_text_area :donnees_utiles, options.merge(libelle: (t("admin.donnees_a_partager") if saisie.transmettre?)) %>
           <%= f.dsfr_text_area :parametres_a_saisir, options.merge(class: ("fr-hidden" if saisie.transmettre? && saisie.parametres_a_saisir.blank?)) %>
           <%= f.dsfr_text_field :url_demande_acces, options.merge(hint: aide_url_demande_acces(saisie.solution)) %>

@@ -874,7 +874,7 @@ RSpec.describe 'Administration' do
       formulaire = page.at_css("form##{champs.first['form']}")
 
       expect(champs.pluck('form').uniq).to eq([formulaire['id']])
-      expect(champs.pluck('name')).to eq(%w[ordre sens donnees_utiles parametres_a_saisir url_demande_acces].map { "recommandation[#{it}]" })
+      expect(champs.pluck('name')).to eq(%w[sens donnees_utiles parametres_a_saisir url_demande_acces].map { "recommandation[#{it}]" })
       expect(formulaire.ancestors('#formulaire-fiche')).to be_empty
       expect(carte(page, recommandation).at_css('button[data-enregistrer-sur-place]')['disabled']).not_to be_nil
       patch "/admin/recommandations/#{recommandation.id}", params: { ligne: 1, message: "message-#{formulaire['id']}", recommandation: { donnees_utiles: 'Après', url_demande_acces: ' https://datapass.example/ ' } }
@@ -889,7 +889,7 @@ RSpec.describe 'Administration' do
       fiche
       volet = carte(page, recommandation)
 
-      expect([choisi(volet, :solution_id), choisi(volet, :ordre), choisi(volet, :donnees_utiles)]).to eq(['Mes Aides (API)', '2', 'Aide du mois'])
+      expect([choisi(volet, :solution_id), volet.at_css('.rang-modifiable input')['value'], choisi(volet, :donnees_utiles)]).to eq(['Mes Aides (API)', '2', 'Aide du mois'])
       expect([fenetre(page, recommandation), page.at_css("##{ActionView::RecordIdentifier.dom_id(recommandation, :modifier)}")]).to eq([nil, nil])
 
       vide = page.at_css('dialog#fenetre-new_recommandation')
