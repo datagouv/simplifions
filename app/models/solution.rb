@@ -33,6 +33,7 @@ class Solution < ApplicationRecord
   has_and_belongs_to_many :organisations, -> { order(:id) }
   has_and_belongs_to_many :vocabulaires, -> { ranges }
   has_and_belongs_to_many :types_acteurs, class_name: 'TypeActeur'
+  belongs_to :vocabulaire_de_categorie, class_name: 'Vocabulaire', foreign_key: :categorie, primary_key: :nature, optional: true, inverse_of: false
   has_many :recommandations, dependent: :destroy
   has_many :demarches_recommandantes, -> { distinct }, through: :recommandations, source: :demarche
 
@@ -90,8 +91,8 @@ class Solution < ApplicationRecord
   scope :de_la_categorie, ->(categorie) { categories.key?(categorie) || categorie == 'sans_categorie' ? where(categorie: categories[categorie]) : all }
   scope :par_libelle_admin, -> { order(:nom, :categorie) }
   scope :recommandables, ->(deja) { where(categorie: CATEGORIES_DE_DONNEES).or(where(id: Vocabulaire.categorie_type_solution.where(slug: 'api').joins(:solutions).select('solutions.id'))).or(where(id: deja)) }
-  def self.choix_admin = par_libelle_admin.map { [it.libelle_admin, it.id] }
-  def libelle_admin = categorie ? "#{nom} (#{Vocabulaire.nom_de(categorie)})" : nom
+  def self.choix_admin = par_libelle_admin.includes(:vocabulaire_de_categorie).map { [it.libelle_admin, it.id] }
+  def libelle_admin = categorie ? "#{nom} (#{vocabulaire_de_categorie&.nom})" : nom
 
   def privee? = privee_avec?(organisations)
   def privee_avec?(operateurs) = avec_page? && (fiche? || operateurs.any?(&:privee?)) && operateurs.none?(&:publique?)

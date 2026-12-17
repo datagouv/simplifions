@@ -135,7 +135,7 @@ class Demarche < ApplicationRecord
   def integrations_par_carte(cartes)
     familles = cartes.index_with { Integration.meme_donnee(it.solution.fournies.map(&:id)) }
     cochees = Integration.where(id: integration_ids).group_by(&:integratrice_id)
-    integrations_proposees.includes(:integree, integratrice: :organisations).order(:id)
+    integrations_proposees.includes(integree: :vocabulaire_de_categorie, integratrice: %i[organisations vocabulaire_de_categorie]).order(:id)
       .group_by { carte_de(it.integree_id, familles, cochees, Set.new) }
   end
 
