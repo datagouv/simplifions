@@ -12,7 +12,9 @@
     <%= render "admin/recommandations/ordre_et_sens", f: %>
     <%= f.dsfr_text_area :description %>
     <%= f.dsfr_text_area :donnees_utiles, libelle: (t("admin.donnees_a_partager") if recommandation.transmettre?) %>
-    <%= f.dsfr_text_area :parametres_a_saisir %>
+    <%= f.dsfr_text_area :parametres_a_saisir do %>
+      <%= avertissement_de_partage(f) %>
+    <% end %>
     <%= f.dsfr_text_field :url_demande_acces, hint: aide_url_demande_acces(recommandation.solution) %>
   <% end %>
 <% end %>

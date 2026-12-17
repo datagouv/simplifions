@@ -30,6 +30,12 @@ module AdminHelper
 
   def nom_de_la_recommandation(recommandation, nom) = recommandation.retiree? ? tag.s(nom, class: 'fr-text-mention--grey') : nom
 
+  def avertissement_de_partage(form)
+    tag.div(class: 'fr-messages-group', id: form.field_id(:parametres_a_saisir, :avertissement), aria: { live: 'polite' }) do
+      tag.p(t('admin.parametres_a_vider'), class: 'fr-message fr-message--warning fr-hidden', data: { avertissement_de_partage: true })
+    end
+  end
+
   def aide_url_demande_acces(solution)
     return true unless solution
 

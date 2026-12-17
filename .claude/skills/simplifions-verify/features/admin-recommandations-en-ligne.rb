@@ -126,6 +126,8 @@ def basculer_le_sens(page, carte)
   autre = carte.transmettre? ? 'Récupérer des données' : 'Partager des données'
   zone.choose(autre, allow_label_click: true)
   apres = [libelle.().lines.first.strip, zone.has_text?('En mode « Partager des données », la recommandation est affichée', wait: 0)]
+  avertie = zone.has_text?('Videz ce champ avant d’enregistrer', wait: 1)
+  raise "avertissement « Videz ce champ » : #{avertie}" unless avertie == (!carte.transmettre? && carte.parametres_a_saisir.present?)
   zone.choose(initial, allow_label_click: true)
   raise "sens basculé : #{apres}" unless apres == (carte.transmettre? ? ['Données utiles disponibles', false] : ['Données à partager :', true])
 
