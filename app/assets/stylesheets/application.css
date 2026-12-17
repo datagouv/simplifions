@@ -386,12 +386,9 @@ body:has(#recommandation_niveau option[value="niveau_1"]:checked) button[form="f
   max-width: 11rem;
 }
 
-.cartes-recommandees .poignee {
+.cartes-recommandees .poignee,
+.lignes-donnees-utiles .poignee {
   display: none;
-}
-
-#bloc-solutions-recommandees:has(#changer-l-ordre[aria-expanded="true"]) .poignee {
-  display: inline-block;
 }
 
 .rang-modifiable {
@@ -399,20 +396,16 @@ body:has(#recommandation_niveau option[value="niveau_1"]:checked) button[form="f
   max-width: 11rem;
 }
 
-#bloc-solutions-recommandees:has(#changer-l-ordre[aria-expanded="true"]) .rang-modifiable {
+:is(#bloc-solutions-recommandees, .fr-modal):has(.changer-l-ordre[aria-expanded="true"]) .poignee {
+  display: inline-block;
+}
+
+:is(#bloc-solutions-recommandees, .fr-modal):has(.changer-l-ordre[aria-expanded="true"]) .rang-modifiable {
   display: block;
 }
 
-#bloc-solutions-recommandees:has(#changer-l-ordre[aria-expanded="true"]) .rang-lu {
+:is(#bloc-solutions-recommandees, .fr-modal):has(.changer-l-ordre[aria-expanded="true"]) .rang-lu {
   display: none;
-}
-
-.lignes-donnees-utiles .poignee {
-  display: none;
-}
-
-.fr-modal:has(.changer-l-ordre[aria-expanded="true"]) .lignes-donnees-utiles .poignee {
-  display: inline-block;
 }
 
 .ajout-de-donnee-utile:not(.fr-hidden) ~ .carte-ajout {

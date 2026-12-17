@@ -1,0 +1,12 @@
+<%# locals: (ligne:, nom:, rang: ligne.ordre) -%>
+<p class="fr-text--xs fr-text-mention--grey fr-mb-1w">
+  <span class="poignee fr-icon-drag-move-2-line" aria-hidden="true" title="Glisser pour déplacer" data-poignee></span>
+  <%= tag.span rang ? "Position #{rang}" : "Sans position", class: ("rang-lu" unless ligne.retiree?) %>
+</p>
+<% unless ligne.retiree? %>
+  <div class="fr-input-group fr-mb-1w rang-modifiable">
+    <label class="fr-label" for="<%= dom_id(ligne, :rang) %>">Position<span class="fr-sr-only"> de <%= nom %></span></label>
+    <input type="number" id="<%= dom_id(ligne, :rang) %>" class="fr-input" min="1" step="1" value="<%= rang %>"
+           data-action="keydown.enter->rangement#placer:prevent blur->rangement#placer">
+  </div>
+<% end %>

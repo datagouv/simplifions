@@ -26,11 +26,8 @@ export default class extends Controller {
   placer({ target }) {
     if (target.value === "" || target.value === target.defaultValue) return
 
-    const formulaire = document.getElementById(target.closest("[data-deplacement]").dataset.deplacement)
-    const bouton = formulaire.querySelector("[name=position]")
-    bouton.value = target.value
     target.defaultValue = target.value
-    formulaire.requestSubmit(bouton)
+    this.envoyer(target.closest("[data-deplacement]"), target.value)
   }
 
   deplacer(poignee, sens) {
@@ -41,10 +38,14 @@ export default class extends Controller {
   ranger = ({ item, oldDraggableIndex, newDraggableIndex }) => {
     if (oldDraggableIndex === newDraggableIndex) return
 
-    const formulaire = document.getElementById(item.dataset.deplacement)
+    this.envoyer(item, newDraggableIndex + 1)
+  }
+
+  envoyer(element, position) {
+    const formulaire = document.getElementById(element.dataset.deplacement)
     const bouton = formulaire.querySelector("[name=position]")
-    bouton.value = newDraggableIndex + 1
-    if (formulaire.elements.fenetre) formulaire.elements.fenetre.value = item.dataset.fenetre
+    bouton.value = position
+    if (formulaire.elements.fenetre) formulaire.elements.fenetre.value = element.dataset.fenetre
     formulaire.requestSubmit(bouton)
   }
 }

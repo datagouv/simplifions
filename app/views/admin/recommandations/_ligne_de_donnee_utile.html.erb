@@ -1,4 +1,4 @@
-<%# locals: (ligne:, fenetre:, proposees:) -%>
+<%# locals: (ligne:, fenetre:, proposees:, ligne_counter:) -%>
 <% nom = (ligne.solution_id_changed? ? Solution.find_by(id: ligne.solution_id_in_database) : ligne.solution)&.libelle_admin if ligne.persisted? %>
 <% formulaire = ligne.persisted? ? dom_id(ligne, :donnee_utile) : "#{fenetre}-nouvelle" %>
 <% titre = "#{formulaire}-titre" %>
@@ -7,10 +7,10 @@
 <% modifiable = !ligne.retiree? && (proposees.any? || a_choisir) %>
 <%= form_with model: [:admin, ligne], id: formulaire, namespace: formulaire, class: class_names("carte-recommandee fr-background-alt--grey fr-mb-2w", "ajout-de-donnee-utile" => ligne.new_record?, "fr-hidden" => ligne.new_record? && ligne.errors.none?), html: { novalidate: true, aria: { labelledby: titre } },
       data: { enregistre_sur_place: true, controller: "titre-modifiable", **(ligne.persisted? ? { deplacement: dom_id(ligne, :deplacement), fenetre: } : {}) } do |f| %>
+  <% if ligne.persisted? %>
+    <%= render "admin/recommandations/position", ligne:, nom:, rang: (ligne_counter + 1 if ligne.ordre) %>
+  <% end %>
   <div class="fr-grid-row fr-grid-row--top">
-    <% if ligne.persisted? %>
-      <span class="poignee fr-icon-drag-move-2-line fr-mr-1w" aria-hidden="true" title="Glisser pour déplacer" data-poignee></span>
-    <% end %>
     <h3 id="<%= titre %>" class="fr-h6 fr-col fr-mb-0"><%= nom ? nom_de_la_recommandation(ligne, nom) : "Ajouter une donnée utile" %></h3>
     <% if nom %>
       <div>
@@ -46,11 +46,18 @@
         <% end %>
       </div>
     <% end %>
-    <div class="fr-grid-row fr-grid-row--gutters fr-mt-1w">
-      <% suivi = { data: ({ saisie_sur_place: true } if nom) } %>
-      <div class="fr-col-12 fr-col-sm-3 fr-col-md-2"><%= f.dsfr_number_field :ordre, hint: false, class: "fr-mb-0", **suivi %></div>
-      <div class="fr-col-12 fr-col-sm-9 fr-col-md-10"><%= f.dsfr_text_area :description, hint: false, class: "fr-mb-0", **suivi %></div>
-    </div>
+    <% if nom %>
+      <%= hidden_field_tag :message, "message-#{formulaire}", id: nil %>
+      <%= f.dsfr_text_area :description, hint: false, class: "fr-mt-1w fr-mb-0", data: { saisie_sur_place: true } %>
+    <% else %>
+      <div class="fr-grid-row fr-grid-row--gutters fr-mt-1w">
+        <div class="fr-col-12 fr-col-sm-3 fr-col-md-2"><%= f.dsfr_number_field :ordre, hint: false, class: "fr-mb-0" %></div>
+        <div class="fr-col-12 fr-col-sm-9 fr-col-md-10"><%= f.dsfr_text_area :description, hint: false, class: "fr-mb-0" %></div>
+      </div>
+    <% end %>
     <%= tag.button type: "submit", class: "fr-btn fr-btn--sm fr-mt-2w", disabled: nom && ligne.errors.none?, data: ({ enregistrer_sur_place: true, refusee: ligne.errors.any? || nil } if nom) do %><%= nom ? "Enregistrer" : "Ajouter" %><span class="fr-sr-only"> <%= nom ? "la donnée utile #{nom}" : "la donnée utile" %></span><% end %>
+    <% if nom %>
+      <div id="message-<%= formulaire %>" class="fr-mt-2w" role="status"></div>
+    <% end %>
   <% end %>
 <% end %>

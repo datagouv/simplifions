@@ -19,7 +19,7 @@ def contexte
   demarche, carte = demarches.lazy.filter_map { |ligne| [ligne, carte_a_completer(ligne)] if carte_a_completer(ligne) }.first
   solution = Solution.where(categorie: 'api').where.not(id: demarche.recommandations.select(:solution_id)).reject(&:privee?).first
   { demarche:, solution:, a_completer: carte, brouillon: demarche.brouillon,
-    avant: demarche.recommandations.to_h { [it.id, it.attributes.slice('ordre', 'brouillon')] } }
+    avant: demarche.recommandations.to_h { [it.id, it.attributes.slice('ordre', 'description', 'brouillon')] } }
 end
 
 def lu(&) = ActiveRecord::Base.uncached(&)
@@ -190,24 +190,45 @@ def donnees_utiles(page, ctx)
     ligne.click_button 'Annuler'
     raise 'Garder ne referme pas la recherche' unless ligne.has_no_field?('Rechercher une solution')
   end
+  raise 'champ Position affiché hors du mode « Changer l’ordre »' if ligne.has_field?('Position', wait: 0)
+  raise 'mention grise « Position » absente' unless ligne.first('p').text.match?(/\A(Position \d+|Sans position)\z/)
   raise 'Enregistrer actif sans rien à enregistrer' unless ligne.find('button[data-enregistrer-sur-place]').disabled?
-  ligne.fill_in 'Position', with: '55'
+  zone = "message-#{ligne[:id]}"
+  ligne.fill_in 'En quoi cette API ou ce jeu de données est utile', with: 'Vérif commentaire'
   raise 'Enregistrer encore grisé après la saisie' if ligne.find('button[data-enregistrer-sur-place]').disabled?
   ligne.click_button 'Enregistrer'
-  page.assert_selector "#message-#{fenetre} .fr-valid-text", text: /#{Regexp.escape(nom)}.*enregistré/
-  raise 'message aussi derrière la fenêtre' unless page.find('#message-recommandations', visible: :all).text(:all).strip.empty?
+  page.assert_selector "##{zone} .fr-valid-text", text: /#{Regexp.escape(nom)}.*enregistré.*\(\d\d:\d\d\)/
+  raise 'message aussi en haut de la fenêtre ou derrière' unless ["message-#{fenetre}", 'message-recommandations'].all? { page.find("##{it}", visible: :all).text(:all).strip.empty? }
   page.assert_selector "dialog[open]#fenetre-#{fenetre}"
   focus = page.evaluate_script('document.activeElement.parentElement.id')
-  utile = fiche(ctx).find { it.niveau_1? && it.ordre == 55 }
-  raise "donnée utile à la position 55 absente en base, focus #{focus}" unless utile && focus == "message-#{fenetre}"
-  raise 'Enregistrer actif après l’enregistrement' unless page.find("form#donnee_utile_recommandation_#{utile.id} button[data-enregistrer-sur-place]").disabled?
+  raise "focus #{focus}, attendu #{zone}" unless focus == zone
+  raise 'Enregistrer actif après l’enregistrement' unless page.find("##{ligne[:id]} button[data-enregistrer-sur-place]").disabled?
 
+  au_clavier = position_au_clavier(page, fenetre)
   ajoutee = ajouter_une_donnee_utile(page, ctx, fenetre)
   page.find('dialog[open]').click_button 'Fermer'
   liste = page.find("#recommandation_#{carte.id}").all('.donnees-disponibles li').map { it.text.squish }
-  raise "carte : #{liste}" unless liste.any? { it.start_with?(utile.solution.libelle_admin.squish) && it.end_with?('55') } && liste.any? { it.start_with?(ajoutee) }
+  raise "carte : #{liste}" unless liste.first&.start_with?(au_clavier) && liste.any? { it.start_with?(ajoutee) }
 
-  Verify.evidence(DOSSIER, page, 'donnees-utiles', "focus=#{focus} glissee_en_tete=#{glissee} ajoutee=#{ajoutee} carte=#{liste}")
+  Verify.evidence(DOSSIER, page, 'donnees-utiles', "message=#{zone} focus=#{focus} glissee_en_tete=#{glissee} au_clavier=#{au_clavier} ajoutee=#{ajoutee} carte=#{liste}")
+end
+
+def position_au_clavier(page, fenetre)
+  dialog = page.find("dialog[open]#fenetre-#{fenetre}")
+  lignes = dialog.all('form[data-deplacement]')
+  return 'moins de deux données utiles' if lignes.size < 2
+
+  dialog.click_button 'Changer l’ordre'
+  derniere = lignes.last
+  nom = derniere.find('h3').text
+  raise 'mention grise « Position » encore affichée en mode « Changer l’ordre »' if derniere.first('p').text.include?('osition')
+  derniere.fill_in('Position', with: '1').send_keys(:enter)
+  page.assert_selector "#message-#{fenetre} .fr-valid-text", text: 'en position 1'
+  raise "après la saisie, en tête : #{dialog.first('form[data-deplacement] h3').text}" unless dialog.has_css?('form[data-deplacement]:first-of-type h3', text: nom)
+
+  dialog.click_button 'Changer l’ordre'
+  raise 'champ Position encore affiché, mode refermé' if dialog.first('form[data-deplacement]').has_field?('Position', wait: 0)
+  nom.squish
 end
 
 def glisser_une_donnee_utile(page, fenetre)

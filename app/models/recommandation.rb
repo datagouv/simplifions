@@ -27,7 +27,6 @@ class Recommandation < ApplicationRecord
   scope :en_brouillon, -> { where.not(brouillon: nil).where(visible: true).or(a_publier_avec_la_demarche) }
   scope :par_niveau_et_ordre, -> { order(:niveau, :ordre, :id) }
   def libelle = "#{demarche&.nom} → #{solution&.libelle_admin}"
-  def solutions_proposables = Solution.recommandables(solution_id)
 
   def self.demarches_de_la_carte(solution_id, donnee_id) = Demarche.where(id: niveau_2.where(solution_id:).select(:demarche_id)).where.not(id: niveau_2.where(solution_id: donnee_id).select(:demarche_id))
   def self.demarches_ou_utile(donnee_id, demarches) = niveau_1.where(solution_id: donnee_id, demarche: demarches).reject(&:retrait_en_attente?).map(&:demarche_id)
@@ -98,6 +97,8 @@ class Recommandation < ApplicationRecord
     fiche = demarche.recommandations.sur_la_fiche
     niveau_2? ? fiche.select(&:niveau_2?) : Demarche.donnees_par_carte(fiche).values.find { it.include?(self) }.to_a
   end
+
+  def deplacer_a(position) = niveau_2? ? super : deplacer_parmi(rangees, demarche.recommandations.sur_la_fiche.select(&:niveau_1?), position)
 
   def ajoutee_au_brouillon? = brouillon.to_h['visible'] == '1'
   def masquee? = niveau_2? && !visible_in_database && !ajoutee_au_brouillon?
