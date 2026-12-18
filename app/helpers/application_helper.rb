@@ -7,7 +7,9 @@ module ApplicationHelper
   EVENEMENTS = { 'create' => 'Création', 'update' => 'Modification', 'destroy' => 'Suppression', 'brouillon' => 'Modification en brouillon',
                  'publication' => 'Publication du brouillon', 'abandon' => 'Abandon du brouillon' }.freeze
 
-  def conteneur_de_page = controller_path.start_with?('admin/') ? 'fr-container fr-container-xl--fluid fr-px-md-3w' : 'fr-container'
+  def page_d_administration? = controller_path.start_with?('admin/')
+
+  def conteneur_de_page = page_d_administration? ? 'fr-container fr-container-xl--fluid fr-px-md-3w' : 'fr-container'
 
   def liste_humaine(items) = to_sentence(items.map { tag.b(it) }, words_connector: ', ', two_words_connector: ' et ', last_word_connector: ' et ')
 
