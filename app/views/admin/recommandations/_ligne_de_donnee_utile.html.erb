@@ -1,31 +1,63 @@
-<%# locals: (ligne:, fenetre:, proposees:) -%>
+<%# locals: (ligne:, fenetre:, proposees:, ligne_counter:) -%>
 <% nom = (ligne.solution_id_changed? ? Solution.find_by(id: ligne.solution_id_in_database) : ligne.solution)&.libelle_admin if ligne.persisted? %>
 <% formulaire = ligne.persisted? ? dom_id(ligne, :donnee_utile) : "#{fenetre}-nouvelle" %>
-<% choix = Solution.where(id: [*proposees, ligne.solution_id_in_database]).choix_admin %>
-<%= form_with model: [:admin, ligne], id: formulaire, namespace: formulaire, html: { novalidate: true }, data: { enregistre_sur_place: true } do |f| %>
-  <fieldset class="fr-fieldset">
-    <legend class="fr-fieldset__legend"><%= nom ? safe_join(["Donnée utile : ", nom_de_la_recommandation(ligne, nom)]) : "Ajouter une donnée utile" %></legend>
-    <% if ligne.persisted? %>
-      <div class="fr-fieldset__element"><%= render "admin/recommandations/badge", recommandation: ligne %></div>
-    <% end %>
-    <% if ligne.retiree? %>
-      <div class="fr-fieldset__element"><%= render "admin/recommandations/bouton_remettre", recommandation: ligne, nom:, fenetre: %></div>
-    <% else %>
-      <%= hidden_field_tag :ligne, 1, id: nil %>
-      <%= hidden_field_tag :fenetre, fenetre, id: nil %>
-      <%= f.hidden_field :niveau, value: "niveau_1", id: nil %>
-      <%= f.hidden_field :demarche_id, id: nil if ligne.new_record? %>
-      <div class="fr-fieldset__element"><%= f.dsfr_select :solution_id, choix %></div>
-      <div class="fr-fieldset__element"><%= f.dsfr_number_field :ordre %></div>
-      <div class="fr-fieldset__element"><%= f.dsfr_text_area :description %></div>
-      <div class="fr-fieldset__element">
-        <ul class="fr-btns-group fr-btns-group--inline fr-btns-group--sm">
-          <li><button type="submit" class="fr-btn"><%= nom ? "Enregistrer" : "Ajouter" %><span class="fr-sr-only"> <%= nom ? "la donnée utile #{nom}" : "la donnée utile" %></span></button></li>
-          <% if nom %>
-            <li><%= render "admin/recommandations/bouton_retirer", recommandation: ligne, nom:, fenetre: %></li>
+<% titre = "#{formulaire}-titre" %>
+<% erreurs = ligne.errors.full_messages_for(:solution) + ligne.errors.full_messages_for(:solution_id) %>
+<% a_choisir = nom.nil? || erreurs.any? %>
+<% modifiable = !ligne.retiree? && (proposees.any? || a_choisir) %>
+<%= form_with model: [:admin, ligne], id: formulaire, namespace: formulaire, class: class_names("carte-recommandee fr-background-alt--grey fr-mb-2w", "ajout-de-donnee-utile" => ligne.new_record?, "fr-hidden" => ligne.new_record? && ligne.errors.none?), html: { novalidate: true, aria: { labelledby: titre } },
+      data: { enregistre_sur_place: true, controller: "titre-modifiable", **(ligne.persisted? ? { deplacement: dom_id(ligne, :deplacement), fenetre: } : {}) } do |f| %>
+  <% if ligne.persisted? %>
+    <%= render "admin/recommandations/position", ligne:, nom:, rang: (ligne_counter + 1 if ligne.ordre) %>
+  <% end %>
+  <div class="fr-grid-row fr-grid-row--top">
+    <h3 id="<%= titre %>" class="fr-h6 fr-col fr-mb-0"><%= nom ? nom_de_la_recommandation(ligne, nom) : "Ajouter une donnée utile" %></h3>
+    <% if nom %>
+      <div>
+        <% if ligne.retiree? %>
+          <%= render "admin/recommandations/bouton_remettre", recommandation: ligne, nom:, fenetre:, icone: "fr-icon-arrow-go-back-line" %>
+        <% else %>
+          <% if modifiable %>
+            <button type="button" class="<%= class_names("fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-edit-line", "fr-hidden" => a_choisir) %>" title="Changer la solution <%= nom %>"
+                    data-titre-modifiable-target="bouton" data-action="titre-modifiable#modifier">Changer la solution<span class="fr-sr-only"> <%= nom %></span></button>
           <% end %>
-        </ul>
+          <%= render "admin/recommandations/bouton_retirer", recommandation: ligne, nom:, fenetre:, icone: "fr-icon-delete-line" %>
+        <% end %>
       </div>
     <% end %>
-  </fieldset>
+  </div>
+  <% if ligne.persisted? %>
+    <%= render "admin/recommandations/badge", recommandation: ligne %>
+  <% end %>
+  <% unless ligne.retiree? %>
+    <%= hidden_field_tag :ligne, 1, id: nil %>
+    <%= hidden_field_tag :fenetre, fenetre, id: nil %>
+    <%= f.hidden_field :niveau, value: "niveau_1", id: nil %>
+    <%= f.hidden_field :demarche_id, id: nil if ligne.new_record? %>
+    <% if modifiable %>
+      <div class="<%= class_names("fr-mt-2w", "fr-hidden" => !a_choisir) %>" data-titre-modifiable-target="editeur">
+        <%= render "admin/choix_filtrable", f:, attribut: :solution_id, choisie: (Solution.find_by(id: ligne.solution_id_in_database) if ligne.persisted?), legende: "Solution (obligatoire)", legende_visible: true,
+              libelle_du_filtre: "Rechercher une solution", id: f.field_id(:solution_id, :choix), modele: "modele-#{fenetre}", espace: formulaire, formulaire:, erreurs: %>
+        <% if nom %>
+          <ul class="fr-btns-group fr-btns-group--inline fr-btns-group--sm">
+            <li><button type="submit" class="fr-btn">Valider<span class="fr-sr-only"> la solution</span></button></li>
+            <li><button type="button" class="fr-btn fr-btn--secondary" data-action="titre-modifiable#annuler">Annuler</button></li>
+          </ul>
+        <% end %>
+      </div>
+    <% end %>
+    <% if nom %>
+      <%= hidden_field_tag :message, "message-#{formulaire}", id: nil %>
+      <%= f.dsfr_text_area :description, hint: false, class: "fr-mt-1w fr-mb-0", data: { saisie_sur_place: true } %>
+    <% else %>
+      <div class="fr-grid-row fr-grid-row--gutters fr-mt-1w">
+        <div class="fr-col-12 fr-col-sm-3 fr-col-md-2"><%= f.dsfr_number_field :ordre, hint: false, class: "fr-mb-0" %></div>
+        <div class="fr-col-12 fr-col-sm-9 fr-col-md-10"><%= f.dsfr_text_area :description, hint: false, class: "fr-mb-0" %></div>
+      </div>
+    <% end %>
+    <%= tag.button type: "submit", class: "fr-btn fr-btn--sm fr-mt-2w", disabled: nom && ligne.errors.none?, data: ({ enregistrer_sur_place: true, refusee: ligne.errors.any? || nil } if nom) do %><%= nom ? "Enregistrer" : "Ajouter" %><span class="fr-sr-only"> <%= nom ? "la donnée utile #{nom}" : "la donnée utile" %></span><% end %>
+    <% if nom %>
+      <div id="message-<%= formulaire %>" class="fr-mt-2w" role="status"></div>
+    <% end %>
+  <% end %>
 <% end %>

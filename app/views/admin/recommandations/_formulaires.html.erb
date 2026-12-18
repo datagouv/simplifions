@@ -1,7 +1,14 @@
 <%# locals: (demarche:, lignes:, nouvelle_carte:) -%>
 <div id="formulaires-recommandations">
   <% lignes.select(&:niveau_2?).each do |carte| %>
-    <%= render "admin/recommandations/fenetre", recommandation: carte %>
+    <%= form_with model: [:admin, carte], id: dom_id(carte, :contenu), data: { enregistre_sur_place: true } do %>
+      <%= hidden_field_tag :ligne, 1, id: nil %>
+      <%= hidden_field_tag :message, "message-#{dom_id(carte, :contenu)}", id: nil %>
+    <% end %>
+    <%= form_with model: [:admin, carte], id: dom_id(carte, :solution), data: { enregistre_sur_place: true } do %>
+      <%= hidden_field_tag :ligne, 1, id: nil %>
+      <%= hidden_field_tag :message, "message-#{dom_id(carte, :solution)}", id: nil %>
+    <% end %>
   <% end %>
   <%= render "admin/recommandations/fenetre", recommandation: nouvelle_carte %>
   <% lignes.each do |ligne| %>
@@ -16,6 +23,7 @@
     <% end %>
     <%= form_with url: position_admin_recommandation_path(ligne), method: :patch, id: dom_id(ligne, :deplacement), data: { enregistre_sur_place: true } do %>
       <%= hidden_field_tag :ligne, 1, id: nil %>
+      <%= hidden_field_tag :fenetre, "", id: nil if ligne.niveau_1? %>
       <%= tag.button type: "submit", name: "position", hidden: true %>
     <% end %>
   <% end %>

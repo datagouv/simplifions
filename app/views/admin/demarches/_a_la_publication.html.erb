@@ -3,7 +3,7 @@
   <p id="a-la-publication" class="fr-text--bold fr-mb-1w"><%= t("admin.a_la_publication.titre", count: changements.size) %></p>
   <ul class="fr-text--sm">
     <% changements.each do |libelle, ancre| %>
-      <li><%= link_to libelle, "##{ancre}", class: "fr-link fr-link--sm" %></li>
+      <li><%= link_to libelle, "##{ancre}", class: "fr-link fr-link--sm", data: { turbo: false } %></li>
     <% end %>
   </ul>
 </section>

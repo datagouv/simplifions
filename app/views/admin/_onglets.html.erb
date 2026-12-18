@@ -1,6 +1,6 @@
 <%# locals: (objet:, onglets:) -%>
 <% actif = onglet_ouvert(objet, onglets.keys) %>
-<div class="fr-tabs fr-mt-2w" data-controller="onglets" data-action="dsfr.disclose->onglets#choisir">
+<div class="fr-tabs fr-mt-2w" data-controller="onglets" data-action="dsfr.disclose->onglets#choisir click@window->onglets#suivre">
   <%= hidden_field_tag :onglet, actif, id: nil, data: { onglets_target: "champ" } %>
   <ul class="fr-tabs__list" role="tablist" aria-label="Rubriques de la fiche">
     <% onglets.each do |cle, (libelle, _)| %>

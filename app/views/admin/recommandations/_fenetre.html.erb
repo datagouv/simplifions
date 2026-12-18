@@ -1,19 +1,20 @@
 <%# locals: (recommandation:) -%>
 <% id = dom_id(recommandation) %>
 <% formulaire = dom_id(recommandation, :formulaire) %>
-<% titre = recommandation.new_record? ? "Ajouter une solution recommandée" : "Modifier la solution recommandée" %>
-<%= render layout: "admin/dialogue", locals: { id:, titre:, ouverte: recommandation.errors.any?, formulaire: } do %>
+<%= render layout: "admin/dialogue", locals: { id:, titre: "Ajouter une solution recommandée", ouverte: recommandation.errors.any?, formulaire: } do %>
   <%= form_with model: [:admin, recommandation], id: formulaire, namespace: id, html: { novalidate: true }, data: { enregistre_sur_place: true } do |f| %>
     <%= render "admin/erreurs", f: %>
     <%= hidden_field_tag :ligne, 1, id: nil %>
     <%= f.hidden_field :demarche_id, id: nil if recommandation.new_record? %>
-    <%= f.dsfr_select :solution_id, recommandation.solutions_proposables.choix_admin %>
-    <%= f.dsfr_select :niveau, options_traduites(Recommandation, :niveau) %>
-    <%= f.dsfr_select :sens, options_traduites(Recommandation, :sens), data: { controller: 'sens-de-la-recommandation', action: 'sens-de-la-recommandation#afficher' } %>
-    <%= f.dsfr_number_field :ordre %>
+    <%= f.hidden_field :niveau, value: "niveau_2", id: nil %>
+    <%= render "admin/choix_filtrable", f:, attribut: :solution_id, choisie: recommandation.solution, legende: "Solution (obligatoire)", legende_visible: true, libelle_du_filtre: "Rechercher une solution",
+          id: f.field_id(:solution_id, :choix), modele: "modele-recommandables", espace: id, formulaire:, erreurs: recommandation.errors.full_messages_for(:solution) + recommandation.errors.full_messages_for(:solution_id) %>
+    <%= render "admin/recommandations/ordre_et_sens", f: %>
     <%= f.dsfr_text_area :description %>
-    <%= f.dsfr_text_area :donnees_utiles %>
-    <%= f.dsfr_text_area :parametres_a_saisir %>
-    <%= f.dsfr_text_field :url_demande_acces %>
+    <%= f.dsfr_text_area :donnees_utiles, libelle: (t("admin.donnees_a_partager") if recommandation.transmettre?) %>
+    <%= f.dsfr_text_area :parametres_a_saisir do %>
+      <%= avertissement_de_partage(f) %>
+    <% end %>
+    <%= f.dsfr_text_field :url_demande_acces, hint: aide_url_demande_acces(recommandation.solution) %>
   <% end %>
 <% end %>

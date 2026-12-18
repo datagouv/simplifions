@@ -1,18 +1,18 @@
 <%# locals: (demarche:, recommandations:) -%>
 <% cartes = recommandations.select(&:niveau_2?) %>
-<% donnees = donnees_par_carte(recommandations) %>
+<% donnees = Demarche.donnees_par_carte(recommandations) %>
 <% integrations = demarche.integrations_par_carte(cartes) %>
-<section id="solutions-recommandees" class="bloc-modifiable" aria-labelledby="bloc-solutions-recommandees" data-controller="section-depliable">
+<div id="bloc-solutions-recommandees" data-controller="section-depliable">
   <div class="bloc-modifiable__entete">
-    <h2 id="bloc-solutions-recommandees" class="fr-h4">Solutions recommandées <span id="compte-des-solutions-recommandees" class="fr-text-mention--grey">(<%= cartes.size %>)</span></h2>
-    <button type="button" id="changer-l-ordre" class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-arrow-up-down-line fr-btn--icon-left" aria-expanded="false" aria-controls="consigne-de-rangement"
+    <button type="button" id="changer-l-ordre" class="changer-l-ordre fr-btn fr-btn--sm fr-btn--tertiary fr-icon-arrow-up-down-line fr-btn--icon-left" aria-expanded="false" aria-controls="consigne-de-rangement"
             data-section-depliable-target="bouton" data-action="section-depliable#basculer">Changer l’ordre</button>
+    <button type="button" class="fr-btn fr-btn--sm fr-icon-add-line fr-btn--icon-left" aria-controls="fenetre-<%= dom_id(Recommandation) %>" data-fr-opened="false">Ajouter une solution recommandée</button>
   </div>
-  <p id="consigne-de-rangement" class="fr-text--sm fr-text-mention--grey" hidden data-section-depliable-target="contenu">Glissez une carte par sa poignée pour la déplacer. Au clavier : « Modifier », puis le champ Position.</p>
+  <p id="consigne-de-rangement" class="fr-text--sm fr-text-mention--grey" hidden data-section-depliable-target="contenu">Glissez une carte par sa poignée pour la déplacer. Au clavier : le champ Position, en haut de chaque carte.</p>
   <ul id="cartes-recommandees" class="cartes-recommandees fr-grid-row fr-grid-row--gutters" data-controller="rangement">
     <%= render "admin/demarches/cartes_recommandees", cartes:, donnees:, integrations:, cochees: demarche.integration_ids %>
   </ul>
   <div id="rattachees-a-aucune-solution">
     <%= render "admin/demarches/rattachees_a_aucune_solution", donnees: donnees.fetch(nil, []), integrations: integrations.fetch(nil, []), cochees: demarche.integration_ids %>
   </div>
-</section>
+</div>

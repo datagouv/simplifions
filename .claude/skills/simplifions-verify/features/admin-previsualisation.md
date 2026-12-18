@@ -23,7 +23,7 @@ Creates its own published démarche and solution `Vérif verify-map <browser>`, 
 - **Démarche.** No `Prévisualiser le brouillon` before the draft; `Nom` `<nom> brouillon`, the column's `Enregistrer`, `Prévisualiser le brouillon` in a new window: H1 the draft name, the notice; at 640 px wide (200 % zoom) no horizontal scroll.
 - **Public page unchanged.** `/demarches/<slug>` H1 the published name, no notice; base `nom` unchanged.
 - **Solution image.** Attach `app/assets/images/articles/api-franceconnectees-donnees-personnelles.png`, `Enregistrer`, `Prévisualiser le brouillon`: the image shows, base image still not attached.
-- **Integrating solution.** Intégration `consomme` `✅ en production` of the portail on the API, not yet linked to the démarche; `Ajouter une intégration à <bouquet>` on the bouquet's card in the fiche (`/admin/demarches/:id/edit`; the bouquet provides the API), check it, `Enregistrer` (`brouillon enregistré, non publié.`), `Prévisualiser le brouillon`: no error, the portail's name in the bouquet's `.reco-card` and in `#solutions-integratrices`; base `integration_ids` still empty; `/demarches/<slug>` shows it nowhere.
+- **Integrating solution.** Intégration `consomme` `✅ en production` of the portail on the API, not yet linked to the démarche; `Ajouter / modifier une intégration pour <bouquet>` on the bouquet's card in the fiche (`/admin/demarches/:id/edit`; the bouquet provides the API), check it, `Enregistrer` (`brouillon enregistré, non publié.`), `Prévisualiser le brouillon`: no error, the portail's name in the bouquet's `.reco-card` and in `#solutions-integratrices`; base `integration_ids` still empty; `/demarches/<slug>` shows it nowhere.
 - **Proof.** `tmp/verify/admin-previsualisation/`.
 
 ## Gotchas

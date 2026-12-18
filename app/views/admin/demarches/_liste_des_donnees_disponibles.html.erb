@@ -1,16 +1,21 @@
-<%# locals: (donnees:) -%>
-<h4 class="fr-text--md fr-text--bold fr-mb-1w">Données utiles (<%= donnees.size %>)</h4>
+<%# locals: (donnees:, carte: nil) -%>
+<div class="bloc-modifiable__entete fr-mb-1w">
+  <h4 class="fr-text--md fr-text--bold fr-mb-0">Données utiles (<%= donnees.size %>)</h4>
+  <% if carte && !carte.retiree? %>
+    <button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-add-line fr-btn--icon-left" aria-controls="fenetre-<%= fenetre_des_donnees_utiles(carte) %>" data-fr-opened="false">Ajouter / modifier une donnée utile<span class="fr-sr-only"> pour <%= carte.solution.libelle_admin %></span></button>
+  <% end %>
+</div>
 <% if donnees.any? %>
   <ul class="donnees-disponibles">
-    <% donnees.each do |donnee| %>
+    <% donnees.each.with_index(1) do |donnee, rang| %>
       <% nom = donnee.solution&.libelle_admin %>
-      <%= tag.li class: ("retiree" if donnee.retiree?) do %>
+      <%= tag.li class: ["fr-text--sm", ("retiree" if donnee.retiree?)] do %>
         <span><%= nom_de_la_recommandation(donnee, nom) %></span>
         <% if donnee.retiree? %>
           <%= render "admin/recommandations/badge", recommandation: donnee %>
           <%= render "admin/recommandations/bouton_remettre", recommandation: donnee, nom: %>
         <% end %>
-        <span class="fr-text--xs fr-text-mention--grey"><% if donnee.ordre %><span class="fr-sr-only">Position </span><%= donnee.ordre %><% else %><span aria-hidden="true">—</span><span class="fr-sr-only">Sans position</span><% end %></span>
+        <span class="fr-text--xs fr-text-mention--grey"><% if donnee.ordre %><span class="fr-sr-only">Position </span><%= rang %><% else %><span aria-hidden="true">—</span><span class="fr-sr-only">Sans position</span><% end %></span>
       <% end %>
     <% end %>
   </ul>

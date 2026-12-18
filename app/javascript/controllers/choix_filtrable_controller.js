@@ -92,15 +92,17 @@ export default class extends Controller {
   charger() {
     if (this.elementTargets.length > 1) return
 
-    const actuel = this.element.querySelector("input[type=radio][checked]")?.value
+    const duServeur = this.element.querySelector("input[type=radio][checked]")
+    const actuel = duServeur?.value
     const prefixe = this.modeleValue
     const copie = document.getElementById(prefixe).content.cloneNode(true)
+    const horsModele = duServeur && !copie.querySelector(`input[value="${actuel}"]`) ? [duServeur.closest("[data-choix-filtrable-nom]")] : []
     copie.querySelectorAll("input").forEach((choix) => {
       choix.id = choix.id.replace(prefixe, this.espaceValue)
       choix.setAttribute("form", this.formulaireValue)
       choix.defaultChecked = choix.checked = choix.value === actuel
     })
     copie.querySelectorAll("label").forEach((libelle) => libelle.setAttribute("for", libelle.getAttribute("for").replace(prefixe, this.espaceValue)))
-    this.resultatsTarget.querySelector(".fr-grid-row").replaceChildren(copie)
+    this.resultatsTarget.querySelector(".fr-grid-row").replaceChildren(...horsModele, copie)
   }
 }

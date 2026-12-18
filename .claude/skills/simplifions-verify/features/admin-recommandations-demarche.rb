@@ -45,6 +45,7 @@ end
 
 def retour_sur_la_demarche(page, demarche, solution, creee)
   page.assert_current_path("/admin/demarches/#{demarche.id}/edit")
+  Verify.deplier_les_cartes(page)
   ligne = page.find('.donnees-disponibles li', text: solution.libelle_admin).text.squish
   raise "nouvelle donnée utile #{ligne.inspect}" unless ligne.end_with?('99')
   raise 'nouvelle recommandation absente de la fenêtre des données utiles' unless page.has_selector?("form#donnee_utile_recommandation_#{creee.id}", visible: :all)

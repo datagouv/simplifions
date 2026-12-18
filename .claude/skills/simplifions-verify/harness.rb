@@ -176,7 +176,8 @@ module Verify
     end
 
     def fenetre(page, bouton)
-      page.click_button bouton
+      montrer(page, bouton)
+      page.click_button bouton, match: :first
       page.find('dialog[open]')
     end
 
@@ -185,7 +186,15 @@ module Verify
       page.find('dialog[open]').click_button 'Enregistrer'
     end
 
+    def montrer(page, bouton) = page.has_button?(bouton, wait: 0) || deplier_les_cartes(page)
+
+    def deplier_les_cartes(page)
+      onglet(page, 'Solutions recommandées') if page.has_css?('[role=tab][aria-selected=false]', text: /\ASolutions recommandées/, wait: 0)
+      page.all('.cartes-recommandees [data-section-depliable-target=bouton][aria-expanded=false]').each(&:click)
+    end
+
     def modifier_la_fiche(page, champs)
+      onglet(page, 'Fiche') if page.has_css?('[role=tab][aria-selected=false]', text: /\AFiche/, wait: 0)
       formulaire = page.find('#formulaire-fiche')
       champs.each { |champ, valeur| formulaire.fill_in champ, with: valeur }
       page.find('aside.admin-panneau').click_button 'Enregistrer'
@@ -193,16 +202,29 @@ module Verify
 
     def ajouter_une_solution_recommandee(page, solution, champs = {})
       dialog = fenetre(page, 'Ajouter une solution recommandée')
-      dialog.select solution.libelle_admin, from: 'Solution (obligatoire)'
+      choisir(dialog, 'Solution (obligatoire)', solution.libelle_admin.squish)
       champs.each { |champ, valeur| dialog.fill_in champ, with: valeur }
       dialog.click_button 'Enregistrer'
       page.assert_selector '#message-recommandations .fr-valid-text', text: solution.libelle_admin
     end
 
     def modifier_la_carte(page, solution, champs)
-      modifier_dans_la_fenetre(page, "Modifier #{solution.libelle_admin}", champs)
-      page.assert_no_selector 'dialog[open]'
-      page.assert_selector '#message-recommandations .fr-valid-text', text: solution.libelle_admin
+      deplier_les_cartes(page)
+      carte = page.find('.cartes-recommandees h3', exact_text: solution.libelle_admin).ancestor('li[id^="recommandation_"]')
+      depliage = carte.find('[data-section-depliable-target=bouton]')
+      depliage.click if depliage['aria-expanded'] == 'false'
+      champs.each { |champ, valeur| carte.fill_in champ, with: valeur }
+      carte.click_button "Enregistrer le contenu de #{solution.libelle_admin}"
+      page.assert_selector "##{carte[:id]} [id^=message-contenu] .fr-valid-text", text: solution.libelle_admin
+    end
+
+    def ranger_la_carte(page, solution, rang)
+      deplier_les_cartes(page)
+      bouton = page.find('#changer-l-ordre')
+      bouton.click if bouton['aria-expanded'] == 'false'
+      carte = page.find('.cartes-recommandees h3', exact_text: solution.libelle_admin).ancestor('li[id^="recommandation_"]')
+      carte.fill_in('Position', with: rang).send_keys(:enter)
+      page.assert_selector '#message-recommandations .fr-valid-text', text: 'déplacée en position'
     end
 
     def glisser(page, message, texte)
@@ -213,7 +235,10 @@ module Verify
       end || raise('glisser-déposer sans effet (drag_to et actions Selenium)')
     end
 
-    def cartes_de_la_fiche(page) = page.all('.cartes-recommandees li[id^="recommandation_"]')
+    def cartes_de_la_fiche(page)
+      deplier_les_cartes(page)
+      page.all('.cartes-recommandees li[id^="recommandation_"]')
+    end
 
     def onglet(page, libelle)
       bouton = page.find('[role=tab]', text: /\A#{libelle}/)
@@ -267,7 +292,8 @@ module Verify
 
       groupe = page.find(:fieldset, libelle, visible: :all)
       filtrer(groupe, I18n.transliterate(nom).scan(/[[:alnum:]]+/).join(' ')) if groupe.has_css?('[data-liste-filtrable-target=filtre], [data-choix-filtrable-target=filtre]', wait: 2)
-      groupe.all('label').find { it.text(:all).squish == nom }&.click || raise("aucun choix « #{nom} » dans #{libelle}")
+      groupe.all('[data-choix-filtrable-target=element]:not(.fr-hidden), [data-liste-filtrable-target=element]:not(.fr-hidden), label').find { it.tag_name == 'label' ? it.text(:all).squish == nom : it['data-choix-filtrable-nom'] == nom }
+            &.then { it.tag_name == 'label' ? it : it.find('label') }&.click || raise("aucun choix « #{nom} » dans #{libelle}")
     end
 
     def plus_tard(page)

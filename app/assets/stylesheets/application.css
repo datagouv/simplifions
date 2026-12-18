@@ -381,12 +381,35 @@ body:has(#recommandation_niveau option[value="niveau_1"]:checked) button[form="f
   margin-left: 1rem;
 }
 
-.cartes-recommandees .poignee {
+.champ-du-rang {
+  flex: 0 0 11rem;
+  max-width: 11rem;
+}
+
+.cartes-recommandees .poignee,
+.lignes-donnees-utiles .poignee {
   display: none;
 }
 
-#solutions-recommandees:has(#changer-l-ordre[aria-expanded="true"]) .poignee {
+.rang-modifiable {
+  display: none;
+  max-width: 11rem;
+}
+
+:is(#bloc-solutions-recommandees, .fr-modal):has(.changer-l-ordre[aria-expanded="true"]) .poignee {
   display: inline-block;
+}
+
+:is(#bloc-solutions-recommandees, .fr-modal):has(.changer-l-ordre[aria-expanded="true"]) .rang-modifiable {
+  display: block;
+}
+
+:is(#bloc-solutions-recommandees, .fr-modal):has(.changer-l-ordre[aria-expanded="true"]) .rang-lu {
+  display: none;
+}
+
+.ajout-de-donnee-utile:not(.fr-hidden) ~ .carte-ajout {
+  display: none;
 }
 
 .carte-ajout {

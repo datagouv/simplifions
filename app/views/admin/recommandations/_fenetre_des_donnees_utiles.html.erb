@@ -2,9 +2,19 @@
 <% fenetre = fenetre_des_donnees_utiles(carte) %>
 <% titre = carte ? "Données utiles : #{carte.solution.libelle_admin}" : "Données utiles rattachées à aucune solution recommandée" %>
 <%= render layout: "admin/dialogue", locals: { id: fenetre, titre:, ouverte: false, hors_fiche: true, pied: false } do %>
-  <p class="fr-hint-text">Chaque ligne s’enregistre seule. La position range les données utiles : plus le nombre est petit, plus la donnée apparaît haut.</p>
+  <div class="fr-mb-2w" data-controller="section-depliable">
+    <div class="bloc-modifiable__entete">
+      <button type="button" class="changer-l-ordre fr-btn fr-btn--sm fr-btn--tertiary fr-icon-arrow-up-down-line fr-btn--icon-left" aria-expanded="false" aria-controls="consigne-<%= fenetre %>"
+              data-section-depliable-target="bouton" data-action="section-depliable#basculer">Changer l’ordre</button>
+      <% if carte %>
+        <%= tag.button "Ajouter une donnée utile", type: "button", class: "fr-btn fr-btn--sm fr-icon-add-line fr-btn--icon-left",
+              data: { controller: "aller-au-champ", aller_au_champ_cible_value: "#{fenetre}-nouvelle_recommandation_solution_id_filtre", aller_au_champ_bloc_value: "#{fenetre}-nouvelle", action: "aller-au-champ#aller" } %>
+      <% end %>
+    </div>
+    <p id="consigne-<%= fenetre %>" class="fr-text--sm fr-text-mention--grey fr-mt-1w fr-mb-0" hidden data-section-depliable-target="contenu">Glissez une donnée utile par sa poignée pour la déplacer. Au clavier : le champ Position, en haut de chaque donnée utile.</p>
+  </div>
   <div id="message-<%= fenetre %>" role="status"></div>
-  <div id="lignes-<%= fenetre %>">
+  <div id="lignes-<%= fenetre %>" class="lignes-donnees-utiles" data-controller="rangement">
     <%= render "admin/recommandations/lignes_des_donnees_utiles", carte:, donnees:, recommandees: %>
   </div>
 <% end %>

@@ -11,7 +11,7 @@ A list of 10 linked rows or fewer in an admin form shows every box on load, chec
 
 ## How to get to it (user POV)
 
-- `/admin/demarches/<id>/edit` (the `Démarche gérée par :` list in the fiche, and the `Ajouter une intégration` window on a solution recommandée's card), solutions (Organisations, Fournisseurs de services), intégrations (Démarches), organisations (Solutions), fournisseurs de services and vocabulaires (Démarches, Solutions). Admin only.
+- `/admin/demarches/<id>/edit` (the `Démarche gérée par :` list in the fiche, and the `Ajouter / modifier une intégration` window on a solution recommandée's card), solutions (Organisations, Fournisseurs de services), intégrations (Démarches), organisations (Solutions), fournisseurs de services and vocabulaires (Démarches, Solutions). Admin only.
 
 ## Driving it with Capybara
 
@@ -21,7 +21,7 @@ Preconditions: logged in. The drive creates `Vérif verify-map <browser>`, recom
 
 - **Short list.** The first intégration with 1 to 10 proposed démarches: under `Démarches`, every box shown, no filter field.
 - **Groups.** On a démarche, the vocabulaires groups read `Démarche à destination de :`, `Catégorie de solution`, `Type de simplification`, in that order; one `?` per vocabulaire of these three categories offered to a démarche (`API` and `Jeu de données` are not; `Type de solution` is offered to solutions only) across them.
-- **Checked only.** The card's `Ajouter une intégration à <API>`: 2 boxes shown, both checked; live line `2 cochés sur <the intégrations the card offers, through a brique too>`.
+- **Checked only.** The card's `Ajouter / modifier une intégration pour <API>`: 2 boxes shown, both checked; live line `2 cochés sur <the intégrations the card offers, through a brique too>`.
 - **Tab passes through.** Focus the window's `Fermer`, Tab: focus on `Seulement les intégrations « ✅ en production »`; Tab: focus lands in the `Intégrations` filter, still 2 boxes; 6 more Tab (cross, 2 boxes, 2 `Voir la fiche`) leave the list.
 - **Production only.** `Seulement les intégrations « ✅ en production »` is checked; click the field: shown, the 2 checked boxes and the intégrations `✅ en production` only; uncheck it: every box shown; the cross closes the list.
 - **Click shows all, framed.** Click the field: every box shown, live line unchanged, `resultats` background no longer transparent.

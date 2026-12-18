@@ -120,6 +120,8 @@ class Demarche < ApplicationRecord
 
   def tableau_comparatif_utile? = donnees_utiles.size > 1 && integratrices_par_categorie.values.sum(&:size) > 1
 
+  def self.donnees_par_carte(fiche) = rattachement(fiche.select(&:niveau_2?), fiche.select(&:niveau_1?), &:solution_id)
+
   def self.rattachement(cartes, elements)
     fournies = cartes.index_with { it.solution.fournies.map(&:id) }
     elements.group_by { |element| cartes.find { fournies[it].include?(yield(element)) } }

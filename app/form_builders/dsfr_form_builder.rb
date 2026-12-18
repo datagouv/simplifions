@@ -18,10 +18,11 @@ class DsfrFormBuilder < ActionView::Helpers::FormBuilder
     dsfr_field_group(attribute, opts.merge(espace), 'fr-upload-group', file_field(attribute, class: 'fr-upload', **input_options(attribute, opts)), &)
   end
 
-  def dsfr_check_box(attribute, opts = {}, &)
+  def dsfr_check_box(attribute, opts = {}, valeurs = %w[1 0], &)
     dsfr_input_group(attribute, opts) do
       @template.content_tag(:div, class: 'fr-checkbox-group') do
-        @template.safe_join([check_box(attribute, input_options(attribute, opts)), label_with_hint(attribute, 'fr-label'), error_message(attribute),
+        @template.safe_join([check_box(attribute, input_options(attribute, opts).merge(required: false), *valeurs),
+                             label_with_hint(attribute, 'fr-label', hint: opts.fetch(:hint, true), libelle: opts[:libelle], obligatoire: false), error_message(attribute),
                              (@template.capture(&) if block_given?)].compact)
       end
     end
@@ -56,18 +57,19 @@ class DsfrFormBuilder < ActionView::Helpers::FormBuilder
 
   def dsfr_field_group(attribute, opts, group_class, input, &block)
     dsfr_input_group(attribute, opts, group_class) do
-      @template.safe_join([label_with_hint(attribute), input, (@template.capture(&block) if block), error_message(attribute)].compact)
+      @template.safe_join([label_with_hint(attribute, hint: opts.fetch(:hint, true), libelle: opts[:libelle]), input, (@template.capture(&block) if block), error_message(attribute)].compact)
     end
   end
 
-  def label_with_hint(attribute, classes = 'fr-label fr-text--bold')
+  def label_with_hint(attribute, classes = 'fr-label fr-text--bold', hint: true, libelle: nil, obligatoire: required?(attribute))
     label(attribute, class: classes) do |text|
-      @template.safe_join([required?(attribute) ? "#{text.translation} (obligatoire)" : text.translation, hint(attribute)].compact)
+      libelle ||= text.translation
+      @template.safe_join([obligatoire ? "#{libelle} (obligatoire)" : libelle, (hint(attribute, (hint if hint.is_a?(String))) if hint)].compact)
     end
   end
 
-  def hint(attribute)
-    text = I18n.t("activerecord.hints.#{@object.model_name.i18n_key}.#{attribute}", default: nil)
+  def hint(attribute, texte = nil)
+    text = texte || I18n.t("activerecord.hints.#{@object.model_name.i18n_key}.#{attribute}", default: nil)
     @template.content_tag(:span, text, class: 'fr-hint-text fr-text--regular') if text
   end
 
@@ -82,7 +84,7 @@ class DsfrFormBuilder < ActionView::Helpers::FormBuilder
 
   def input_options(attribute, opts)
     aria = errors_for(attribute).any? ? { aria: { invalid: true, describedby: messages_id(attribute) } } : {}
-    opts.except(:class, :input_group_options, :bouton_accole).merge(required: required?(attribute), **aria)
+    opts.except(:class, :input_group_options, :bouton_accole, :hint, :libelle).merge(required: required?(attribute), **aria)
   end
 
   def messages_id(attribute) = "#{field_id(attribute)}-messages"

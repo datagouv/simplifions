@@ -1,0 +1,25 @@
+<%# locals: (f:, options: {}, rang: true) -%>
+<% aide = f.field_id(:sens, :aide) %>
+<div class="fr-grid-row fr-grid-row--gutters fr-mb-2w">
+  <% if rang %>
+    <div class="fr-col champ-du-rang">
+      <%= f.dsfr_number_field :ordre, options.merge(hint: false) %>
+    </div>
+  <% end %>
+  <%= tag.div class: "fr-col", data: { controller: "sens-de-la-recommandation", action: "change->sens-de-la-recommandation#afficher",
+                                        sens_de_la_recommandation_libelles_value: { partage: t("admin.donnees_a_partager"), recuperation: Recommandation.human_attribute_name(:donnees_utiles) } } do %>
+    <%= tag.fieldset class: "fr-segmented fr-segmented--sm", aria: { describedby: aide } do %>
+      <legend class="fr-segmented__legend">Type de recommandation</legend>
+      <div class="fr-segmented__elements">
+        <% options_traduites(Recommandation, :sens).each do |libelle, valeur| %>
+          <div class="fr-segmented__element">
+            <%= f.radio_button :sens, valeur, options %>
+            <%= f.label :sens, libelle, value: valeur, class: "fr-label" %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+    <%= tag.p "En mode « Partager des données », la recommandation est affichée dans l’onglet « Données à partager », elle ne compte pas dans le score d’intégration des solutions.",
+          id: aide, class: class_names("fr-hint-text fr-mt-1w fr-mb-0", "fr-hidden" => !f.object.transmettre?), data: { sens_de_la_recommandation_target: "aide" } %>
+  <% end %>
+</div>
