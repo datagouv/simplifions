@@ -127,9 +127,16 @@ class Demarche < ApplicationRecord
     elements.group_by { |element| cartes.find { fournies[it].include?(yield(element)) } }
   end
 
+  def attend?(solution_ids) = ids_attendus_par_les_cartes.intersect?(solution_ids)
+
+  def self.attendant(solution_ids)
+    recommandant = where(id: Recommandation.where(solution_id: solution_ids).select(:demarche_id))
+    where(id: recommandant.filter_map { it.id if it.attend?(solution_ids) })
+  end
+
   def integrations_autorisees
     briques = integrations.where(integratrice: Solution.categorie_brique_logicielle).select(:integratrice_id)
-    Integration.consomme.where(integree_id: Integration.meme_donnee(recommandations.pluck(:solution_id))).or(Integration.consomme.where(integree_id: briques))
+    Integration.consomme.where(integree_id: Integration.meme_donnee(ids_attendus_par_les_cartes)).or(Integration.consomme.where(integree_id: briques))
   end
 
   def integrations_proposees = integrations_autorisees.or(Integration.where(id: integration_ids))
@@ -142,6 +149,8 @@ class Demarche < ApplicationRecord
   end
 
   private
+
+  def ids_attendus_par_les_cartes = recommandations.niveau_2.includes(:solution).flat_map { it.donnees_attendues.map(&:id).presence || [it.solution_id] }
 
   def carte_de(solution_id, familles, cochees, vues)
     carte = familles.find { |_carte, famille| famille.include?(solution_id) }&.first

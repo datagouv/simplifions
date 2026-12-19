@@ -78,11 +78,12 @@ RSpec.describe Recommandation do
 
       Integration.create!(integratrice: bouquet, integree: api_qf, type_integration: 'expose')
       reco = described_class.create!(demarche: cantine, solution: bouquet, niveau: :niveau_2)
+      described_class.create!(demarche: autre_demarche, solution: bouquet, niveau: :niveau_2)
       [cantine, autre_demarche].each { described_class.create!(demarche: it, solution: api_qf, niveau: :niveau_1) }
       Integration.create!(integratrice: logiciel, integree: api_qf, type_integration: 'consomme',
         statut: '✅ en production', demarches: [cantine])
-      Integration.create!(integratrice: portail, integree: bouquet, type_integration: 'consomme',
-        statut: '✅ en production', demarches: [cantine])
+      cocher_avant_la_regle(cantine, Integration.create!(integratrice: portail, integree: bouquet, type_integration: 'consomme',
+        statut: '✅ en production'))
       Integration.create!(integratrice: prospect, integree: api_qf, type_integration: 'consomme',
         statut: '💡 en prospection', demarches: [cantine])
       Integration.create!(integratrice: hors_demarche, integree: api_qf, type_integration: 'consomme',
@@ -99,7 +100,7 @@ RSpec.describe Recommandation do
     it 'trie les intégratrices par nom, comme le site actuel' do
       cantine = Demarche.create!(nom: 'Cantine à 1€')
       api_qf = Solution.create!(nom: 'API Quotient familial', categorie: 'api')
-      reco = described_class.create!(demarche: cantine, solution: api_qf, niveau: :niveau_1)
+      reco = described_class.create!(demarche: cantine, solution: api_qf, niveau: :niveau_2)
       zed, acheteza, editions = ['Zed', 'acheteza', 'Éditions du Sud'].map do |nom|
         Solution.create!(nom:, slug: nom.parameterize, categorie: 'logiciel_metier_cle_en_main', visible: true).tap do |logiciel|
           Integration.create!(integratrice: logiciel, integree: api_qf, type_integration: 'consomme',
@@ -153,6 +154,8 @@ RSpec.describe Recommandation do
       described_class.create!(demarche: cantine, solution: api_statut, niveau: :niveau_1)
       described_class.create!(demarche: autre_demarche, solution: api_statut, niveau: :niveau_1)
       described_class.create!(demarche: cantine, solution: api_extra, niveau: :niveau_2)
+      reco = described_class.create!(demarche: cantine, solution: bouquet, niveau: :niveau_2)
+      described_class.create!(demarche: autre_demarche, solution: bouquet, niveau: :niveau_2)
 
       logiciel = Solution.create!(nom: 'Acheteza', slug: 'acheteza', categorie: 'logiciel_metier_cle_en_main', visible: true)
       Integration.create!(integratrice: logiciel, integree: api_qf, type_integration: 'consomme',
@@ -169,8 +172,6 @@ RSpec.describe Recommandation do
       hors_utiles = Solution.create!(nom: 'Portail extra', slug: 'portail-extra', categorie: 'site_de_consultation', visible: true)
       Integration.create!(integratrice: hors_utiles, integree: api_extra, type_integration: 'consomme',
         statut: '✅ en production', demarches: [cantine])
-
-      reco = described_class.create!(demarche: cantine, solution: bouquet, niveau: :niveau_2)
 
       expect(reco.couvertures).to eq(logiciel.id => [1, 2], portail.id => [1, 2], hors_utiles.id => [0, 2])
       expect(reco.integrees).to match(logiciel.id => [api_qf.id], portail.id => [api_qf.id])

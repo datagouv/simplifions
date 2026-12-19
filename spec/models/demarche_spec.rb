@@ -155,6 +155,24 @@ RSpec.describe Demarche do
     end
   end
 
+  describe '#integrations_autorisees' do
+    it 'propose les intégrations des données utiles de ses cartes, ni celle de la solution d’une carte ni celle d’une API qu’aucune carte ne compte' do
+      demarche = described_class.create!(nom: 'Premier point de contact')
+      api_entreprise = Solution.create!(nom: 'Bouquet API Entreprise', categorie: 'brique_logicielle',
+        organisations: [Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')])
+      sirene, qualibat = ['API Sirene', 'API Certification Qualibat'].map { Solution.create!(nom: it, categorie: 'api') }
+      [sirene, qualibat].each { Integration.create!(integratrice: api_entreprise, integree: it, type_integration: 'expose') }
+      Recommandation.create!(demarche:, solution: api_entreprise, niveau: :niveau_2)
+      Recommandation.create!(demarche:, solution: sirene, niveau: :niveau_1)
+      Recommandation.create!(demarche:, solution: qualibat, niveau: :niveau_1, brouillon: { 'visible' => '1' })
+      annuaire = Solution.create!(nom: 'Annuaire des entreprises', categorie: 'site_de_consultation')
+      de_sirene = Integration.create!(integratrice: annuaire, integree: sirene, type_integration: 'consomme')
+      [api_entreprise, qualibat].each { Integration.create!(integratrice: annuaire, integree: it, type_integration: 'consomme') }
+
+      expect(demarche.integrations_autorisees).to contain_exactly(de_sirene)
+    end
+  end
+
   describe '#integratrices_par_categorie' do
     let(:demarche) { described_class.create!(nom: 'Marchés publics', slug: 'marches-publics', visible: true) }
     let(:bodacc) { Solution.create!(nom: 'API BODACC', categorie: 'api') }
@@ -202,7 +220,8 @@ RSpec.describe Demarche do
 
     it 'écarte les solutions sans donnée utile publiée intégrée et les catégories vides' do
       logiciel = integratrice('Acheteza', 'logiciel_metier_cle_en_main', bodacc)
-      integratrice('Attente', 'logiciel_metier_cle_en_main', en_attente)
+      cocher_avant_la_regle(demarche, Integration.create!(integratrice: integratrice('Attente', 'logiciel_metier_cle_en_main'), integree: en_attente,
+        type_integration: 'consomme', statut: '✅ en production'))
 
       expect(demarche.integratrices_par_categorie).to eq(logiciel_metier_cle_en_main: [logiciel])
     end

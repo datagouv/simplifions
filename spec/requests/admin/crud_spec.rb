@@ -415,7 +415,7 @@ RSpec.describe 'Administration' do
       demarche = Demarche.create!(nom: 'Aides')
       bouquet = Solution.create!(nom: 'Bouquet')
       api = Solution.create!(nom: 'API QF', categorie: 'api')
-      Recommandation.create!(demarche:, solution: api, niveau: :niveau_1)
+      Recommandation.create!(demarche:, solution: api, niveau: :niveau_2)
       integration = Integration.create!(integratrice: bouquet, integree: api, type_integration: 'consomme')
       dinum = Organisation.create!(nom: 'DINUM')
 
@@ -443,9 +443,19 @@ RSpec.describe 'Administration' do
       end
 
       before do
-        Recommandation.create!(demarche: cantine, solution: api, niveau: :niveau_1, visible: false)
-        Recommandation.create!(demarche: fraude, solution: hors_api.integree, niveau: :niveau_1)
-        Integration.connection.execute("INSERT INTO demarches_integrations (demarche_id, integration_id) VALUES (#{ancienne.id}, #{integration.id})")
+        Recommandation.create!(demarche: cantine, solution: api, niveau: :niveau_2, visible: false)
+        Recommandation.create!(demarche: fraude, solution: hors_api.integree, niveau: :niveau_2)
+        cocher_avant_la_regle(ancienne, integration)
+      end
+
+      it 'propose dans la fenêtre « Démarches » celles où l’API compte, et garde cochée une coche d’avant la règle' do
+        Recommandation.create!(demarche: Demarche.create!(nom: 'Premier point de contact'), solution: api, niveau: :niveau_1)
+
+        get "/admin/integrations/#{integration.id}/demarches", params: { liste: 'integrees', fiche: integration.integratrice_id }, as: :turbo_stream
+
+        fenetre = Nokogiri::HTML5.fragment(Nokogiri::HTML5.fragment(response.body).at_css('turbo-stream template').inner_html)
+        expect(fenetre.css('input[type=checkbox]').map { [it.next_element.text.squish, it.key?('checked')] })
+          .to eq([['Ancienne Solution déjà référencée ici', true], ['Cantine', false]])
       end
 
       it 'ne propose que les démarches qui recommandent l’API, et garde à décocher un lien hors règle' do
@@ -465,7 +475,7 @@ RSpec.describe 'Administration' do
         patch "/admin/integrations/#{integration.id}", params: { integration: { demarche_ids: [cantine.id, fraude.id] } }
 
         expect(response).to have_http_status(:unprocessable_content)
-        expect(response.parsed_body.at_css('.fr-alert--error').text).to include('La démarche « Fraude » ne recommande pas l’API ou le jeu de données intégré')
+        expect(response.parsed_body.at_css('.fr-alert--error').text).to include('Aucune carte de la démarche « Fraude » ne compte l’API ou le jeu de données intégré')
         expect(integration.reload.demarches).to eq([ancienne])
       end
 
@@ -473,7 +483,7 @@ RSpec.describe 'Administration' do
         patch "/admin/integrations/#{integration.id}", params: { integration: { integree_id: hors_api.integree_id, demarche_ids: [ancienne.id] } }
 
         expect(response).to have_http_status(:unprocessable_content)
-        expect(response.parsed_body.at_css('.fr-alert--error').text).to include('La démarche « Ancienne » ne recommande pas l’API ou le jeu de données intégré')
+        expect(response.parsed_body.at_css('.fr-alert--error').text).to include('Aucune carte de la démarche « Ancienne » ne compte l’API ou le jeu de données intégré')
         expect(integration.reload.integree).to eq(api)
       end
 
@@ -553,7 +563,7 @@ RSpec.describe 'Administration' do
 
     it 'montre en entier une courte liste de cases, sans champ de filtre' do
       api = Solution.create!(nom: 'API Sirene', categorie: 'api')
-      5.times { |rang| Recommandation.create!(demarche: Demarche.create!(nom: "Démarche #{rang}"), solution: api, niveau: :niveau_1) }
+      5.times { |rang| Recommandation.create!(demarche: Demarche.create!(nom: "Démarche #{rang}"), solution: api, niveau: :niveau_2) }
       integration = Integration.create!(integratrice: Solution.create!(nom: 'Publik Associations'), integree: api, type_integration: 'consomme')
 
       get "/admin/integrations/#{integration.id}/edit"
@@ -726,7 +736,7 @@ RSpec.describe 'Administration' do
       api = Solution.create!(nom: 'API QF', categorie: 'api')
       integration = Integration.create!(integratrice: Solution.create!(nom: 'Bouquet'), integree: api, type_integration: 'consomme')
       demarche = Demarche.create!(nom: 'Aides', types_acteurs: [TypeActeur.create!(nom: 'Communes')])
-      Recommandation.create!(demarche:, solution: api, niveau: :niveau_1)
+      Recommandation.create!(demarche:, solution: api, niveau: :niveau_2)
       demarche.integrations << integration
       usager = Vocabulaire.create!(nom: 'Particuliers', slug: 'particuliers', categorie: 'usager', solutions: [api])
 
@@ -763,7 +773,7 @@ RSpec.describe 'Administration' do
       particuliers = Vocabulaire.create!(nom: 'Particuliers', slug: 'particuliers', categorie: 'usager')
       api = Solution.create!(nom: 'API QF', categorie: 'api')
       demarche = Demarche.create!(nom: 'Aides')
-      Recommandation.create!(demarche:, solution: api, niveau: :niveau_1)
+      Recommandation.create!(demarche:, solution: api, niveau: :niveau_2)
       Integration.create!(integratrice: Solution.create!(nom: 'Bouquet'), integree: api, type_integration: 'consomme')
       get "/admin/demarches/#{demarche.id}/edit"
       en_colonnes = response.parsed_body.at_css('#formulaire-fiche').css("input[type=checkbox]:not([name$='[vocabulaire_ids][]']), input[value='#{particuliers.id}']").to_h do |case_a_cocher|
@@ -1310,12 +1320,12 @@ RSpec.describe 'Administration' do
 
     it 'refuse sur la ligne un changement de solution qui sort une démarche de la règle' do
       aides = Demarche.create!(nom: 'Aides')
-      Recommandation.create!(demarche: aides, solution: api_qf, niveau: :niveau_1)
+      Recommandation.create!(demarche: aides, solution: api_qf, niveau: :niveau_2)
       integration.update!(demarches: [aides])
       patch "/admin/integrations/#{integration.id}", params: { ligne: 1, liste: 'integrees', integration: { integree_id: Solution.create!(nom: 'API Impôt', categorie: 'api').id } }
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(ligne_renvoyee.at_css('.fr-error-text').text).to eq('La démarche « Aides » ne recommande pas l’API ou le jeu de données intégré')
+      expect(ligne_renvoyee.at_css('.fr-error-text').text).to eq('Aucune carte de la démarche « Aides » ne compte l’API ou le jeu de données intégré')
       expect(integration.reload.integree).to eq(api_qf)
     end
 
@@ -1547,7 +1557,7 @@ RSpec.describe 'Administration' do
     end
 
     it 'compte les recommandations et intégrations détachées d’une démarche' do
-      [api_qf, Solution.create!(nom: 'API Entreprise', categorie: 'api')].each { |solution| Recommandation.create!(demarche: aides, solution:, niveau: :niveau_1) }
+      [api_qf, Solution.create!(nom: 'API Entreprise', categorie: 'api')].each { |solution| Recommandation.create!(demarche: aides, solution:, niveau: :niveau_2) }
       Integration.create!(integratrice: bouquet, integree: api_qf, type_integration: 'consomme', demarches: [aides])
       expect(confirmation("/admin/demarches/#{aides.id}/edit"))
         .to eq('Supprimer « Aides » ? 2 recommandations seront supprimées. 1 intégration en sera détachée.')
@@ -4130,7 +4140,7 @@ RSpec.describe 'Administration' do
       de_z = integration_vers(z, 'Portail')
       hors_carte = integration_vers(w, 'Guichet')
       demarche.integrations << [de_x, de_z]
-      Integration.connection.execute("INSERT INTO demarches_integrations (demarche_id, integration_id) VALUES (#{demarche.id}, #{hors_carte.id})")
+      cocher_avant_la_regle(demarche, hors_carte)
       fiche
 
       formulaire = page.at_css('#formulaire-fiche')
@@ -4203,7 +4213,7 @@ RSpec.describe 'Administration' do
 
     it 'garde les intégrations et les vocabulaires d’un autre bloc quand on enregistre un bloc' do
       api = Solution.create!(nom: 'API QF', categorie: 'api')
-      Recommandation.create!(demarche:, solution: api, niveau: 'niveau_1')
+      Recommandation.create!(demarche:, solution: api, niveau: 'niveau_2')
       integration = Integration.create!(integratrice: Solution.create!(nom: 'Logiciel'), integree: api, type_integration: 'consomme')
       demarche.update!(visible: false, integrations: [integration])
       fiche

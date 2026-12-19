@@ -18,10 +18,14 @@ end
 
 def lien_hors_regle(nom, integration)
   demarche = Demarche.create!(nom:)
-  recommandation = Recommandation.create!(demarche:, solution_id: integration.integree_id, niveau: :niveau_1)
+  carte = Recommandation.create!(demarche:, solution_id: integration.integree_id, niveau: :niveau_2)
   demarche.integrations << integration
-  recommandation.destroy!
+  carte.destroy!
   demarche
+end
+
+def recommandee_sans_carte(nom, integration)
+  Demarche.create!(nom:).tap { Recommandation.create!(demarche: it, solution_id: integration.integree_id, niveau: :niveau_1) }
 end
 
 def cases_proposees(page, demarche)
@@ -34,7 +38,7 @@ def cases_proposees(page, demarche)
 end
 
 def demarche_1(page)
-  demarche = Demarche.find(1)
+  demarche = Demarche.order(:id).first!
   cases = cases_proposees(page, demarche)
   marquees = hors_regle(page, 'integration_ids')
   hors = demarche.integrations.where.not(id: demarche.integrations_autorisees).count
@@ -52,6 +56,19 @@ def integration_avec_lien_hors_regle(page, integration)
   Verify.evidence(DOSSIER, page, 'integration', "integration=#{integration.id} cases=#{cases} hors_regle=#{hors_regle(page, 'demarche_ids')}")
 end
 
+def fenetre_de_la_ligne(page, integration, nom)
+  page.visit("/admin/solutions/#{integration.integratrice_id}/edit")
+  Verify.onglet(page, 'API et données intégrées')
+  page.find("tr##{ActionView::RecordIdentifier.dom_id(integration)}").find('a', text: /Démarches \(\d+\)/).click
+  dialog = page.find('dialog[open]', text: 'Cocher l’intégration dans les démarches')
+  cases = dialog.all('.fr-checkbox-group').to_h { [it.find('label').text(:all).squish, it.find('input', visible: :all).checked?] }
+  raise "« #{nom} sans carte » proposée : #{cases.keys}" if cases.keys.any? { it.start_with?("#{nom} sans carte") }
+  raise "« #{nom} » absente ou décochée : #{cases}" unless cases["#{nom} Solution déjà référencée ici"]
+  raise "fenêtre : #{cases.size} cases pour #{integration.demarches_proposees.count}" unless cases.size == integration.demarches_proposees.count
+
+  Verify.evidence(DOSSIER, page, 'fenetre-de-la-ligne', "integration=#{integration.id} cases=#{cases.size} sans_carte=absente hors_regle=cochee")
+end
+
 def demarches_en_base(integration) = ActiveRecord::Base.uncached { Integration.find(integration.id).demarche_ids.sort }
 
 def refus_serveur(page, integration)
@@ -59,7 +76,7 @@ def refus_serveur(page, integration)
   intrus = Demarche.where.not(id: integration.demarches_proposees).first!
   page.execute_script(INJECTER_UNE_DEMARCHE, intrus.id)
   page.click_button 'Enregistrer'
-  page.assert_selector '.fr-alert--error', text: "La démarche « #{intrus.nom} » ne recommande pas l’API ou le jeu de données intégré"
+  page.assert_selector '.fr-alert--error', text: "Aucune carte de la démarche « #{intrus.nom} » ne compte l’API ou le jeu de données intégré"
   apres = demarches_en_base(integration)
   raise "refus : base modifiée #{avant} → #{apres}" unless apres == avant
 
@@ -76,15 +93,17 @@ end
 
 Verify.drive(__FILE__) do |page|
   nom = "Vérif verify-map #{Verify.browser}"
-  integration = Integration.consomme.order(:id).first
+  integration = Integration.consomme.where(integree: Solution.where(categorie: Solution::CATEGORIES_DE_DONNEES)).order(:id).first!
   lien_hors_regle(nom, integration)
+  recommandee_sans_carte("#{nom} sans carte", integration)
   Verify.login(page)
 
   Verify.check('Démarche 1') { demarche_1(page) }
   Verify.check('Intégration') { integration_avec_lien_hors_regle(page, integration.reload) }
   Verify.check('Refus serveur') { refus_serveur(page, integration) }
+  Verify.check('Fenêtre de la ligne') { fenetre_de_la_ligne(page, integration, nom) }
   Verify.check('Nouvelle intégration') { nouvelle_integration(page) }
   Verify.check('Proof') { page.visit('/admin').then { Verify.logout(page) } }
 ensure
-  Demarche.where(nom:).destroy_all
+  Demarche.where(nom: [nom, "#{nom} sans carte"]).destroy_all
 end
