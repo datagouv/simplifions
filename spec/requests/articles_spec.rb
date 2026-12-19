@@ -206,7 +206,7 @@ RSpec.describe 'Articles' do
       expect(annonce.text).to be_empty
     end
 
-    it 'rend les tuiles des encarts comme le site actuel : sans tag de catégorie, description ou audience selon l’article' do
+    it 'rend les tuiles des encarts sans tag de catégorie, avec description ou audience selon l’article' do
       particuliers = Vocabulaire.create!(nom: 'Particuliers', slug: 'particuliers', categorie: 'usager')
       communes = TypeActeur.create!(nom: 'Communes')
       %w[franceconnect-2 bouquet-api-particulier formulaire-de-collecte-du-quotient-familial].each do |slug|
@@ -226,7 +226,7 @@ RSpec.describe 'Articles' do
       get article_path('guide-base-petites-collectivites')
       page = response.parsed_body
       marches = page.css('.spotlight').find { |spotlight| spotlight.text.include?('Marchés publics') }
-      expect(marches.css('.fr-card__detail')).to be_empty
+      expect(marches.text).to include('Démarche à destination des Particuliers')
       expect(page.css('.carousel-track').text).to include('Solution pour les Particuliers')
       expect(page.css('.carousel-track').text).not_to include('Solution à destination')
     end
