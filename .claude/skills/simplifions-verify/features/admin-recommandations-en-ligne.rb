@@ -116,7 +116,8 @@ def contenu(page, ctx)
 
   champ.(seconde).set(seconde.donnees_utiles.to_s)
   sens = basculer_le_sens(page, seconde)
-  Verify.evidence(DOSSIER, page, 'contenu', "base=#{base} autre_carte_gardee=#{garde} question=#{question} sens=#{sens}")
+  parametres = parametres_masques(page, seconde)
+  Verify.evidence(DOSSIER, page, 'contenu', "base=#{base} autre_carte_gardee=#{garde} question=#{question} sens=#{sens} parametres=#{parametres}")
 end
 
 def basculer_le_sens(page, carte)
@@ -132,6 +133,29 @@ def basculer_le_sens(page, carte)
   raise "sens basculé : #{apres}" unless apres == (carte.transmettre? ? ['Données utiles disponibles', false] : ['Données à partager :', true])
 
   apres
+end
+
+def parametres_masques(page, carte)
+  zone = page.find("#recommandation_#{carte.id}")
+  champ = zone.find("textarea[name='recommandation[parametres_a_saisir]']", visible: :all)
+  masque = -> { zone.find(".fr-input-group:has(##{champ[:id]})", visible: :all)[:class].split.include?('fr-hidden') }
+  averti = -> { zone.has_text?('Videz ce champ avant d’enregistrer', wait: 1) }
+  initial = carte.transmettre? ? 'Partager des données' : 'Récupérer des données'
+  lu_en = lambda do |valeur|
+    zone.choose('Récupérer des données', allow_label_click: true)
+    champ.set(valeur)
+    zone.choose('Partager des données', allow_label_click: true)
+    [masque.(), averti.()]
+  end
+  vide = lu_en.('')
+  rempli = lu_en.('Vérif paramètres')
+  zone.choose('Récupérer des données', allow_label_click: true)
+  retour = [masque.(), averti.()]
+  champ.set(carte.parametres_a_saisir.to_s)
+  zone.choose(initial, allow_label_click: true)
+  raise "paramètres vides #{vide}, remplis #{rempli}, retour #{retour}" unless [vide, rempli, retour] == [[true, false], [false, true], [false, false]]
+
+  "vide=#{vide} rempli=#{rempli} retour=#{retour}"
 end
 
 def changer_l_ordre(page, ctx)
