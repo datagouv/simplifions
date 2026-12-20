@@ -36,6 +36,7 @@ Index for `simplifions-verify`. One file per user-facing feature; each holds the
 - [admin-vocabulaires.md](admin-vocabulaires.md) — add a vocabulaire row in the administration, then delete it.
 - [admin-fiche-demarche.md](admin-fiche-demarche.md) — a saved démarche is edited in place beside its `État et actions` column (save, refused field), intégrations chosen from a card's modal.
 - [admin-supprimer-demarche.md](admin-supprimer-demarche.md) — delete from the edit page: the confirmation names the row and what goes with it (démarche drive created, organisation cancelled).
+- [admin-organisation-solutions-recommandees.md](admin-organisation-solutions-recommandees.md) — an organisation's fiche refuses `Privé`, an unchecked or checked box and its own deletion when a recommended solution would become private; the refused box stays shown in the `Solutions` list.
 - [admin-saisies-controlees.md](admin-saisies-controlees.md) — the four admin fields that broke the public site: URL completed, statut and public/privé closed, slug format refused, empty slug tiré du nom.
 - [import-grist.md](import-grist.md) — import the catalogue from Grist into a throwaway database; every solution image attached, data.gouv chained.
 - [contenu-html-grist.md](contenu-html-grist.md) — the HTML typed in Grist markdown fields (DSFR callout, `<hr>`) shows on the public pages, never `raw HTML omitted`.

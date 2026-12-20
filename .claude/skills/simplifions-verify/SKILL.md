@@ -98,7 +98,7 @@ docker compose --profile verify stop chrome firefox
 
 Run it right after the last drive: idle browsers keep their memory. A worktree made only to drive is removed once its evidence is copied out, `bin/remove_worktree.sh <nom>` from the main checkout.
 
-Leave `tmp/verify/*/` in place. Each drive deletes what it creates, in its `ensure`; a drive killed midway can leave a `Vérif verify-map <browser>` row: remove it with `docker compose run --rm web bin/rails runner 'Vocabulaire.where("nom LIKE ?", "Vérif verify-map%").destroy_all'` (same for `Demarche` and `Solution`).
+Leave `tmp/verify/*/` in place. Each drive deletes what it creates, in its `ensure`; a drive killed midway can leave a `Vérif verify-map <browser>` row: remove it with `docker compose run --rm web bin/rails runner 'Vocabulaire.where("nom LIKE ?", "Vérif verify-map%").destroy_all'` (same for `Demarche`, then `Solution` and `Organisation`: an organisation operating a recommended solution refuses its deletion while the démarche exists).
 
 ## Rules
 
