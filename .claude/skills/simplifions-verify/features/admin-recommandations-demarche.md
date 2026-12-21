@@ -22,7 +22,7 @@ Preconditions: logged in; mutating then undone. Démarche: the visible one with 
 
 - **Blocks.** Cards plus données utiles lines on the démarche page = `demarche.recommandations.count`.
 - **Add.** `/admin/recommandations/new?demarche_id=<id>` → démarche selected, encart lists all its recommandations; save as `Donnée utile` with `Position` 99 → stays on `/admin/recommandations/<id>/edit`, database count +1.
-- **Context.** Open the accordion: table visible; `Voir la fiche <démarche>` opens the démarche, which lists the new donnée utile with position 99, its line in a données utiles window.
+- **Context.** Open the accordion: table visible; `Voir la fiche <démarche>` opens the démarche, which lists the new donnée utile (position 99) last of its card's numbered ones, with its rank there (`Position <n>`, `n` the count of numbered données utiles of that card), its line in a données utiles window.
 - **Undo.** `/admin/recommandations/<id>/edit`, `Supprimer` → count back to its start.
 - **Proof.** `tmp/verify/admin-recommandations-demarche/`, including `etroit-320` (no horizontal scroll).
 

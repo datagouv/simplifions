@@ -19,7 +19,7 @@ Drive: `features/admin-recommandations-avec-la-demarche.rb` (SKILL.md § Drive).
 
 Preconditions: logged in. Creates its own hidden démarche `Vérif reco-demarche <browser>` (slug `verif-reco-demarche-<browser>`) and deletes it with its recommandations; solutions: the first two public APIs.
 
-- **Hidden démarche.** `Ajouter une solution recommandée`, window: `Solution` first API (no `Type de recommandation`: always a `Solution recommandée`), `Enregistrer` → state bar `Publier` → `/demarches/<slug>` shows one card, the first API's; in base the recommandation is visible, without draft.
+- **Hidden démarche.** `Ajouter une solution recommandée`, window: `Solution` first API (no choice of niveau: always a solution recommandée; `Type de recommandation` is the choice `Récupérer des données` or `Partager des données`), `Enregistrer` → state bar `Publier` → `/demarches/<slug>` shows one card, the first API's; in base the recommandation is visible, without draft.
 - **Preview.** Same window with the second API → the state bar shows `Brouillon non publié` and `Prévisualiser`; the preview window shows two cards, the public page still one.
 - **Abandon.** `Abandonner le brouillon`, accept the confirmation → the second API's card is gone, still one card on the public page, the first recommandation still in base.
 - **Preview as published.** Add the second API again, state bar `Publier` (two cards, first API first); `Changer l’ordre`, the second API's field `Position` `1` then Enter → state bar `Brouillon non publié`, `Prévisualiser`, `Abandonner le brouillon`; the preview's cards, second API first, differ from the public page's, then equal them after `Publier le brouillon`, as the state bar's button reads once the démarche is published.

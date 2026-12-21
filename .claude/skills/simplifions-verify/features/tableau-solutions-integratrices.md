@@ -7,7 +7,7 @@ In the cas d'usage tab « Solutions ayant intégré ces données », a « Cartes
 - `tableau-integratrices-arrivee` on a desktop the tab opens on `Tableau comparatif` when the table is useful, sorted by « Le plus de données intégrées », no card; on a phone, or with one datum or one solution, on `Cartes`.
 - `tableau-integratrices-tri` « Trier par » `Titre` or « Le plus de données intégrées » orders cards and tables alike.
 - `tableau-integratrices-tableau` « Tableau comparatif » shows one table per category, columns grouped by bouquet, one per useful datum.
-- `tableau-integratrices-annonce` each cell reads as solution, group, datum and `Intégrée` or `Non intégrée`.
+- `tableau-integratrices-annonce` each cell reads as solution, group, datum and `Obtenue`, `Intégrée` or `Non intégrée`; `Obtenue` or `Intégrée` may carry a mention of the path when it goes through a brique.
 - `tableau-integratrices-mobile` at 375 px the table scrolls inside its container, the solution name frozen.
 - `tableau-integratrices-sans-js` without JavaScript cards and tables both show, no choice, no sort menu.
 
@@ -28,7 +28,7 @@ Preconditions: a visible démarche where `Demarche#tableau_comparatif_utile?`, a
 - **Sort cards.** `select 'Titre', from: 'Trier par :'`: every visible list (`[data-tri-solutions-target=liste]`, children `data-nom`) is in French alphabetical order; `Le plus de données intégrées`: back to the served order (`integratrices_par_categorie`).
 - **Table.** `choose('Tableau comparatif', allow_label_click: true)`: cards hide, one table per category, already in the order last chosen; sort back by data: served order.
 - **Columns.** `th[scope=colgroup]` texts equal `groupes_donnees_utiles` titles; `th[scope=col]` count minus two equals `donnees_utiles.size`; no sort button in the headers.
-- **Announcement.** A cell's `headers` resolve to solution, group, datum; its text is `Intégrée` or `Non intégrée`.
+- **Announcement.** On a `Non intégrée` cell and a plain `Intégrée` cell, the `headers` resolve to solution, group, datum and the text is that word alone; an `Obtenue` cell or one with the mention of a path is not read.
 - **Mobile.** Window 375 wide: `document.documentElement.scrollWidth <= clientWidth`, the table container scrolls; after `scrollLeft = 400`, the first row's name cell is at the container's left edge and its counter has scrolled away under it (only the name is frozen).
 - **No JS.** Quit the JS session, then `Verify.session(javascript: false)`: cards and tables both shown, no choice, no sort menu.
 

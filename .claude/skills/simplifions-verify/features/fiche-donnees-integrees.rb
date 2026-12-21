@@ -16,7 +16,7 @@ Fenetre = Struct.new(:demarche, :oeil, :carte, :modale)
 
 def demarche_avec_integratrices(tableau_utile: nil)
   Demarche.visibles.order(:id).find do |demarche|
-    demarche.donnees_utiles.any? && demarche.recommandations_publiees.any? { it.solutions_integratrices.exists? } &&
+    demarche.donnees_utiles.any? && demarche.cartes_a_recuperer.any? { it.solutions_integratrices.exists? } &&
       (tableau_utile.nil? || demarche.tableau_comparatif_utile? == tableau_utile)
   end
 end

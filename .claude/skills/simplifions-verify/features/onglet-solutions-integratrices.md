@@ -1,6 +1,6 @@
 # Onglet des solutions ayant intégré les données
 
-A cas d'usage page has two tabs: « Données disponibles et utiles (N) » and « Solutions ayant intégré ces données (N) ». The second groups, by category (logiciel métier, brique, site), the solutions that integrated at least one useful published datum, with the same card and window as the first tab, the counter at the cas d'usage total.
+A cas d'usage page has two tabs, « Données disponibles et utiles (N) » and « Solutions ayant intégré ces données (N) », and a third, « Données à partager (N) », only when it has recommandations « Partager des données » (none in the imported catalogue today). The second groups, by category (logiciel métier, brique, site), the solutions that integrated at least one useful published datum, with the same card and window as the first tab, the counter at the cas d'usage total.
 
 ## Sub-features
 

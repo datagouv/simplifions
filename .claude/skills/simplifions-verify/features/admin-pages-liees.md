@@ -23,7 +23,7 @@ Read-only. Preconditions: catalogue imported (démarche 23 has a 2 947-character
 
 - **Text area.** The longest visible contexte, its `Contexte` field: `scrollHeight <= clientHeight`, hint `Markdown accepté`.
 - **Public page.** `Voir la page publique` opens `/demarches/<slug>` in a new window.
-- **Référentiel.** `Démarche gérée par :`: one `?` per checked fournisseur de services (list closed), named `Fiche de <nom> (nouvel onglet)`; `Catégorie de solution` and `Type de simplification`: at 1280 px 3 vocabulaires per row, each `?` right of its label (`trois_colonnes`). The first fournisseur's and the first non-usager vocabulaire's `?` open `/admin/types_acteurs/<id>` and `/admin/vocabulaires/<id>` (button `Modifier`) in a new window, the form stays open. At 375 px, one per row. Filtering on `fiche de` (the hidden link text) shows no box.
+- **Référentiel.** `Démarche gérée par :`: one `?` per checked fournisseur de services (list closed), named `Fiche de <nom> (nouvel onglet)`; `Catégorie de solution` and `Type de simplification`: at 1280 px 3 vocabulaires per row, each `?` right of its label (`trois_colonnes`). The first fournisseur's and the first vocabulaire the form offers' `?` (not `API` nor `Jeu de données`, absent from a démarche) open `/admin/types_acteurs/<id>` and `/admin/vocabulaires/<id>` (button `Modifier`) in a new window, the form stays open. At 375 px, one per row. Filtering on `fiche de` (the hidden link text) shows no box.
 - **Recommandation.** `Voir la fiche <solution>` opens the solution's form.
 - **Proof.** `tmp/verify/admin-pages-liees/`, including `referentiel-trois-colonnes`, `referentiel-375` and `etroit-320` (no horizontal scroll).
 

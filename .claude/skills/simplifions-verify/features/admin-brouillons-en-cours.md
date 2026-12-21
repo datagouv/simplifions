@@ -9,7 +9,7 @@ The démarches and solutions lists mark with a `Brouillon` badge every row whose
 
 ## How to get to it (user POV)
 
-- `/admin/demarches` or `/admin/solutions` → `État` `En brouillon` → `Filtrer`. Admin only.
+- `/admin/demarches` or `/admin/solutions` → `Filtres` (the select `État` sits behind it) → `État` `En brouillon` → `Filtrer`. Admin only.
 
 ## Driving it with Capybara
 

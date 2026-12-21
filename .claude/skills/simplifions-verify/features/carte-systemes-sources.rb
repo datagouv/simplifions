@@ -5,7 +5,7 @@ DOSSIER = 'carte-systemes-sources'.freeze
 def que_des_sources?(recommandation) = recommandation.donnees_attendues.any? && recommandation.donnees_attendues.all?(&:categorie_systeme_source?)
 
 def recommandation_a_sources
-  Recommandation.niveau_2.parues.joins(:demarche).merge(Demarche.visibles).find { que_des_sources?(it) && it.moyens_acces.any? }
+  Recommandation.niveau_2.recuperer.parues.joins(:demarche).merge(Demarche.visibles).find { que_des_sources?(it) && it.moyens_acces.any? }
 end
 
 def carte(page, recommandation) = page.find("##{ActionView::RecordIdentifier.dom_id(recommandation)}")
@@ -40,7 +40,7 @@ end
 Verify.drive(__FILE__) do |page|
   recommandation = recommandation_a_sources
   champ = nil
-  Verify.check('Mots') { champ = mots(page, recommandation) }
+  Verify.check('Mots') { champ = mots(page, recommandation || raise('aucune recommandation à systèmes sources en base : voir Preconditions')) }
   Verify.check('Annonce') { annonce(page, champ) }
   Verify.check('Compteurs') { compteurs(page, recommandation) }
   Verify.check('Proof') { Verify.evidence(DOSSIER, page, 'fin') }
