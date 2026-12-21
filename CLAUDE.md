@@ -51,7 +51,7 @@ Formulaire ou liste admin en DSFR : regarder d'abord le `DsfrFormBuilder` de Dat
 - DSFR d'abord : composants et utilitaires `fr-*` (plugin `dsfr-skill`). Une classe dans `application.css` seulement si aucun utilitaire ne convient.
 - `hidden` ne masque pas un élément DSFR (`.fr-btn`, `.fr-grid-row`…) : utiliser la classe `fr-hidden`.
 - Nouvelle page publique : route, spec de requête, et une entrée dans les deux plans du site (`sitemap.html.erb` et `sitemap.xml.erb`).
-- Chaque vue créée ou modifiée passe `/accessibility:audit <fichier>` (plugin `accessibility`) avant la PR.
+- Chaque vue créée ou modifiée passe `/accessibility:audit <fichier>` (plugin `accessibility`) avant la PR, puis de nouveau avant le push d'une correction de revue qui la touche.
 
 ## Tests et style
 - Un spec s'écrit seulement quand il porte une intention venue d'ailleurs que du code (un bug reproduit, un parcours décrit dans le ticket, un cas à risque…) : la liste est dans `.claude/skills/simplifions-ship/red-green-commit.md` § When a step gets a test. Sinon, le parcours de la carte de vérif suffit comme preuve. Un spec qui casse alors qu'aucun changement de comportement n'est voulu se signale dans la PR, pour Thomas ; on ne le modifie jamais pour qu'il passe. Une page = `spec/requests/`.
