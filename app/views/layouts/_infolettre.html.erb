@@ -1,0 +1,39 @@
+<% message = flash[:infolettre] %>
+<% adresse_fausse = message == "adresse_invalide" %>
+<div class="fr-follow" id="infolettre">
+  <div class="fr-container">
+    <div class="fr-grid-row">
+      <div class="fr-col-12">
+        <div class="fr-follow__newsletter">
+          <div>
+            <h2 class="fr-h5">Abonnez-vous à notre lettre d’information</h2>
+            <p class="fr-text--sm">… pour connaître les actualités et les nouvelles fonctionnalités de Simplifions.data, ainsi que les nouvelles démarches référencées !</p>
+          </div>
+          <div>
+            <%= form_with scope: :infolettre, url: infolettre_path, data: { turbo: false } do |f| %>
+              <div class="fr-input-group<%= " fr-input-group--error" if adresse_fausse %>">
+                <%= f.label :email, "Votre adresse e-mail (ex. : nom@example.com)", class: "fr-label" %>
+                <div class="fr-input-wrap fr-input-wrap--addon">
+                  <%= f.email_field :email, class: "fr-input#{" fr-input--error" if adresse_fausse}", autocomplete: "email", required: true, spellcheck: false,
+                                            placeholder: "Votre adresse e-mail (ex. : nom@example.com)", title: "Votre adresse e-mail (ex. : nom@example.com)",
+                                            aria: { describedby: "infolettre_email_aide infolettre_email_messages", invalid: (true if adresse_fausse) } %>
+                  <%= f.button "S’abonner", type: "submit", class: "fr-btn", title: "S’abonner à notre lettre d’information" %>
+                </div>
+                <div class="fr-messages-group" id="infolettre_email_messages" aria-live="polite">
+                  <% if message %>
+                    <p class="fr-message fr-message--<%= message == "demande_envoyee" ? "valid" : "error" %>"><%= t("infolettre.#{message}") %></p>
+                  <% end %>
+                </div>
+              </div>
+              <div class="fr-sr-only" aria-hidden="true">
+                <%= f.label :reference, "Ne pas remplir ce champ" %>
+                <%= f.text_field :reference, tabindex: -1, autocomplete: "off" %>
+              </div>
+              <p id="infolettre_email_aide" class="fr-hint-text">En renseignant votre adresse e-mail, vous acceptez de recevoir nos actualités par courriel. Vous pouvez vous désinscrire à tout moment à l’aide des liens de désinscription ou en nous contactant.</p>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

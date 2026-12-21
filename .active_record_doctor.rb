@@ -9,6 +9,7 @@ ActiveRecordDoctor.configure do
     "schema_migrations",
     # tables d'Active Storage et d'active_storage_db : leur schéma n'est pas le nôtre
     /\Aactive_storage_/,
+    /\Asolid_cache_/,
     /\Asolid_queue_/,
     "versions"
   ]

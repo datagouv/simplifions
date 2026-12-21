@@ -93,7 +93,7 @@ RSpec.describe 'Contact' do
       ))
       expect(response.parsed_body.at('a[href^="mailto:"]').text).to eq('Ouvrir un e-mail déjà pré-rempli')
       expect(response.body).to include('href="/contact/contenu"')
-      expect(response.parsed_body.css('input, textarea')).to be_empty
+      expect(response.parsed_body.css('main input, main textarea')).to be_empty
     end
 
     it 'présente le modèle prêt à l’emploi, puis les modèles à copier soi-même' do

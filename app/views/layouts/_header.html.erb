@@ -44,7 +44,7 @@
         Fermer
       </button>
       <div class="fr-header__menu-links"></div>
-      <% if controller_path.start_with?("admin/") %>
+      <% if page_d_administration? %>
         <nav class="fr-nav" role="navigation" aria-label="Menu de l’administration">
           <ul class="fr-nav__list">
             <li class="fr-nav__item">
