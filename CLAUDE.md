@@ -42,6 +42,7 @@ Formulaire ou liste admin en DSFR : regarder d'abord le `DsfrFormBuilder` de Dat
 - Contrôleur : lit les paramètres, charge, rend. Aucune règle métier.
 - Modèle : règles métier, validations, scopes.
 - `normalizes` s'applique aussi à `where` et `find_by` : sur une colonne filtrée par un scope, un normaliseur qui rend `nil` (`presence`) change le sens du scope ; préférer `strip`, et tester le scope avec la valeur brute.
+- Deux tables liées par une même valeur (sans clé étrangère, ex. `solutions.categorie` et `vocabulaires.nature`) : une association `belongs_to … foreign_key:, primary_key:` préchargée avec `includes`, plutôt qu'un cache passé en argument aux méthodes et aux vues.
 - Vue : affiche seulement. Morceau d'interface répété → composant dans `app/components/` (ex. `SolutionCardComponent`) ; mise en forme → helper.
 - Import Grist et data.gouv : les interactors et organizers existants (`app/interactors/`, `app/organizers/`).
 - Pas de nouvelle couche (service, form object, presenter) pour un seul usage : on extrait à la troisième répétition.
