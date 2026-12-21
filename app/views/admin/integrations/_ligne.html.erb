@@ -61,7 +61,7 @@
       <% vers_une_api = liste.in?(%i[integrees fournies fournisseuses]) && ligne.persisted? %>
       <% paire_en_attente = vers_une_api && ligne.paire_en_attente? %>
       <% avec_demarches = vers_une_api && !paire_en_attente %>
-      <% recommandee = avec_demarches && ligne.demarches_a_proposer.exists? %>
+      <% recommandee = avec_demarches && ligne.demarches_a_proposer? %>
       <div class="ligne-rangee ligne-des-actions fr-grid-row--right">
         <% if recommandee %>
           <% cochees = ligne.demarches_cochees_ids.size %>
@@ -81,7 +81,7 @@
       <% if paire_en_attente %>
         <p class="fr-hint-text fr-mt-1w fr-mb-0">Démarches : à cocher une fois le changement publié.</p>
       <% elsif avec_demarches && !recommandee %>
-        <p class="fr-hint-text fr-mt-1w fr-mb-0">Aucune démarche ne recommande l’API.</p>
+        <p class="fr-hint-text fr-mt-1w fr-mb-0">Aucune carte de démarche ne compte l’API.</p>
       <% end %>
       <%= render "admin/integrations/utiles_a_retirer", **annonce if a_retirer.any? %>
     <% end %>
