@@ -80,7 +80,7 @@ def referentiel(page, demarche)
   acteur = demarche.types_acteurs.order(:nom).first
   formulaire = "/admin/demarches/#{demarche.id}/edit"
   fiche_en_nouvel_onglet(page, liens_des_fournisseurs(page, demarche), acteur, "/admin/types_acteurs/#{acteur.id}", formulaire)
-  vocabulaire = Vocabulaire.where.not(categorie: 'usager').order(:id).first
+  vocabulaire = Vocabulaire.proposables.where(categorie: %w[solution type_simplification]).order(:id).first
   groupe = page.find(:fieldset, Vocabulaire.human_attribute_name("categorie.#{vocabulaire.categorie}"))
   page.scroll_to(groupe, align: :center)
   Verify.evidence(DOSSIER, page, 'referentiel-trois-colonnes', trois_colonnes(page))

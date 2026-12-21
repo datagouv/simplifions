@@ -14,7 +14,7 @@ A refused admin form shows a titled summary (`2 erreurs à corriger`) at its top
 
 ## How to get to it (user POV)
 
-- Dashboard `/admin` → `Démarches` → `Ajouter une démarche`; leave `Nom` empty, click `Publier` in the `État et actions` column (sends `visible=1`, so the slug is required too).
+- Dashboard `/admin` → `Démarches` → `Ajouter une démarche`; leave `Nom` empty (and the optional `Rang`, which adds no error), click `Publier` in the `État et actions` column (sends `visible=1`, so the slug is required too).
 - `/admin/recommandations/new`, `Publier` with nothing chosen (`Enregistrer` is disabled until a field changes).
 
 ## Driving it with Capybara

@@ -36,7 +36,7 @@ def confirmation_annulee(page, organisation)
 end
 
 def organisation_annulee(page)
-  organisation = Organisation.order(:id).find { |o| o.solutions_rendues_privees.exists? }
+  organisation = Organisation.order(:id).find { |o| o.solutions_rendues_privees.any? }
   confirmation = confirmation_annulee(page, organisation)
   en_base = ActiveRecord::Base.uncached { Organisation.where(id: organisation.id).count }
   raise 'organisation supprimée' unless en_base == 1

@@ -1,6 +1,6 @@
 # Prévenir avant de quitter un formulaire modifié
 
-An admin form that was changed and not saved asks `Quitter sans enregistrer les modifications ?` before the page goes away: any Turbo link (breadcrumb, a row of the list), the browser back button, another form on the page (`Supprimer`, `Se déconnecter`), and the browser's own prompt on reload or close. Saving never asks. A form re-rendered with errors (422) counts as changed. Only fields with a `name` count (filter inputs do not).
+An admin form that was changed and not saved asks `Quitter sans enregistrer les modifications ?` before the page goes away: any Turbo link (breadcrumb, a row of the list), the browser back button, another form on the page (`Supprimer`, `Se déconnecter`), and the browser's own prompt on reload or close. Saving never asks. A form re-rendered with errors (422) counts as changed. Only fields with a `name` count (filter inputs do not). On a démarche fiche, text typed in a recommandation card and not saved also makes leaving ask `Quitter sans enregistrer les modifications ?`.
 
 ## Sub-features
 

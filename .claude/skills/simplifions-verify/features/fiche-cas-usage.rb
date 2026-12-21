@@ -117,7 +117,7 @@ Verify.drive(__FILE__) do |page|
   Verify.check('Proof') do
     demarche = Demarche.visibles.find_by!(nom: Demarche.visibles.find { |d| d.titre == titre }.nom)
     Verify.evidence('fiche-cas-usage', page, 'accordeon-ouvert',
-      "slug=#{demarche.slug} recommandations_niveau_2=#{demarche.recommandations.visibles.niveau_2.count} " \
+      "slug=#{demarche.slug} cartes_a_recuperer=#{demarche.cartes_a_recuperer.size} " \
       "accordeons_ouverts=#{section.all('button[aria-expanded=true]').size}")
   end
 

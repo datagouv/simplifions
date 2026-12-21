@@ -44,7 +44,7 @@ def verifier_les_integrations(page, demarche, cible)
   page.scroll_to(carte, align: :center)
   texte = carte.text.squish
   categorie = cible.integratrice.categorie.presence_in(Solution::CATEGORIES_INTEGRATRICES)
-  resume = "#{categorie ? Vocabulaire.nom_de(categorie) : 'Autres'} (1) : #{cible.integratrice.nom}"
+  resume = "#{categorie ? Vocabulaire.nom_de(categorie) : 'Autres'} (1) : #{cible.integratrice.nom.squish}"
   liste = carte.find('.integratrices-par-categorie').text.squish
   raise "carte : #{texte}" unless carte.has_css?('h4', exact_text: 'Intégrations (1)') && liste.include?(resume)
 

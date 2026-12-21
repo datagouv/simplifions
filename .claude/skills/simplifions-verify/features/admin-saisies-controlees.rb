@@ -25,7 +25,7 @@ def reselectionner_en_production(page)
 end
 
 def statut_en_liste(page)
-  integration = Integration.en_production.order(:id).first
+  integration = Integration.consomme.en_production.order(:id).first
   page.visit("/admin/integrations/#{integration.id}/edit")
   options = options_du_statut(page)
   reselectionner_en_production(page)

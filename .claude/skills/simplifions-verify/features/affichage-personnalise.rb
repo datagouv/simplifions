@@ -195,6 +195,7 @@ def affichage_ancres(page, demarche, largeur)
   page.execute_script('window.scrollTo(0, 2500)')
   page.click_button(BOUTON)
   page.assert_selector('button.fr-tag', count: 3)
+  attendre_la_fin_du_depliage(page)
   page.execute_script("location.hash = '#contexte-et-cadre-juridique'")
   cible_sous_l_entete(page, 'contexte-et-cadre-juridique', "ancre-bandeau-ouvert-#{largeur}")
 end

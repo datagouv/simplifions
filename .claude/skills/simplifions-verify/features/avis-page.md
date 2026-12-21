@@ -1,6 +1,6 @@
 # Avis sur la page
 
-At the end of every article, fiche démarche and fiche solution, the reader answers « Cette page vous a-t-elle été utile ? » by choosing one of three DSFR rich radios with the Je donne mon avis smileys (Non, Moyennement, Oui), then `Envoyer mon avis`, which sends one Matomo event named after the choice, the page type and name as its context (`Démarche : <nom>`, `Solution : <nom>`, `Article : <titre>`); the page thanks the reader, offers a link to write to the team (what is missing after Non or Moyennement, a remark after Oui), the pre-filled « Avis sur une page » e-mail of the contact page, citing the page. `Envoyer mon avis` stays disabled until a choice is made; once sent, the choice is locked.
+At the end of every article, fiche démarche and fiche solution, the reader answers « Cette page vous a-t-elle été utile ? » by choosing one of three DSFR rich radios with the Je donne mon avis smileys (Non, Moyennement, Oui), then `Envoyer mon avis`, which sends one Matomo event named after the choice, the page type and name as its context (`Démarche : <nom>`, `Solution : <nom>`, `Article : <h1>`, the article's H1); the page thanks the reader, offers a link to write to the team (what is missing after Non or Moyennement, a remark after Oui), the pre-filled « Avis sur une page » e-mail of the contact page, citing the page. `Envoyer mon avis` stays disabled until a choice is made; once sent, the choice is locked.
 
 ## Sub-features
 
@@ -29,7 +29,7 @@ Preconditions: one visible démarche and one visible fiche solution (Grist impor
 - **Vote unique.** The three radios are disabled and `Envoyer mon avis` is gone.
 - **Vote solution.** On the first visible fiche solution, choose `Oui` and send: its event is sent, `Merci pour votre avis !` shows with the link `Écrivez-nous` to `/contact/donner-son-avis?solution=<slug>`, not `Dites-nous ce qui manque`.
 - **Vote article.** On `/articles/qu-est-ce-qu-une-api`, choose `Moyennement` and send: its event is sent, and the link to `/contact/donner-son-avis?article=qu-est-ce-qu-une-api` shows.
-- **Vote après lecture.** On `/articles/qu-est-ce-qu-une-api`, press `End` and wait for the `Lecture` event (30 s), then choose `Oui` and send: the event is named `Oui (après lecture) — Article : <titre>`.
+- **Vote après lecture.** On `/articles/qu-est-ce-qu-une-api`, press `End` and wait for the `Lecture` event (30 s), then choose `Oui` and send: the event is named `Oui (après lecture) — Article : <h1>`.
 - **Clavier.** On the fiche solution, focus `Non`, press `→`: `Moyennement` is chosen and nothing is sent; `Tab` reaches `Envoyer mon avis`, `Entrée` sends `Moyennement (avant lecture)`, and the focus lands on `Merci pour votre avis ! Vous avez répondu « Moyennement ».`, what a screen reader reads out.
 - **Axe.** axe-core (WCAG 2.1 A and AA) finds no violation in the block before and after a vote, in the Sommaire of the démarche, and on its `/contact/donner-son-avis` page.
 - **Renvoi sommaire.** On the démarche, then on the fiche solution, click `Donner votre avis sur cette page` in the Sommaire: the page jumps to the block, its title « Cette page vous a-t-elle été utile ? » visible, not under the sticky header.

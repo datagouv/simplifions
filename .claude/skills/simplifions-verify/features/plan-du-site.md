@@ -1,10 +1,10 @@
 # Plan du site
 
-The `Plan du site` page lists the site's eight entries, each a level-2 heading link; under `Cas d'usages`, `Solutions` and `Articles`, one link per visible cas d'usage, per visible solution fiche and per article, in alphabetical order; under `À propos`, the two doctrine pages and the `Guide pour la simplification`. A fiche whose description is cut for search engines and link previews keeps its apostrophes readable in `meta description` and `og:description`.
+The `Plan du site` page lists the site's eight entries, each a level-2 heading link; under `Cas d'usages`, `Solutions` and `Articles`, one link per visible cas d'usage, per visible solution with a page (an API too when it has « A une page solution ») and per article, in alphabetical order; under `À propos`, the two doctrine pages and the `Guide pour la simplification`. A fiche whose description is cut for search engines and link previews keeps its apostrophes readable in `meta description` and `og:description`.
 
 ## Sub-features
 
-- `feuilles` — one link per visible cas d'usage, solution fiche and article, alphabetical.
+- `feuilles` — one link per visible cas d'usage, solution with a page and article, alphabetical.
 - `a-propos` — doctrine pages and guide under `À propos`.
 - `mobile` — no horizontal scroll at 375 px.
 - `description-fiche` — a truncated fiche description shows `'`, never `&#39;`.
@@ -22,7 +22,7 @@ Drive: `features/plan-du-site.rb` (SKILL.md § Drive).
 Preconditions: baseline catalogue; one visible démarche whose chapo is longer than 155 characters and keeps an apostrophe once cut.
 
 - **Open.** Home, footer `Plan du site` → `/sitemap`.
-- **Feuilles.** The links of the list right under `Cas d'usages`, `Solutions`, `Articles` equal `Demarche.visibles.order(:nom)`, `Solution.visibles.fiches.order(:nom)` (names squished: the browser collapses spaces), the article titles sorted.
+- **Feuilles.** The links of the list right under `Cas d'usages`, `Solutions`, `Articles` equal `Demarche.visibles.order(:nom)`, `Solution.visibles.avec_page.order(:nom)` (names squished: the browser collapses spaces), the article titles sorted.
 - **À propos.** Its list reads the two doctrine pages then `Guide pour la simplification`.
 - **Mobile.** 375 wide: `scrollWidth` not above `innerWidth`.
 - **Description.** That démarche's page: `meta description` content contains `'` and no `&#39;`, `og:description` the same.
