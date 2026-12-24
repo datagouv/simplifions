@@ -74,13 +74,65 @@ RSpec.describe 'Infolettre' do
       expect(flash[:infolettre]).to eq('demande_envoyee')
     end
 
-    it 'prévient l’usager et l’équipe, sans l’adresse, quand Brevo refuse la demande' do
-      stub_request(:post, brevo).to_return(status: 400, body: '{"code":"invalid_parameter","message":"nom@example.com"}')
+    it 'prévient l’usager, et dit à l’équipe le motif du refus de Brevo sans l’adresse' do
+      refus = { code: 'invalid_parameter', message: 'Nom+Info@Example.com is blocked', contact: 'nom+info@example.com' }
+      stub_request(:post, brevo).to_return(status: 400, body: refus.to_json)
+
+      s_inscrire(email: 'nom+info@example.com')
+
+      expect(flash[:infolettre]).to eq('echec')
+      expect(Sentry).to have_received(:capture_message)
+        .with('Inscription à l’infolettre refusée par Brevo : HTTP 400',
+          extra: { 'code' => 'invalid_parameter', 'message' => '[adresse] is blocked' })
+    end
+
+    ['', '<html>', '[]'].each do |corps|
+      it "prévient l’usager et l’équipe quand Brevo refuse sans motif lisible (#{corps.inspect})" do
+        stub_request(:post, brevo).to_return(status: 400, body: corps)
+
+        s_inscrire(email: 'nom@example.com')
+
+        expect(flash[:infolettre]).to eq('echec')
+        expect(Sentry).to have_received(:capture_message)
+          .with('Inscription à l’infolettre refusée par Brevo : HTTP 400', extra: {})
+      end
+    end
+
+    it 'prévient l’usager et l’équipe quand le motif de Brevo contient un octet illisible' do
+      stub_request(:post, brevo).to_return(status: 400, body: "{\"message\":\"refus\xE9 nom@example.com\"}".b)
 
       s_inscrire(email: 'nom@example.com')
 
       expect(flash[:infolettre]).to eq('echec')
-      expect(Sentry).to have_received(:capture_message).with('Inscription à l’infolettre refusée par Brevo : HTTP 400')
+      expect(Sentry).to have_received(:capture_message)
+        .with('Inscription à l’infolettre refusée par Brevo : HTTP 400', extra: { 'message' => "refus\uFFFD [adresse]" })
+    end
+
+    {
+      'encodée pour une URL' => 'Nom%2BInfo%40example.com is blocked',
+      'coupée par un octet illisible' => "nom+in\xE9fo@example.com is blocked",
+      'dont le + est devenu une espace' => 'nom info@example.com is blocked'
+    }.each do |forme, message|
+      it "retire de l’alerte un motif qui cite l’adresse #{forme}" do
+        stub_request(:post, brevo).to_return(status: 400, body: "{\"code\":\"invalid_parameter\",\"message\":\"#{message}\"}".b)
+
+        s_inscrire(email: 'nom+info@example.com')
+
+        expect(flash[:infolettre]).to eq('echec')
+        expect(Sentry).to have_received(:capture_message)
+          .with('Inscription à l’infolettre refusée par Brevo : HTTP 400',
+            extra: { 'code' => 'invalid_parameter', 'message' => '[texte retiré : il peut contenir une adresse]' })
+      end
+    end
+
+    it 'prévient l’usager et l’équipe quand le code de Brevo est un nombre et son message est nul' do
+      stub_request(:post, brevo).to_return(status: 400, body: '{"code":400,"message":null}')
+
+      s_inscrire(email: 'nom@example.com')
+
+      expect(flash[:infolettre]).to eq('echec')
+      expect(Sentry).to have_received(:capture_message)
+        .with('Inscription à l’infolettre refusée par Brevo : HTTP 400', extra: { 'code' => '400', 'message' => '' })
     end
 
     it 'prévient l’usager et l’équipe quand Brevo ne répond pas' do

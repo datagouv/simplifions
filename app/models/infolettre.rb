@@ -14,7 +14,7 @@ class Infolettre
     reponse = demander_la_confirmation
     return true if reponse.is_a?(Net::HTTPSuccess)
 
-    Sentry.capture_message("Inscription à l’infolettre refusée par Brevo : HTTP #{reponse.code}")
+    Sentry.capture_message("Inscription à l’infolettre refusée par Brevo : HTTP #{reponse.code}", extra: motif_du_refus(reponse))
     false
   rescue KeyError, Timeout::Error, SocketError, SystemCallError, OpenSSL::SSL::SSLError, EOFError => e
     Sentry.capture_exception(e)
@@ -31,6 +31,20 @@ class Infolettre
     Net::HTTP.start(BREVO.host, BREVO.port, use_ssl: true, open_timeout: 5, read_timeout: 5) do |http|
       http.post(BREVO.path, corps, entetes)
     end
+  end
+
+  def motif_du_refus(reponse)
+    motif = JSON.parse(reponse.body.to_s)
+    return {} unless motif.is_a?(Hash)
+
+    motif.slice('code', 'message').transform_values { |texte| sans_adresse(texte.to_s.scrub) }
+  rescue JSON::ParserError
+    {}
+  end
+
+  def sans_adresse(texte)
+    masque = texte.gsub(/#{Regexp.escape(email)}/i, '[adresse]')
+    masque.match?(/@|%40/) ? '[texte retiré : il peut contenir une adresse]' : masque
   end
 
   def demande
