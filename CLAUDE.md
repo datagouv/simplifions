@@ -45,7 +45,7 @@ Formulaire ou liste admin en DSFR : regarder d'abord le `DsfrFormBuilder` de Dat
 - Deux tables liées par une même valeur (sans clé étrangère, ex. `solutions.categorie` et `vocabulaires.nature`) : une association `belongs_to … foreign_key:, primary_key:` préchargée avec `includes`, plutôt qu'un cache passé en argument aux méthodes et aux vues.
 - Vue : affiche seulement. Morceau d'interface répété → composant dans `app/components/` (ex. `SolutionCardComponent`) ; mise en forme → helper.
 - Import Grist et data.gouv : les interactors et organizers existants (`app/interactors/`, `app/organizers/`).
-- Pas de nouvelle couche (service, form object, presenter) pour un seul usage : on extrait à la troisième répétition.
+- Pas de nouvelle couche (service, form object, presenter) pour un seul usage : on extrait à la troisième répétition. Exception : un nouvel appel HTTP à un service externe vit dans un client, `app/clients/`, même pour un seul usage ; le modèle garde la règle métier.
 - Un secret propre à l'app (DSN Sentry, clé d'API) vit dans ses credentials chiffrés (`Rails.application.credentials`), pas dans une variable posée par l'infra (very_ansible) : l'ops déploie l'app, il ne porte pas sa configuration.
 
 ## Interface
