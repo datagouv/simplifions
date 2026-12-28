@@ -62,7 +62,7 @@ RSpec.describe 'Demarches' do
       expect(response.parsed_body.text).to include('Doctrine de référencement des démarches')
       expect(response.body).to include('href="/contact/nouveau-cas-usage"')
       expect(response.parsed_body.css('main a[href="/#redaction-contenu"]')).to be_empty
-      expect(response.body).to include('href="/doctrine-referencement-cas-usages"')
+      expect(response.body).to include('href="/doctrine-referencement-demarches"')
       expect(response.parsed_body.css('a.bouton-proposer-modification')).to be_empty
     end
 

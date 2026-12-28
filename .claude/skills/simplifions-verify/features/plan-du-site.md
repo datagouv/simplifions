@@ -8,11 +8,13 @@ The `Plan du site` page lists the site's eight entries, each a level-2 heading l
 - `a-propos` — doctrine pages and guide under `À propos`.
 - `mobile` — no horizontal scroll at 375 px.
 - `description-fiche` — a truncated fiche description shows `'`, never `&#39;`.
+- `ancienne-adresse` — the doctrine des démarches' former address leads to the new one, anchor kept.
 
 ## How to get to it (user POV)
 
 - Footer link `Plan du site` on every page → `/sitemap`.
 - The description: source of `/demarches/<slug>` or `/solutions/<slug>` (`meta name=description`, `meta property=og:description`), what a search engine or a shared link shows.
+- The doctrine: `/doctrine-referencement-demarches`; links published before the rename say `/doctrine-referencement-cas-usages#referencement-cas-usage`.
 - Anyone, no login.
 
 ## Driving it with Capybara
@@ -26,7 +28,8 @@ Preconditions: baseline catalogue; one visible démarche whose chapo is longer t
 - **À propos.** Its list reads the two doctrine pages then `Guide pour la simplification`.
 - **Mobile.** 375 wide: `scrollWidth` not above `innerWidth`.
 - **Description.** That démarche's page: `meta description` content contains `'` and no `&#39;`, `og:description` the same.
-- **Proof.** `tmp/verify/plan-du-site/<browser>-{bureau,mobile,description-fiche}.png` and `read-back.txt`: counts per entry against the base, widths, the description read.
+- **Ancienne adresse.** Visit `/doctrine-referencement-cas-usages#referencement-cas-usage`: the address becomes `/doctrine-referencement-demarches#referencement-cas-usage`, H1 `Doctrine de référencement des démarches`, the section title in view.
+- **Proof.** `tmp/verify/plan-du-site/<browser>-{bureau,mobile,description-fiche,ancienne-adresse}.png` and `read-back.txt`: counts per entry against the base, widths, the description read.
 
 ## Gotchas
 

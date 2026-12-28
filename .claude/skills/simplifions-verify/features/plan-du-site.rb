@@ -64,11 +64,23 @@ def description_partagee(page)
   Verify.evidence(DOSSIER, page, 'description-fiche', "slug=#{demarche.slug} description=#{description.inspect}")
 end
 
+def ancienne_adresse(page)
+  page.visit('/doctrine-referencement-cas-usages#referencement-cas-usage')
+  page.assert_selector 'h1', text: 'Doctrine de référencement des démarches'
+  adresse, haut = page.evaluate_script(<<~JS)
+    [location.pathname + location.hash, document.getElementById('referencement-cas-usage').getBoundingClientRect().top]
+  JS
+  Verify.evidence(DOSSIER, page, 'ancienne-adresse', "adresse=#{adresse} titre_de_section=#{haut.round}px")
+  raise "adresse #{adresse}" unless adresse == '/doctrine-referencement-demarches#referencement-cas-usage'
+  raise "titre de section à #{haut}px" unless haut.between?(-1, 300)
+end
+
 Verify.drive(__FILE__) do |page|
   Verify.check('Open') { ouvrir(page) }
   comptes = Verify.check('Feuilles') { feuilles(page) }
   Verify.check('À propos') { a_propos(page, comptes) }
   Verify.check('Mobile') { mobile(page) }
   Verify.check('Description') { description_partagee(page) }
-  Verify.check('Proof') { Verify.captures_presentes(DOSSIER, %w[bureau mobile description-fiche]) }
+  Verify.check('Ancienne adresse') { ancienne_adresse(page) }
+  Verify.check('Proof') { Verify.captures_presentes(DOSSIER, %w[bureau mobile description-fiche ancienne-adresse]) }
 end

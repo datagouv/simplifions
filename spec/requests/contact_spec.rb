@@ -79,7 +79,7 @@ RSpec.describe 'Contact' do
       get contact_path('nouveau-cas-usage')
 
       expect(response.parsed_body.at('h2.fr-h3').text).to eq('Proposer une nouvelle démarche')
-      expect(response.body).to include('Avant de nous écrire :', 'href="/doctrine-referencement-cas-usages"')
+      expect(response.body).to include('Avant de nous écrire :', 'href="/doctrine-referencement-demarches"')
       expect(response.body).not_to include('Informations à nous transmettre')
       expect(response.parsed_body.at('#adresse-message').text).to eq(email)
       expect(response.parsed_body.at('#objet-message').text).to eq("Proposition d'une nouvelle démarche")
