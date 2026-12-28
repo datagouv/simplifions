@@ -60,16 +60,34 @@ def cartes_lues(page)
 end
 
 def lien_attendu(solution, demarche)
-  return unless demarche.integratrices_par_categorie.any?
+  recommandee = demarche.id.in?(solution.demarche_ids_recommandantes)
+  return unless demarche.integratrices_par_categorie.any? && (recommandee || demarche.integratrices.exists?(solution.id))
 
-  vers_les_solutions(solution)[demarche.id.in?(solution.demarche_ids_recommandantes) ? 1 : 0]
+  vers_les_solutions(solution)[recommandee ? 1 : 0]
 end
 
 def compteur_attendu(solution, demarche)
-  return if demarche.id.in?(solution.demarche_ids_recommandantes)
+  return if demarche.id.in?(solution.demarche_ids_recommandantes) || !demarche.integratrices.exists?(solution.id)
 
   couverture = demarche.couverture(solution)
   [couverture.join('/'), 'API ou jeux de données intégrés', lien_attendu(solution, demarche)] if couverture.last.positive?
+end
+
+def donnees_integrees?(solution, demarche)
+  !demarche.id.in?(solution.demarche_ids_recommandantes) && demarche.couverture(solution).first.positive?
+end
+
+def compteurs_perdus(solution, lues)
+  avec_compteur = lues.select(&:last).map(&:first)
+  solution.demarches_simplifiables.select { donnees_integrees?(solution, it) && avec_compteur.exclude?(it.titre) }.map(&:nom)
+end
+
+def verifier_les_cartes(page, solution)
+  lues = cartes_lues(page)
+  perdus = compteurs_perdus(solution, lues)
+  raise "compteur absent de la page alors que #{solution.nom} intègre des données de : #{perdus.join(', ')}" if perdus.any?
+
+  cartes_attendues(solution).tap { |attendues| raise "cartes #{lues} au lieu de #{attendues}" unless lues == attendues }
 end
 
 def cartes_attendues(solution) = solution.demarches_simplifiables.map { [it.titre, false, true, lien_attendu(solution, it), compteur_attendu(solution, it)] }
@@ -96,8 +114,7 @@ end
 def cartes_de_cas_usage(page, solution)
   page.current_window.resize_to(1280, 1024)
   page.visit("/solutions/#{solution.slug}")
-  attendues = cartes_attendues(solution)
-  raise "cartes #{cartes_lues(page)} au lieu de #{attendues}" unless cartes_lues(page) == attendues
+  attendues = verifier_les_cartes(page, solution)
   raise 'carte encore cliquable en entier' if page.find(ZONE_CAS_USAGES).has_css?('.fr-enlarge-link', wait: 0)
 
   hauteurs = hauteurs_par_rangee(page)
@@ -137,15 +154,15 @@ end
 
 def logiciel_aux_compteurs
   Solution.visibles.where(categorie: 'logiciel_metier_cle_en_main').where.not(slug: nil)
-    .max_by { |logiciel| logiciel.demarches_simplifiables.count { compteur_attendu(logiciel, it) } }
+    .max_by { |logiciel| logiciel.demarches_simplifiables.count { donnees_integrees?(logiciel, it) } }
 end
 
 def compteurs_d_un_logiciel(page)
   solution = logiciel_aux_compteurs
   page.current_window.resize_to(1280, 1024)
   page.visit("/solutions/#{solution.slug}")
-  attendues = cartes_attendues(solution)
-  raise "cartes #{cartes_lues(page)} au lieu de #{attendues}" unless cartes_lues(page) == attendues
+  attendues = verifier_les_cartes(page, solution)
+  raise "aucun compteur attendu sur #{solution.slug}" if attendues.none?(&:last)
 
   page.scroll_to(page.find(ZONE_CAS_USAGES), align: :top)
   Verify.evidence('fiche-solution', page, 'compteurs', "slug=#{solution.slug} compteurs=#{attendues.map { it.last&.first }}")

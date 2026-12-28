@@ -1,10 +1,10 @@
 # Cartes citées dans un article
 
-An article cites solutions and cas d'usages as cards, in its spotlights and in the « Sont mentionnés dans cet article » carousel. Each card shows the catalogue record in the database: its name, its operator badge, its link.
+An article cites solutions and cas d'usages as cards, in its spotlights and in the « Sont mentionnés dans cet article » carousel. Each card shows the catalogue record in the database: its name, its link, and on a solution its operator badge.
 
 ## Sub-features
 
-- `article-cartes-base` each cited solution or cas d'usage card shows the record's name, operator badge and link from the database.
+- `article-cartes-base` each cited solution or cas d'usage card shows the record's name and link from the database, a solution card its operator badge too.
 - `article-cartes-masquee` a hidden record's card is left out; the article prose keeps its own link.
 
 ## How to get to it (user POV)
@@ -18,7 +18,7 @@ Drive: `features/article-cartes.rb` (SKILL.md § Drive).
 
 Preconditions:
 
-- App answers on `http://localhost:3101/up`.
+- Browsers up and doctor green (SKILL.md § Launch, § Doctor).
 - Visible solution `data-subvention` with an operator, visible démarche `tarification-cantine-scolaire-a-1eur`.
 
 - **Cards from the base.** Visit `/articles/guide-base-petites-collectivites`. The spotlight holding `Data.Subvention` links to `/solutions/data-subvention` with the record's `nom`, and its badge bolds `organisations.first.nom`. A link to `/demarches/tarification-cantine-scolaire-a-1eur` carries the démarche's `titre`.

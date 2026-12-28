@@ -11,7 +11,7 @@ A démarche or solution can carry a « Title SEO », typed in its admin form und
 
 ## How to get to it (user POV)
 
-- Admin: `/admin` → `Démarches` (or `Solutions`) → a row → `Title SEO` → `Publier` (on a published fiche `Enregistrer` keeps it in the draft, see admin-brouillon.md).
+- Admin: `/admin` → `Démarches` (or `Solutions`) → a row → `Title SEO` → `Publier` (on a published fiche `Enregistrer` keeps it in the draft, then `Publier le brouillon`, see admin-brouillon.md).
 - Visitor: the tab title and the shared-link title of `/demarches/<slug>` and `/solutions/<slug>`.
 
 ## Driving it with Capybara
@@ -26,8 +26,8 @@ Preconditions:
 
 - **Default.** `/demarches/<slug>`: tab `Démarche - <nom> | Simplifions.data.gouv.fr`.
 - **Too long.** Admin fiche of the démarche, `Title SEO` = 61 characters: the warning `Plus de 60 caractères : les moteurs de recherche coupent le titre au-delà.` shows under the field, which it describes (`aria-describedby`); 60 characters: no warning, no description; leaving by the breadcrumb `Démarches` asks `Quitter sans enregistrer les modifications ?`, accepted: nothing saved.
-- **Démarche.** Admin fiche, `Title SEO` = `Vérif title SEO <browser>`, the column's `Enregistrer` (a draft), then `Publier le brouillon` in the box `À la publication, 1 changement partira`: public tab and `og:title` read exactly `Vérif title SEO <browser>`, H1 still `<nom>`.
-- **Emptied.** Same field emptied, `Enregistrer`, `Publier`: the default tab title is back.
+- **Démarche.** Admin fiche, `Title SEO` = `Vérif title SEO <browser>`, the column's `Enregistrer` (a draft), then `Publier le brouillon`, under `À la publication, 1 changement partira`: public tab and `og:title` read exactly `Vérif title SEO <browser>`, H1 still `<nom>`.
+- **Emptied.** Same field emptied, `Enregistrer`, `Publier le brouillon`: the default tab title is back.
 - **Solution.** Same on `/admin/solutions/<id>/edit`, read on `/solutions/<slug>`.
 - **API.** The form of that API, without « A une page solution », has no visible `Title SEO` field.
 - **Proof.** Screenshots and `read-back.txt` (tab, H1, `og:title`, base values) in `tmp/verify/title-seo/`.

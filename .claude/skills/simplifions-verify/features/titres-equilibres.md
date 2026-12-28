@@ -9,7 +9,7 @@ A catalogue card title or a page's main title (H1) that wraps spreads its words 
 
 ## How to get to it (user POV)
 
-- Header menu `Cas d'usages` or `Solutions`, then any card; `/articles`, then any article.
+- Header menu `Cas d'usages` or header button `Solutions référencées`, then any card; `/articles`, then any article.
 - Anyone, no login. Shows only where a title wraps: phone width for most H1s, desktop for the longest card titles.
 
 ## Driving it with Capybara

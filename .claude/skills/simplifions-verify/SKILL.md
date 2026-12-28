@@ -40,7 +40,7 @@ Everything runs in Docker: Docker Desktop on a Mac (Apple silicon or Intel), Doc
 
 From a worktree made by `bin/setup_worktree.sh`, the commands run as written from the worktree: it has its own Compose stack and its own database, empty at first. Run `make import` there once before the first drive, otherwise drives that need catalogue rows fail (`Données utiles`).
 
-No `.env` and no `config/master.key` are needed in development (the only credential read is the Sentry DSN, optional).
+No `.env` and no `config/master.key` are needed in development (the two credentials read, the Sentry DSN and the Brevo key, are optional).
 
 ## Doctor
 

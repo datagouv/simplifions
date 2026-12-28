@@ -224,9 +224,9 @@ end
 def effacer_la_recherche(page)
   page.click_link 'Effacer la recherche'
   page.assert_current_path('/admin/vocabulaires')
-  lignes = [Vocabulaire.count, 50].min
+  lignes = Vocabulaire.count
   page.assert_selector 'tbody tr', count: lignes
-  Verify.evidence(DOSSIER, page, 'recherche-effacee', "url=#{page.current_path} lignes=#{lignes} en_base=#{Vocabulaire.count}")
+  Verify.evidence(DOSSIER, page, 'recherche-effacee', "url=#{page.current_path} lignes=#{lignes}")
 end
 
 Verify.drive(__FILE__) do |page|

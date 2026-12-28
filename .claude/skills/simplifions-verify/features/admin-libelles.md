@@ -24,7 +24,7 @@ Read-only: it opens existing catalogue rows and saves nothing. Preconditions: lo
 
 - **Values.** The selects (and the solution's category text) show the stored key's French label: `Type de recommandation` = `Donnée utile (API ou jeu de données)`, `Catégorie de solution : <the name of the « Catégorie de solution » word whose nature is the key>` shown as text (it changes through `Changer de catégorie`, see `admin-formulaire-solution.md`), `Type d’intégration` = `L’utilise`.
 - **Order.** The read-back lists each form's labels and legends in page order (own text, hint left out).
-- **Proof.** Screenshots and `read-back.txt` in `tmp/verify/admin-libelles/`. Saving a French option stores the key: `features/admin-vocabulaires.rb` selects `Usager` and reads back `categorie == "usager"`.
+- **Proof.** Screenshots and `read-back.txt` in `tmp/verify/admin-libelles/`. Saving a French option stores the key: `features/admin-vocabulaires.rb` opens the form with `Usager` already chosen and reads back `categorie == "usager"`.
 
 ## Gotchas
 
