@@ -22,7 +22,7 @@ On a cas d'usage page, a solution gets the point of a useful datum it does not i
 
 - `/demarches/<slug>`, unfold a « Via … » accordion, read the cards, click the eye; tab `Solutions ayant intégré ces données`, view `Tableau comparatif`.
 - `/solutions/<logiciel slug>`, section « Cas d'usages simplifiables »; `/solutions/<bouquet slug>`, section « Solutions intégrant … ».
-- Admin: `Solutions` → an API → tab `Sources redistribuées`; a source → tab `API qui la redistribuent`; a logiciel → tab `Solutions qu’elle intègre`; a redistribution row → `Modifier`.
+- Admin: `Solutions` → an API → tab `Sources redistribuées`; a source → tab `API qui la redistribuent`; a logiciel → tab `Solutions qu’elle intègre`; a redistribution row → `Voir la page de l’intégration <libellé>`.
 
 ## Driving it with Capybara
 

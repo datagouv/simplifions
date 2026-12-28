@@ -12,7 +12,7 @@ The site sends Matomo an event for each visitor gesture, filed by page zone. A l
 - endpoints: changing page and filtering the endpoints of a recommended API.
 - sirene: the Sirene demo reports its result, never the SIRET typed.
 - contact: choosing a solution to modify.
-- lecture: a fiche counts as read after 75 % and 30 s on the same view, counted only while the page is visible; a démarche counts each of its three views once.
+- lecture: a fiche counts as read after 74 % and 30 s on the same view, counted only while the page is visible; a démarche counts each of its three views once.
 - admin: no Matomo once logged in, Matomo back after logging out, with no manual reload.
 
 ## How to get to it (user POV)

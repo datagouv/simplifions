@@ -7,7 +7,7 @@ Draft. An integration has a draft, kept in one solution, its « porteuse »: the
 - Trash on a row that is online: the row stays, barred, class `retiree`, badge `Retirée · à publier`, one button `Remettre <nom>` that gets the focus; `Remettre` restores the row (focus on its `Supprimer` button); `Publier le brouillon` deletes it; `Abandonner le brouillon` restores it.
 - Row added to a published solution: badge `Ajoutée au brouillon`, only on the porteuse's fiche, absent from the public pages until `Publier le brouillon`; `Abandonner le brouillon` deletes it. Its trash deletes it at once (row and hidden forms removed by turbo-stream, focus on the message), the confirmation ending in `La suppression est immédiate, même pendant un brouillon : « Abandonner le brouillon » ne la remet pas.` That warning is on added rows only, in the row's trash and in `Supprimer` of the integration's own page; every other trash reads `… ?` alone.
 
-The tables fit the page width from 1024 px up. `<n>` counts the tab's integrations (two types between the same pair are two rows; a row added in the draft counts on the porteuse's fiche), and follows a row added or deleted in place, in every tab label (`Solutions qu’elle intègre` included), without a reload. A bouquet's `Solutions qui l’intègrent` tab also lists, read-only, each « Intégrée » intégration of one of its APIs as `<solution> — via <API>` with a `Voir la fiche` link to the API, where it is edited; `<n>` counts these lines too.
+The tables fit the page width from 1024 px up. `<n>` counts the tab's integrations (an intégratrice has one row per solution it integrates or provides, whatever the type; a row added in the draft counts on the porteuse's fiche), and follows a row added or deleted in place, in every tab label (`Solutions qu’elle intègre` included), without a reload. A bouquet's `Solutions qui l’intègrent` tab also lists, read-only, each « Intégrée » intégration of one of its APIs as `<solution> — via <API>` with a `Voir la fiche` link to the API, where it is edited; `<n>` counts these lines too.
 
 ## Sub-features
 
@@ -21,7 +21,7 @@ The tables fit the page width from 1024 px up. `<n>` counts the tab's integratio
 - `integrations-erreur` a refused row keeps its error on the row (`… elle-même`), described by its button; nothing saved.
 - `integrations-hors-regle` changing the other solution so that a démarche leaves the rule is refused on the row (spec only).
 - `integrations-ajouter` the last blank row of `API et données intégrées` and of `Solutions qui l’intègrent` adds one, typed `Intégrée` by its tab in the first (no type select, message `… (l’utilise) » : brouillon enregistré, non publié.`), badge `Ajoutée au brouillon`, absent from the other solution's fiche, then a blank row again; both tab counts +1 without a reload.
-- `integrations-modifier` link `Modifier l’intégration <libellé>` to the integration's own page (spec only).
+- `integrations-modifier` link `Voir la page de l’intégration <libellé>` to the integration's own page (spec only).
 - `integrations-supprimer-ajoutee` trash of an added row, confirmation with the immediate-deletion warning, row gone, focus on `supprimé`, the tab counts back without a reload; the same warning on `Supprimer` of its page.
 - `integrations-avertissement` no other trash carries the warning: an online row of a published solution, a row with a masked solution, a masked one to a published API, `Supprimer` of the page of an integration that is not added.
 - `integrations-masquees` with both solutions masked, a statut saves at once (`enregistré`) and the trash deletes at once (`supprimé`), no draft.
@@ -83,5 +83,5 @@ Bouquet, read-only: the solution with the most intégrations of its APIs (Bouque
 - A badge's text is upper-cased by the stylesheet in Chrome: read `Retirée · à publier` and `Ajoutée au brouillon` from the text content (`text(:all)`), not from the rendered text.
 - The row's turbo-stream replaces only the draft block of `État et actions` (`#brouillon-de-la-fiche`): the `Publiée` / `Masquée` badge and `Masquer` stay as loaded.
 - `Remettre` and `Supprimer` have no id: the focus is read from the text of the active element.
-- A save of the catalogue row leaves a paper_trail version on its integration when it changes a column; the draft itself (`brouillon`) is not versioned, but `Abandonner le brouillon` writes an `abandon` version.
+- A save of the catalogue row leaves a paper_trail version on its integration when it changes a column; a save kept in the draft writes a `brouillon` version, `Abandonner le brouillon` an `abandon` one.
 - The drive's `ensure` deletes the added integrations and the `Vérif verify-map <browser> …` solutions and empties the catalogue solution's brouillons of integrations; a drive killed midway can leave a draft on the catalogue solution: `Integration.portees_par(<solution>).update_all(brouillon: nil)` (rows added by the drive are `Integration.ajoutees`).

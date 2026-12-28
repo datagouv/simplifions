@@ -6,7 +6,7 @@ Wherever the admin offers or lists a solution (checkbox lists, select menus, int
 
 - `homonymes-selects` recommandation and intégration selects show `<nom> (<catégorie>)`.
 - `homonymes-cases` the `Solutions` checkbox lists of the forms show the same labels.
-- `homonymes-liste` the solutions list rows tell the homonyms apart by their catégorie label under the name.
+- `homonymes-liste` the solutions list rows tell the homonyms apart by their catégorie label after the name.
 - `homonymes-lignes` recommandation row names, solution H1 and breadcrumb (spec only).
 - `homonymes-sans-categorie` a solution without catégorie shows its name alone (not driven).
 

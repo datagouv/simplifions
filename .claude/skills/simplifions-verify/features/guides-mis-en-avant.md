@@ -1,18 +1,18 @@
 # Guides mis en avant
 
-The site puts its guides (articles) where a visitor looks for help. The home page has a section `Nos guides pour simplifier vos démarches` with three article cards (the commune guide, « Anticiper le parcours usager », « Prérequis et étapes d'intégration ») and a `Voir tous les articles` button. In the catalogue of cas d'usages or of solutions, filtered on `Communes et groupements`, the first page shows after its third result (after the last one when there are fewer) the sentence `Vous êtes une mairie ou une petite collectivité ? Nous vous recommandons cet article :` and a horizontal card of the commune guide; another filter or another page shows none. A shared article carries its image (`og:image`) and, for search engines, a schema.org `Article` with its publication and update dates.
+The site puts its guides (articles) where a visitor looks for help. The home page has a section `Nos guides pour simplifier vos démarches` with three article cards (the commune guide, « Anticiper le parcours usager », « Prérequis et étapes d'intégration ») and a `Voir tous les articles` button. In the catalogue of cas d'usages or of solutions, filtered on `Communes et groupements`, the first page shows after its third result (after the last one when there are fewer) the sentence `Vous êtes une mairie ou une petite collectivité ? Nous vous recommandons cet article :` and a horizontal card of the commune guide; another filter or another page shows none. A shared article carries its image (`og:image`) when it has one (today the commune guide only) and, for search engines, a schema.org `Article` with its publication and update dates.
 
 ## Sub-features
 
 - `guides-accueil` the home section: three cards, each opening its article, then `Voir tous les articles`.
 - `guides-catalogue-communes` the commune guide card after the third result of the catalogue filtered on communes, cas d'usages and solutions; absent with another filter.
-- `guides-partage` an article page gives `og:image` (its image) and a JSON-LD `Article` with `headline`, `datePublished`, `dateModified`.
+- `guides-partage` an article page gives `og:image` (its image, when it has one) and a JSON-LD `Article` with `headline`, `datePublished`, `dateModified`.
 
 ## How to get to it (user POV)
 
 - `/`, section `Nos guides pour simplifier vos démarches`, below the home blocks.
 - `/demarches` → the tag `Communes et groupements (N)` under `Démarches gérées par :`, or `/solutions` → the same tag under `Solutions à destination des :`; or the footer link `Communes et groupements` ([pied-de-page.md](pied-de-page.md)).
-- Any `/articles/<slug>`: the shared-link image and the search-engine data sit in `<head>`.
+- Any `/articles/<slug>`: the shared-link image, when the article has one, and the search-engine data sit in `<head>`.
 - Anyone, no login.
 
 ## Driving it with Capybara

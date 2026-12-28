@@ -1,11 +1,12 @@
 # Survol à la souris
 
-Two site elements take a hover colour under the mouse: a cas d'usage card in the catalogue and the floating « Proposer une modification » button of a cas d'usage page. On a touch screen they keep their normal colour, even where a touch leaves the browser's hover state behind (back from the next page, back on the tab the button opened).
+Three site elements take a hover colour under the mouse: a cas d'usage card in the catalogue, the floating « Proposer une modification » button of a cas d'usage page and a data.gouv card. On a touch screen they keep their normal colour, even where a touch leaves the browser's hover state behind (back from the next page, back on the tab the button opened).
 
 ## Sub-features
 
-- `souris` — the two elements change colour when the pointer is over them, on a device with a mouse.
-- `tactile` — the same two elements keep their colour on a touch device.
+- `souris` — the card and the button change colour when the pointer is over them, on a device with a mouse.
+- `tactile` — the card and the button keep their colour on a touch device.
+- `carte-datagouv` — a data.gouv card does the same (not driven).
 
 ## How to get to it (user POV)
 

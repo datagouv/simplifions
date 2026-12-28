@@ -1,6 +1,6 @@
 # Retrouver les brouillons en cours depuis les listes
 
-The démarches and solutions lists mark with a `Brouillon` badge every row whose changes wait for a « Publier »: its own draft, or for a démarche a recommandation that waits for the démarche's publication ([admin-brouillon.md](admin-brouillon.md), [admin-recommandations-en-ligne.md](admin-recommandations-en-ligne.md)). The select `État` of the left list, set to `En brouillon`, keeps only those rows, and the search keeps the filter. The admin home page lists them under `À reprendre` ([admin-accueil.md](admin-accueil.md)).
+The démarches and solutions lists mark with a `Brouillon` badge every row whose changes wait for a « Publier le brouillon » (« Publier » on a hidden démarche): its own draft, or for a démarche a recommandation that waits for the démarche's publication ([admin-brouillon.md](admin-brouillon.md), [admin-recommandations-en-ligne.md](admin-recommandations-en-ligne.md)). The select `État` of the left list, set to `En brouillon`, keeps only those rows, and the search keeps the filter. The admin home page lists them under `À reprendre` ([admin-accueil.md](admin-accueil.md)).
 
 ## Sub-features
 

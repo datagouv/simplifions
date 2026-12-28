@@ -31,4 +31,4 @@ Preconditions: logged in; a solution in the catalogue (the one with the most API
 ## Gotchas
 
 - Widths are read from the elements' bounding boxes; the window width is `document.documentElement.clientWidth` (the scrollbar left out, so 1425 or 1428 px for a 1440 px window).
-- The demarche preview may fail on a démarche with solutions intégratrices until that bug is fixed; the drive previews a solution.
+- The drive previews a solution, not a démarche.
