@@ -253,9 +253,9 @@ RSpec.describe 'Solutions' do
       expect(page.find_link('Demande d’accès')['data-matomo-action']).to eq('Demander un accès')
       cas_usage = page.find_link('Consulter la démarche Tarification cantine scolaire à 1€')
       expect([zone_matomo(cas_usage), cas_usage['data-matomo-action'], cas_usage['data-matomo-nom']])
-        .to eq(["Solution › Cas d'usages simplifiables", "Ouvrir un cas d'usage", 'Tarification cantine scolaire à 1€'])
+        .to eq(['Solution › Démarches simplifiables', 'Ouvrir une démarche', 'Tarification cantine scolaire à 1€'])
       expect(page.all('#solutions-integratices select').pluck('data-matomo-action'))
-        .to eq(["Filtrer par cas d'usage", 'Filtrer par nombre de données intégrées', 'Trier les solutions'])
+        .to eq(['Filtrer par démarche', 'Filtrer par nombre de données intégrées', 'Trier les solutions'])
       onglet = page.first('#solutions-integratices [role="tab"]')
       expect([zone_matomo(onglet), onglet['data-matomo-action']]).to eq(['Solution › Intégratrices', 'Afficher un onglet'])
       infobulle = page.find('.cas-usage-card', text: 'Tarification', match: :first).find('button')
@@ -294,7 +294,7 @@ RSpec.describe 'Solutions' do
       expect(response.body).to include('le revenu fiscal de référence')
     end
 
-    it 'liste les cas d’usages simplifiables en cartes' do
+    it 'liste les démarches simplifiables en cartes' do
       titre = response.parsed_body.at_css('.demarche-card h3')
       expect(titre.at_css('[aria-hidden=true]').text).to eq('🥣')
       expect(lu_a_voix_haute(titre)).to eq('Tarification cantine scolaire à 1€')
@@ -325,7 +325,7 @@ RSpec.describe 'Solutions' do
       expect(response.body).to include('Solution privée')
       expect(response.body).to include('Dites-le-nous une fois')
       expect(response.body).to match(%r{Type de solution :</p>\s*<p[^>]*>Portail agent ou Profil acheteur</p>})
-      expect(response.body).to match(%r{1/1</span>\s*<button type="button" class="[^"]*integration-indicator__label" aria-describedby="(integration-indicator-\h+)"[^>]*>API ou jeux de données intégrés</button>\s*<span class="fr-tooltip fr-placement[^"]*" id="\1" role="tooltip" aria-hidden="true"><span class="[^"]*indicator--green">1</span> API et jeux de données « Bouquet API Particulier » sur les 1 utiles pour ce cas d&#39;usage ont été intégrés par cette solution\.</span>})
+      expect(response.body).to match(%r{1/1</span>\s*<button type="button" class="[^"]*integration-indicator__label" aria-describedby="(integration-indicator-\h+)"[^>]*>API ou jeux de données intégrés</button>\s*<span class="fr-tooltip fr-placement[^"]*" id="\1" role="tooltip" aria-hidden="true"><span class="[^"]*indicator--green">1</span> API et jeux de données « Bouquet API Particulier » sur les 1 utiles pour cette démarche ont été intégrés par cette solution\.</span>})
       cas_usage = response.parsed_body.at_css('.cas-usage-card > span')
       expect(cas_usage.at_css('[aria-hidden=true]').text).to eq('🥣')
       expect(lu_a_voix_haute(cas_usage)).to eq('Tarification cantine scolaire à 1€')
@@ -358,7 +358,7 @@ RSpec.describe 'Solutions' do
       expect(response.body).to include('Bouquet API Particulier')
       expect(response.body).to include('Non renseigné')
       expect(response.body).to include('Aucun lien vers un site officiel actuellement.')
-      expect(response.body).to include("Aucun cas d'usage n'est référencé pour cette solution actuellement.")
+      expect(response.body).to include("Aucune démarche n'est référencée pour cette solution actuellement.")
       expect(response.body).to include('Aucun jeu de données ou API utilisé ou fourni')
     end
 
@@ -507,7 +507,7 @@ RSpec.describe 'Solutions' do
     end
   end
 
-  describe 'cartes des cas d’usages simplifiables' do
+  describe 'cartes des démarches simplifiables' do
     let(:bouquet) do
       Solution.create!(nom: 'Bouquet API Entreprise', slug: 'bouquet-api-entreprise', categorie: 'brique_logicielle', visible: true,
         organisations: [Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')])
@@ -524,7 +524,7 @@ RSpec.describe 'Solutions' do
     end
 
     def zone_matomo(element) = element.find(:xpath, 'ancestor::*[@data-matomo-zone][1]')['data-matomo-zone']
-    def cartes = page.find(%([data-matomo-zone="Solution › Cas d'usages simplifiables"]))
+    def cartes = page.find(%([data-matomo-zone="Solution › Démarches simplifiables"]))
     def carte(nom) = cartes.find('.demarche-card', text: nom)
 
     def liens_matomo(nom) = carte(nom).all('a').map { [zone_matomo(it), it['data-matomo-action'], it['data-matomo-nom']] }
@@ -552,7 +552,7 @@ RSpec.describe 'Solutions' do
       expect(carte('Marchés publics')).to have_no_link('Comparer avec les autres solutions')
       expect(carte('Cantine').all('a').size).to eq(1)
       expect(liens_matomo('Marchés publics').first)
-        .to eq(["Solution › Cas d'usages simplifiables", 'Solutions intégrant la source pour cette démarche', 'Marchés publics'])
+        .to eq(['Solution › Démarches simplifiables', 'Solutions intégrant la source pour cette démarche', 'Marchés publics'])
     end
 
     it 'propose à la solution qui intègre les données de se comparer avec les autres solutions' do
@@ -561,17 +561,17 @@ RSpec.describe 'Solutions' do
       comparer = carte('Marchés publics').find_link('Comparer avec les autres solutions')
       expect(comparer[:href]).to eq('/demarches/marches-publics#solutions-integratrices')
       expect(liens_matomo('Marchés publics'))
-        .to eq([["Solution › Cas d'usages simplifiables", 'Comparer avec les autres solutions', 'Marchés publics'],
-                ["Solution › Cas d'usages simplifiables", "Ouvrir un cas d'usage", 'Marchés publics']])
+        .to eq([['Solution › Démarches simplifiables', 'Comparer avec les autres solutions', 'Marchés publics'],
+                ['Solution › Démarches simplifiables', 'Ouvrir une démarche', 'Marchés publics']])
     end
 
-    it 'montre sur la carte combien des API utiles au cas d’usage la solution intègre' do
+    it 'montre sur la carte combien des API utiles à la démarche la solution intègre' do
       get solution_path('acheteza')
 
       expect(carte('Marchés publics').text(:all).squish).to include('1/1 API ou jeux de données intégrés')
       infobulle = carte('Marchés publics').find('button.integration-indicator__label')
       expect([zone_matomo(infobulle), infobulle['data-matomo-action'], infobulle['data-matomo-nom']])
-        .to eq(["Solution › Cas d'usages simplifiables", "Afficher l'infobulle d'intégration", 'Acheteza : Marchés publics [Logiciel métier]'])
+        .to eq(['Solution › Démarches simplifiables', "Afficher l'infobulle d'intégration", 'Acheteza : Marchés publics [Logiciel métier]'])
     end
 
     it 'ne montre pas de compteur sur la fiche d’une source de données recommandée' do

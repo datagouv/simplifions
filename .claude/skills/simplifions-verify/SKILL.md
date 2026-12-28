@@ -1,11 +1,11 @@
 ---
 name: simplifions-verify
-description: Launch Simplifions (Rails 8 catalogue site with a Devise admin) in Docker and drive it with Capybara in headless Chrome and Firefox containers — the public catalogue of cas d'usages, a cas d'usage page, the admin login, the admin tables — then capture evidence; holds the procedure to keep the map up to date. Read before starting the app, logging in as admin, clicking through the site, or maintaining the feature map.
+description: Launch Simplifions (Rails 8 catalogue site with a Devise admin) in Docker and drive it with Capybara in headless Chrome and Firefox containers — the public catalogue of démarches, a démarche page, the admin login, the admin tables — then capture evidence; holds the procedure to keep the map up to date. Read before starting the app, logging in as admin, clicking through the site, or maintaining the feature map.
 ---
 
 # simplifions-verify
 
-Simplifions is a public catalogue (cas d'usages, solutions, articles) read by anyone, plus an administration behind a Devise login where an admin edits the catalogue tables. The dev database holds the catalogue imported from Grist; it has no admin account and `db/seeds.rb` creates none, so the map creates one dev-only admin for the run and removes it at cleanup.
+Simplifions is a public catalogue (démarches, solutions, articles) read by anyone, plus an administration behind a Devise login where an admin edits the catalogue tables. The dev database holds the catalogue imported from Grist; it has no admin account and `db/seeds.rb` creates none, so the map creates one dev-only admin for the run and removes it at cleanup.
 
 ## Use the map
 
@@ -110,7 +110,7 @@ Leave `tmp/verify/*/` in place. Each drive deletes what it creates, in its `ensu
 ## Gotchas
 
 - The dev database is shared with the site on port 3000 and with `make import`; never `db:reset`, never edit catalogue rows outside the rows a drive creates.
-- On a cas d'usage page, scrolling folds the `Affichage personnalisé` band and the page moves up: a click on a tab during the fold lands beside it, Firefox more often. `Verify::Etapes#onglet` scrolls to the tab and clicks again until it is selected; use it rather than a bare click.
+- On a démarche page, scrolling folds the `Affichage personnalisé` band and the page moves up: a click on a tab during the fold lands beside it, Firefox more often. `Verify::Etapes#onglet` scrolls to the tab and clicks again until it is selected; use it rather than a bare click.
 - `Vérif` appears in the row name on purpose: it sorts last and is greppable.
 - One browser session per container, held for the whole drive: a second drive started meanwhile waits 5 minutes, then fails on `session not created`. Run drives one after another.
 - After a click that submits a form, wait for a text that only the new page shows: a wait for a text the old page already shows passes at once, and the next `find` goes stale.

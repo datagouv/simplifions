@@ -1,6 +1,6 @@
 # Survol à la souris
 
-Three site elements take a hover colour under the mouse: a cas d'usage card in the catalogue, the floating « Proposer une modification » button of a cas d'usage page and a data.gouv card. On a touch screen they keep their normal colour, even where a touch leaves the browser's hover state behind (back from the next page, back on the tab the button opened).
+Three site elements take a hover colour under the mouse: a démarche card in the catalogue, the floating « Proposer une modification » button of a démarche page and a data.gouv card. On a touch screen they keep their normal colour, even where a touch leaves the browser's hover state behind (back from the next page, back on the tab the button opened).
 
 ## Sub-features
 
@@ -10,8 +10,8 @@ Three site elements take a hover colour under the mouse: a cas d'usage card in t
 
 ## How to get to it (user POV)
 
-- Card: `/demarches`, header menu `Cas d'usages`.
-- Floating button: bottom right of every cas d'usage page `/demarches/<slug>` (and solution page), text `Proposer une modification` (`Une modification ?` on a narrow screen).
+- Card: `/demarches`, header menu `Démarches`.
+- Floating button: bottom right of every démarche page `/demarches/<slug>` (and solution page), text `Proposer une modification` (`Une modification ?` on a narrow screen).
 - Anyone, no login.
 
 ## Driving it with Capybara

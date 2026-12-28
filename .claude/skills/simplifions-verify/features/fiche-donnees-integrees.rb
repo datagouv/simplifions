@@ -46,7 +46,7 @@ def total_de_la_fenetre(fenetre) = fenetre.demarche.couverture(Solution.find_by!
 
 def verifier_le_total(fenetre, total)
   raise "carte sans le total #{total} : #{fenetre.carte}" unless fenetre.carte.include?("#{total} API ou jeux de données au total")
-  raise "fenêtre sans le total #{total}" unless fenetre.modale.text.squish.include?("Sur l’ensemble du cas d’usage : #{total}")
+  raise "fenêtre sans le total #{total}" unless fenetre.modale.text.squish.include?("Sur l’ensemble de la démarche : #{total}")
   raise "#{lignes_cochees(fenetre.modale)} lignes != #{total}" unless lignes_cochees(fenetre.modale) == total
 end
 

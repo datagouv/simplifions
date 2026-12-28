@@ -21,13 +21,13 @@
     </div>
     <% if couverture.any? %>
       <div class="fr-col-12 fr-col-md-8">
-        <p class="fr-text--sm fr-text--bold fr-mb-1v">Cas d'usages :</p>
+        <p class="fr-text--sm fr-text--bold fr-mb-1v">Démarches :</p>
         <div class="cas-usages-grid">
           <% couverture.each do |demarche, (integrees, utiles)| %>
             <div class="cas-usage-card fr-p-2v">
               <span class="fr-text--xs fr-text--bold fr-mb-1v"><%= titre_demarche(demarche) %></span>
               <%= render 'integration_indicator', integrees:, utiles:, label: 'API ou jeux de données intégrés',
-                    description: "API et jeux de données « #{@solution.nom} » sur les #{utiles} utiles pour ce cas d'usage ont été intégrés par cette solution.",
+                    description: "API et jeux de données « #{@solution.nom} » sur les #{utiles} utiles pour cette démarche ont été intégrés par cette solution.",
                     mesure: matomo_evenement("Afficher l'infobulle d'intégration", "#{integratrice.nom} : #{demarche.nom}", integratrice) %>
             </div>
           <% end %>

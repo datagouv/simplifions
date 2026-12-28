@@ -4,7 +4,7 @@ In production, whatever host serves a page (`production2…`, a server address),
 
 ## Sub-features
 
-- `fiche` — a cas d'usage page served by another host announces the site's address.
+- `fiche` — a démarche page served by another host announces the site's address.
 - `sitemap` — every `<loc>` of `/sitemap.xml` starts with the site's address.
 - `introuvable` — an unknown address keeps its path and query on the site's address.
 - `hors-production` — without the site's address set, the canonical keeps the request's host.

@@ -85,7 +85,7 @@ def categorie_repliee_puis_rouverte(page, panneau)
     "titre=#{categorie.text.inspect} apres_clic=#{fermee} focus_apres_entree=#{focus.inspect} apres_entree=#{categorie['aria-expanded']}")
 end
 
-def total_de_la_modale(modale) = modale.text.squish[%r{Sur l’ensemble du cas d’usage : (\d+/\d+)}, 1]
+def total_de_la_modale(modale) = modale.text.squish[%r{Sur l’ensemble de la démarche : (\d+/\d+)}, 1]
 
 def comparer_carte_et_modale(page, carte, modale)
   total = total_de_la_modale(modale)

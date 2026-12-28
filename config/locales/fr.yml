@@ -131,7 +131,7 @@ fr:
         position: "1 = en tête de sa catégorie, dans les cases de l’admin comme sur le site. Se range aussi en glissant le mot sur la page Vocabulaires."
       demarche:
         titre_seo: "Titre affiché par les moteurs de recherche et au partage d’un lien. Vide : « Démarche - <nom> »."
-        ordre: "1 = en tête du catalogue des cas d’usages. Vide : après les fiches qui ont un rang, par ordre alphabétique."
+        ordre: "1 = en tête du catalogue des démarches. Vide : après les fiches qui ont un rang, par ordre alphabétique."
         slug: "Laissé vide, il est tiré du nom à l’enregistrement. Ne plus le changer une fois la page publiée. Minuscules sans accent, chiffres et tirets, ex. : cantine-scolaire"
         contexte: "Markdown accepté"
         cadre_juridique: "Markdown accepté"
@@ -149,9 +149,9 @@ fr:
         france_connectee: "L’API est accessible avec FranceConnect : elle figure dans l’article sur les API FranceConnectées."
         a_une_fiche: "L’API a sa page sur le site, dans le catalogue avec les briques techniques."
       recommandation:
-        niveau: "Donnée utile : API ou jeu de données listé sous « Données disponibles » dans les cartes des solutions recommandées. Solution recommandée : carte sur la page du cas d’usage."
+        niveau: "Donnée utile : API ou jeu de données listé sous « Données disponibles » dans les cartes des solutions recommandées. Solution recommandée : carte sur la page de la démarche."
         sens: "Pour une solution recommandée. Partager : la carte est affichée dans l’onglet « Données à partager » et ne compte pas dans le score des solutions."
-        ordre: "Plus le nombre est petit, plus l’élément apparaît haut sur la page du cas d’usage."
+        ordre: "Plus le nombre est petit, plus l’élément apparaît haut sur la page de la démarche."
         donnees_utiles: "Markdown accepté"
         parametres_a_saisir: "Markdown accepté"
         description: "Markdown accepté"
@@ -437,7 +437,7 @@ fr:
       recuperer:
         donnees: "Données disponibles :"
         moyens: "Moyens d'accès à ces données :"
-        sites: "Ces sites vous permettent de consulter certaines des données utiles pour ce cas d'usage :"
+        sites: "Ces sites vous permettent de consulter certaines des données utiles pour cette démarche :"
         conseil_sites_html: "Pour vraiment simplifier la vie des usagers, l'intégration directe de cette API ou de jeu de données dans vos logiciels métiers est à privilégier car elle permet de mettre en oeuvre le <i>dites-le-nous une fois</i> et la proactivité !"
       transmettre:
         donnees: "Données à partager :"
@@ -448,7 +448,7 @@ fr:
     donnees_utiles:
       api: &donnees_api
         acces_direct: "Par l'API directement"
-        titre_html: "<span title=\"Un endpoint est une sous-partie d'une API, un point d'accès spécifique à l'intérieur de l'API.\" class=\"endpoint-term\">Endpoints</span> de l'API utiles pour ce cas d'usage :"
+        titre_html: "<span title=\"Un endpoint est une sous-partie d'une API, un point d'accès spécifique à l'intérieur de l'API.\" class=\"endpoint-term\">Endpoints</span> de l'API utiles pour cette démarche :"
         filtre: "Filtrer les endpoints"
         placeholder: "Rechercher les endpoints utiles par mots-clés..."
         colonne: "Endpoints utiles de l'API"
@@ -470,7 +470,7 @@ fr:
         une_integree: "Jeu de données intégré"
       sources: &donnees_sources
         acces_direct: "Par cette solution directement"
-        titre_html: "Systèmes d’information sources utiles pour ce cas d’usage :"
+        titre_html: "Systèmes d’information sources utiles pour cette démarche :"
         filtre: "Filtrer les systèmes d’information sources"
         placeholder: "Rechercher les systèmes d’information sources utiles par mots-clés..."
         colonne: "Systèmes d’information sources utiles"
@@ -484,7 +484,7 @@ fr:
         une_integree: "Donnée intégrée"
       mixte:
         <<: *donnees_sources
-        titre_html: "<span title=\"Un endpoint est une sous-partie d'une API, un point d'accès spécifique à l'intérieur de l'API.\" class=\"endpoint-term\">Endpoints</span> et systèmes d’information sources utiles pour ce cas d’usage :"
+        titre_html: "<span title=\"Un endpoint est une sous-partie d'une API, un point d'accès spécifique à l'intérieur de l'API.\" class=\"endpoint-term\">Endpoints</span> et systèmes d’information sources utiles pour cette démarche :"
         filtre: "Filtrer les endpoints et systèmes d’information sources"
         placeholder: "Rechercher les endpoints et systèmes d’information sources utiles par mots-clés..."
         colonne: "Endpoints et systèmes d’information sources utiles"
@@ -492,15 +492,15 @@ fr:
         unite: "donnée"
         unites: "données"
       mention:
-        endpoint: "Cet endpoint est identifié comme utile pour ce cas d'usage."
-        source: "Ce système d’information source est identifié comme utile pour ce cas d’usage."
+        endpoint: "Cet endpoint est identifié comme utile pour cette démarche."
+        source: "Ce système d’information source est identifié comme utile pour cette démarche."
     donnees_de_la_demarche:
       api:
-        total: "API ou jeux de données au total pour ce cas d’usage"
+        total: "API ou jeux de données au total pour cette démarche"
         ensemble: "API et jeux de données utiles intégrés."
         legende: "API et jeux de données utiles intégrés par chaque solution"
       sources:
-        total: "données au total pour ce cas d’usage"
+        total: "données au total pour cette démarche"
         ensemble: "données utiles intégrées."
         legende: "Données utiles intégrées par chaque solution"
     solution:
@@ -513,13 +513,13 @@ fr:
     solutions_integratrices:
       logiciel_metier_cle_en_main:
         titre: "Logiciels métier « clé en main »"
-        description: "Logiciels métier, sur étagère, conçus pour ce cas d'usage."
+        description: "Logiciels métier, sur étagère, conçus pour cette démarche."
       brique_logicielle:
         titre: "Briques logicielles à intégrer"
-        description: "Briques techniques logicielles destinées à être intégrées dans un système informatique existant et conçues pour ce cas d'usage."
+        description: "Briques techniques logicielles destinées à être intégrées dans un système informatique existant et conçues pour cette démarche."
       site_de_consultation:
         titre: "Sites de consultation"
-        description: "Ces sites vous permettent de consulter certaines des données utiles pour ce cas d'usage."
+        description: "Ces sites vous permettent de consulter certaines des données utiles pour cette démarche."
     moyens_acces:
       brique_logicielle:
         titre: "Via une brique logicielle à intégrer"

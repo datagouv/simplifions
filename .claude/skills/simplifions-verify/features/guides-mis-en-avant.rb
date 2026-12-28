@@ -63,7 +63,7 @@ end
 
 Verify.drive(__FILE__) do |page|
   Verify.check('Home') { guides_de_l_accueil(page) }
-  Verify.check("Communes, cas d'usages") { guide_des_communes(page, '/demarches') }
+  Verify.check('Communes, démarches') { guide_des_communes(page, '/demarches') }
   Verify.check('Communes, solutions') { guide_des_communes(page, '/solutions') }
   Verify.check('Other filter') { sans_guide(page) }
   Verify.check('Sharing') { partage(page) }

@@ -72,7 +72,7 @@ def clavier_compteur(page)
   solution = Solution.visibles.where.not(slug: nil).find { it.integratrices_visibles.many? }
   page.visit("/solutions/#{solution.slug}")
   avant = compteur(page)
-  page.find_field("Cas d'usage :").send_keys(:down)
+  page.find_field('Démarche :').send_keys(:down)
   page.assert_no_selector('[role=status]', text: avant, exact_text: true)
   Verify.evidence(DOSSIER, page, '5-compteur', "slug=#{solution.slug} avant=#{avant} apres=#{compteur(page)}")
 end

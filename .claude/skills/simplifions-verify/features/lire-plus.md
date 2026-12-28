@@ -1,6 +1,6 @@
 # Lire plus sur Contexte et Cadre juridique
 
-On a cas d'usage page, Contexte and Cadre juridique taller than 8 lines are folded, their bottom fading out, with a button « Lire plus » under the text, looking like a link with a down arrow, that unfolds it and becomes « Lire moins » with an up arrow. A shorter text shows whole with no button; without JavaScript every text shows whole.
+On a démarche page, Contexte and Cadre juridique taller than 8 lines are folded, their bottom fading out, with a button « Lire plus » under the text, looking like a link with a down arrow, that unfolds it and becomes « Lire moins » with an up arrow. A shorter text shows whole with no button; without JavaScript every text shows whole.
 
 ## Sub-features
 
@@ -27,7 +27,7 @@ Preconditions: the visible démarche with the longest `contexte` (folded), the o
 - **Focus.** Focusing a link inside the folded text unfolds it.
 - **Mobile.** 375 wide: still folded with its button (a `ResizeObserver` re-measures); unfold then fold from the bottom: title back in view.
 - **Short.** `#cadre-juridique-texte` not cut, no fade, button hidden.
-- **Threshold.** Every visible cas d'usage: the button shows if and only if unfolding reveals text (a text of exactly 8 lines has no button; the last paragraph's bottom margin is zeroed so it does not count as a 9th line).
+- **Threshold.** Every visible démarche: the button shows if and only if unfolding reveals text (a text of exactly 8 lines has no button; the last paragraph's bottom margin is zeroed so it does not count as a 9th line).
 - **No JS.** `Verify.session(javascript: false)`: no class, button hidden.
 
 ## Gotchas

@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-RSpec.describe 'Cas d’usage : une donnée obtenue par une brique logicielle' do
+RSpec.describe 'Démarche : une donnée obtenue par une brique logicielle' do
   let(:page) { Capybara.string(response.body) }
   let(:dinum) { Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public') }
   let!(:marches) { Demarche.create!(nom: 'Marchés publics', slug: 'marches-publics', visible: true) }

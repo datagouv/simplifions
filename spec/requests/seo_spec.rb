@@ -4,7 +4,7 @@ RSpec.describe 'SEO' do
   SITE = '<meta name="description" content="Simplifiez les démarches et services des citoyens, entreprises et associations en récupérant pour eux leurs informations administratives grâce aux API et aux données de l&#39;État.">'.freeze
 
   describe 'fiches' do
-    it 'titre et décrit un cas d’usage avec son nom et la première ligne de son chapo' do
+    it 'titre et décrit une démarche avec son nom et la première ligne de son chapo' do
       Demarche.create!(nom: 'Cantine à 1€', icone: '🥣', slug: 'cantine', visible: true,
         description_courte: "Communes, simplifiez.\nDeuxième ligne ignorée.")
 

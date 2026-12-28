@@ -252,13 +252,13 @@ RSpec.describe 'Pages' do
       expect(response.body).to include('Plan du site | Simplifions.data.gouv.fr</title>')
       entrees = response.body.scan(%r{<h2><a href="([^"]+)">([^<]+)</a></h2>})
         .map { |chemin, nom| [chemin, CGI.unescapeHTML(nom)] }
-      expect(entrees).to eq([['/', 'Accueil'], ['/demarches', "Cas d'usages"], ['/articles', 'Articles'],
+      expect(entrees).to eq([['/', 'Accueil'], ['/demarches', 'Démarches'], ['/articles', 'Articles'],
                              ['/solutions', 'Solutions'], ['/about', 'À propos'], ['/contact', 'Nous contacter'],
                              ['/terms', "Conditions générales d'utilisation"], ['/accessibility', 'Accessibilité']])
       expect(response.body).not_to include('Jeux de données')
     end
 
-    it 'liste sous leur entrée les cas d’usages, solutions et articles visibles, par ordre alphabétique' do
+    it 'liste sous leur entrée les démarches, solutions et articles visibles, par ordre alphabétique' do
       Demarche.create!(nom: 'Transport scolaire', slug: 'transport', visible: true)
       Demarche.create!(nom: 'Cantine', slug: 'cantine', visible: true)
       Demarche.create!(nom: 'Brouillon', slug: 'brouillon')
@@ -267,7 +267,7 @@ RSpec.describe 'Pages' do
 
       get '/sitemap'
 
-      expect(sous_liens("Cas d'usages")).to eq([['/demarches/cantine', 'Cantine'], ['/demarches/transport', 'Transport scolaire']])
+      expect(sous_liens('Démarches')).to eq([['/demarches/cantine', 'Cantine'], ['/demarches/transport', 'Transport scolaire']])
       expect(sous_liens('Solutions')).to eq([['/solutions/babily', 'Babily']])
       expect(sous_liens('Articles')).to eq(Article.all.sort_by(&:h1).map { |article| ["/articles/#{article.slug}", article.h1] })
       expect(sous_liens('À propos')).to eq([['/doctrine-referencement-demarches', 'Doctrine de référencement des démarches'],

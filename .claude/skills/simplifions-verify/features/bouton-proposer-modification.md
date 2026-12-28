@@ -1,6 +1,6 @@
 # Bouton « Proposer une modification »
 
-Every cas d'usage and solution page keeps a floating « Proposer une modification » button at the bottom right, over the text. The element a keyboard user reaches with Tab is never hidden under it: the page scrolls until that element shows above the button. On a phone the button is as tall as on a computer (40 px).
+Every démarche and solution page keeps a floating « Proposer une modification » button at the bottom right, over the text. The element a keyboard user reaches with Tab is never hidden under it: the page scrolls until that element shows above the button. On a phone the button is as tall as on a computer (40 px).
 
 ## Sub-features
 
@@ -9,7 +9,7 @@ Every cas d'usage and solution page keeps a floating « Proposer une modificatio
 
 ## How to get to it (user POV)
 
-- Bottom right of every cas d'usage page `/demarches/<slug>` and solution page `/solutions/<slug>`, text `Proposer une modification` (`Une modification ?` on a narrow screen).
+- Bottom right of every démarche page `/demarches/<slug>` and solution page `/solutions/<slug>`, text `Proposer une modification` (`Une modification ?` on a narrow screen).
 - The long list of the tab « Solutions ayant intégré ces données » is where Tab brings links down to the bottom of the window.
 - Anyone, no login.
 

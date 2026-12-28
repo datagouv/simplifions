@@ -1,13 +1,13 @@
 # Onglet des solutions ayant intégré les données
 
-A cas d'usage page has two tabs, « Données disponibles et utiles (N) » and « Solutions ayant intégré ces données (N) », and a third, « Données à partager (N) », only when it has recommandations « Partager des données » (none in the imported catalogue today). The second groups, by category (logiciel métier, brique, site), the solutions that integrated at least one useful published datum, with the same card and window as the first tab, the counter at the cas d'usage total.
+A démarche page has two tabs, « Données disponibles et utiles (N) » and « Solutions ayant intégré ces données (N) », and a third, « Données à partager (N) », only when it has recommandations « Partager des données » (none in the imported catalogue today). The second groups, by category (logiciel métier, brique, site), the solutions that integrated at least one useful published datum, with the same card and window as the first tab, the counter at the démarche total.
 
 ## Sub-features
 
 - `onglet-integratrices-ouvrir` the tab « Solutions ayant intégré ces données (N) » lists the solutions by category, in the served order.
 - `onglet-integratrices-titres` plural category titles with their count badge and « Sans développement », kept inside the window at 375 px.
 - `onglet-integratrices-categorie` a click or Enter on a category title hides then shows its content, focus kept.
-- `onglet-integratrices-oeil` a card's eye opens its window at the cas d'usage total; Escape closes it.
+- `onglet-integratrices-oeil` a card's eye opens its window at the démarche total; Escape closes it.
 - `onglet-integratrices-ancre` `#solutions-integratrices` opens the tab from another site, a Turbo visit or the sommaire.
 - `onglet-integratrices-sans-js` without JavaScript the solutions panel follows the data panel, cards visible.
 
@@ -26,7 +26,7 @@ Preconditions: a visible démarche with `Demarche#integratrices_par_categorie` n
 - **Proof.** Tab label count and card names, in order, against `integratrices_par_categorie` (flattened); category titles in order (`h3 > .section-depliable__bouton`), the panel's background beige-grey (DSFR `beige-gris-galet`) read back, and the panel as wide as the window.
 - **Titles.** Each category title is plural (« Logiciels métier « clé en main » », « Briques logicielles à intégrer », « Sites de consultation »), followed by a blue badge with its number of solutions (« 12 logiciels ») and, except for briques, « Sans développement »; a one-line description opens its content. At 1280 and 375 px the title line stays inside the window, badges wrapping under the title.
 - **Category.** Click the first category title (`.section-depliable__bouton`, arrow on its left, not the DSFR accordion): its description and cards hide (`aria-expanded=false`, arrow turned right); Enter on the focused title: they show, focus stays on the title.
-- **Eye.** Click the first card's eye: `dialog#<aria-controls>[open]`, its « Sur l'ensemble du cas d'usage » count equals the card's total. Escape closes it.
+- **Eye.** Click the first card's eye: `dialog#<aria-controls>[open]`, its « Sur l'ensemble de la démarche » count equals the card's total. Escape closes it.
 - **Anchor.** Visit `/demarches/<slug>#solutions-integratrices` (link from another site, full load), then from `/demarches` run `Turbo.visit` to the same URL (link inside the site): the solutions panel is selected on arrival both ways. Then, from the page without hash, click the sommaire link `Solutions ayant intégré ces données`: same, in the same document (a `window` flag set before the click survives, no reload). Read back the panel's top in the viewport.
 - **No JS.** Quit the JS session (one session per browser container), then `Verify.session(javascript: false)`: `#solutions-integratrices` starts where `#donnees-disponibles` ends, its cards visible.
 

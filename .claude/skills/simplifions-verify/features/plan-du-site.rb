@@ -7,7 +7,7 @@ def feuilles_du_plan(page, entree)
 end
 
 def attendus
-  { "Cas d'usages" => Demarche.visibles.order(:nom).map { |demarche| demarche.nom.squish },
+  { 'Démarches' => Demarche.visibles.order(:nom).map { |demarche| demarche.nom.squish },
     'Solutions' => Solution.visibles.avec_page.order(:nom).map { |solution| solution.nom.squish },
     'Articles' => Article.all.map(&:h1).sort }
 end

@@ -55,7 +55,7 @@ RSpec.describe 'Matomo' do
 
     formulaire = response.parsed_body.at_css('form.catalogue')
     expect(formulaire['data-matomo-recherche']).to eq('eaje')
-    expect(formulaire['data-matomo-catalogue']).to eq("Cas d'usages")
+    expect(formulaire['data-matomo-catalogue']).to eq('Démarches')
     expect(formulaire['data-matomo-resultats']).to eq('1')
   end
 
@@ -166,7 +166,7 @@ RSpec.describe 'Matomo' do
                 'Comment est rédigé le contenu', 'Appel final'])
     end
 
-    it 'nomme les sections d’un cas d’usage, dont chaque recommandation' do
+    it 'nomme les sections d’une démarche, dont chaque recommandation' do
       demarche = Demarche.create!(nom: 'Cantine', slug: 'cantine', visible: true)
       api = Solution.create!(nom: 'API Particulier', categorie: 'api')
       Recommandation.create!(demarche:, solution: api, niveau: :niveau_2, visible: true)

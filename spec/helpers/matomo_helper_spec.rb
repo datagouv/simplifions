@@ -59,9 +59,9 @@ RSpec.describe MatomoHelper do
   end
 
   describe '#matomo_zone' do
-    it 'donne la zone et le cas d’usage ou la fiche concernés' do
-      expect(helper.matomo_zone("Cas d'usage", 'Cantine à 1 €'))
-        .to eq(matomo_zone: "Cas d'usage", matomo_contexte: 'Cantine à 1 €')
+    it 'donne la zone et la démarche ou la fiche concernées' do
+      expect(helper.matomo_zone('Démarche', 'Cantine à 1 €'))
+        .to eq(matomo_zone: 'Démarche', matomo_contexte: 'Cantine à 1 €')
     end
 
     it 'omet le contexte quand la zone suffit' do

@@ -5,11 +5,11 @@ A catalogue card title or a page's main title (H1) that wraps spreads its words 
 ## Sub-features
 
 - `titres-cartes` — card titles of `/demarches` and `/solutions`.
-- `titres-h1` — the H1 of a cas d'usage, a solution and an article page (and every other public page).
+- `titres-h1` — the H1 of a démarche, a solution and an article page (and every other public page).
 
 ## How to get to it (user POV)
 
-- Header menu `Cas d'usages` or header button `Solutions référencées`, then any card; `/articles`, then any article.
+- Header menu `Démarches` or header button `Solutions référencées`, then any card; `/articles`, then any article.
 - Anyone, no login. Shows only where a title wraps: phone width for most H1s, desktop for the longest card titles.
 
 ## Driving it with Capybara

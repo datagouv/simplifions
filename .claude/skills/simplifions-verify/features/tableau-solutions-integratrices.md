@@ -1,6 +1,6 @@
 # Tableau comparatif des solutions ayant intégré les données
 
-In the cas d'usage tab « Solutions ayant intégré ces données », a « Cartes / Tableau comparatif » choice and a « Trier par » menu sit above the categories. « Tableau comparatif » shows, per category, one table: a row per solution with its counter, columns grouped by bouquet (then « Autres API et jeux de données »), one column per useful datum, a check or a dash per cell. « Trier par » (« Le plus de données intégrées » on arrival, or « Titre ») orders cards and tables alike. On a desktop (48em and wider) the tab opens on « Tableau comparatif » when the table is useful (more than one datum and more than one solution, `Demarche#tableau_comparatif_utile?`); otherwise, and on a phone, on « Cartes ».
+In the démarche tab « Solutions ayant intégré ces données », a « Cartes / Tableau comparatif » choice and a « Trier par » menu sit above the categories. « Tableau comparatif » shows, per category, one table: a row per solution with its counter, columns grouped by bouquet (then « Autres API et jeux de données »), one column per useful datum, a check or a dash per cell. « Trier par » (« Le plus de données intégrées » on arrival, or « Titre ») orders cards and tables alike. On a desktop (48em and wider) the tab opens on « Tableau comparatif » when the table is useful (more than one datum and more than one solution, `Demarche#tableau_comparatif_utile?`); otherwise, and on a phone, on « Cartes ».
 
 ## Sub-features
 

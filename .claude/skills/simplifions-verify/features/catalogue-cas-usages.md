@@ -1,6 +1,6 @@
-# Explorer le catalogue des cas d'usages
+# Explorer le catalogue des démarches
 
-Visitors browse the list of cas d'usages (démarches), narrow it by full-text search and by four facets, and see how many match.
+Visitors browse the list of démarches, narrow it by full-text search and by four facets, and see how many match.
 
 ## Sub-features
 
@@ -10,11 +10,11 @@ Visitors browse the list of cas d'usages (démarches), narrow it by full-text se
 - `catalogue-solution-recherchee` the facet `Solution recherchée` keeps three entries on both lists, `API, données, brique logicielle`, `Logiciel métier "clé en main"`, `Site de consultation`, never `API` nor `Jeu de données`; on `/solutions` an entry keeps the solutions whose catégorie is that word's (`API, données, brique logicielle` = briques techniques and the API with « A une page solution »).
 - `catalogue-autre-catalogue` the header button `Solutions référencées` opens `/solutions`; when a search or a filter also matches the other catalogue, a box after the third result of the first page (after the last one when there are fewer; inside the « Vous n'avez pas trouvé ce que vous cherchez ? » box when the list is empty) says « Votre recherche correspond aussi à N solutions référencées. » (« … démarches référencées. » on `/solutions`), and its button `Voir les N solutions` (`Voir la solution` for one) opens the other catalogue with the same filters.
 - `catalogue-tuile-acteurs` a démarche card and a démarche page say who manages it, « Gérée par les … » (« Gérée par Tous les acteurs publics »), like the facet `Démarches gérées par`, and who it is for, « Démarche à destination des … », like the facet `Démarches à destination des`; on `/solutions` the two facets read `Solutions avec données des` and `Solutions à destination des`, and a solution card and a solution page say « Solution intégrant des données des … » and « Solution à destination des … » (« de Tous les acteurs publics »); a solution that provides data shown on its page and integrates none says « Solution fournissant des données des … », one that shows neither says « Solution pour les … ».
-- `catalogue-titre-filtres` the H2 « Filtrer les cas d'usages » / « Filtrer les solutions » is read by screen readers only (`fr-sr-only`): the search bar follows the H1 on screen.
+- `catalogue-titre-filtres` the H2 « Filtrer les démarches » / « Filtrer les solutions » is read by screen readers only (`fr-sr-only`): the search bar follows the H1 on screen.
 
 ## How to get to it (user POV)
 
-- Header menu `Cas d'usages`, or the home page form `Explorer les démarches référencées`.
+- Header menu `Démarches`, or the home page form `Explorer les démarches référencées`.
 - URL `/demarches` (`/solutions` for the other type); `/cas-d-usages` redirects there.
 - Filters live in the URL (`?q=…&target-users=entreprises`), so a filtered list is shareable.
 - Anyone, no login.
@@ -28,9 +28,9 @@ Preconditions:
 - Launch done and doctor green (SKILL.md § Launch, § Doctor).
 - At least one visible démarche whose title contains « marchés publics » and targets entreprises, and at least one visible solution found by « marchés publics ».
 
-- **Open the list.** `page.visit("/demarches")`. H1 `Cas d'usages`, a `[role=status]` paragraph `N résultats`.
+- **Open the list.** `page.visit("/demarches")`. H1 `Démarches`, a `[role=status]` paragraph `N résultats`.
 - **Card wording.** `/demarches`: the page shows `Gérée par` and `Démarche à destination des`; the page of a démarche that has acteurs and usagers shows both too; `/solutions` shows the facets `Solutions avec données des :` and `Solutions à destination des :` (no `Démarches gérées par`), and cards with `Solution à destination de` and `Solution intégrant des données des`; the page of a solution with « Données et API fournies » and no « Données et API utilisées » shows `Solution fournissant des données des`. Screenshot `fiche-solution-fournisseuse`. Screenshots `tuile-demarche`, `tuile-solution`.
-- **Filter heading.** On `/demarches` then `/solutions`: an H2 `Filtrer les cas d'usages` / `Filtrer les solutions` exists with `visible: :all` and is drawn 1 px wide at most; nothing visible sits between the H1 and the `Rechercher` field (vertical gap under 60 px). Screenshot each.
+- **Filter heading.** On `/demarches` then `/solutions`: an H2 `Filtrer les démarches` / `Filtrer les solutions` exists with `visible: :all` and is drawn 1 px wide at most; nothing visible sits between the H1 and the `Rechercher` field (vertical gap under 60 px). Screenshot each.
 - **Solution recherchée.** On `/demarches` then `/solutions`, the tags under `Solution recherchée` read `API, données, brique logicielle`, `Logiciel métier "clé en main"`, `Site de consultation`, nothing else; on `/solutions` click `Site de consultation (N)`: focus on the count, which equals N and `Solution.catalogue("categorie-de-solution" => "portail-consultation").count`. Screenshot `solution-recherchee`.
 - **Search.** `fill_in "Rechercher", with: "marchés publics"` then `click_button "Rechercher"`. URL gains `q=`, the count drops.
 - **Facet.** Under the heading `Démarches à destination des`, click the tag `Entreprises (N)`. URL gains `target-users=entreprises`; the focus is on the count (`resultats`); the count equals the N the tag showed.

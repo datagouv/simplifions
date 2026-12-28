@@ -74,7 +74,7 @@
               <a class="fr-nav__link" href="/" target="_self" <%= 'aria-current="page"'.html_safe if current_page?(root_path) %>>Accueil</a>
             </li>
             <li class="fr-nav__item">
-              <a class="fr-nav__link" href="/demarches" target="_self" <%= 'aria-current="page"'.html_safe if request.path.start_with?("/demarches") %>>Cas d'usages</a>
+              <a class="fr-nav__link" href="/demarches" target="_self" <%= 'aria-current="page"'.html_safe if request.path.start_with?("/demarches") %>>Démarches</a>
             </li>
             <li class="fr-nav__item">
               <a class="fr-nav__link" href="<%= articles_path %>" target="_self" <%= 'aria-current="page"'.html_safe if request.path.start_with?("/articles") %>>Articles</a>

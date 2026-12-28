@@ -8,7 +8,7 @@ RSpec.describe 'Navigateurs anciens' do
     expect(response).to have_http_status(:ok)
   end
 
-  it 'servent la page d’un cas d’usage' do
+  it 'servent la page d’une démarche' do
     Demarche.create!(nom: 'Cantine à 1€', slug: 'cantine', visible: true)
     get demarche_path('cantine'), headers: firefox_115
     expect(response).to have_http_status(:ok)

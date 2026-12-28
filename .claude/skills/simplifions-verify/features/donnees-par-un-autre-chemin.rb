@@ -210,7 +210,7 @@ def section_des_cas_d_usage(page) = page.find('#cas-usages-simplifiables').find(
 def page_du_logiciel(page, ctx)
   page.visit("/solutions/#{ctx[:logiciel].slug}")
   section = section_des_cas_d_usage(page)
-  raise "cas d'usage #{section.text.squish.inspect}" unless section.has_text?(ctx[:demarche].nom) && section.has_link?('Comparer avec les autres solutions')
+  raise "démarche #{section.text.squish.inspect}" unless section.has_text?(ctx[:demarche].nom) && section.has_link?('Comparer avec les autres solutions')
 
   Verify.evidence(DOSSIER, page, 'page-logiciel', "cas_d_usage=#{section.text.squish.inspect}")
 end

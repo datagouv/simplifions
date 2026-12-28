@@ -346,7 +346,7 @@ RSpec.describe 'Administration' do
       sign_in admin
       get root_path
       expect(rubriques('Menu principal').map { |lien| lien.text.strip })
-        .to eq(['Accueil', 'Cas d\'usages', 'Articles', 'À propos'])
+        .to eq(['Accueil', 'Démarches', 'Articles', 'À propos'])
       expect(rubriques('Menu de l’administration')).to be_empty
     end
 

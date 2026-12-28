@@ -217,7 +217,7 @@ RSpec.describe 'Contact' do
   end
 
   describe 'fiche d’origine' do
-    it 'cite le cas d’usage, avec son picto, dans l’objet et le message' do
+    it 'cite la démarche, avec son picto, dans l’objet et le message' do
       Demarche.create!(nom: 'Cantine à 1€', slug: 'cantine', icone: '🍽️', visible: true)
 
       get contact_path('modifier-cas-usage', demarche: 'cantine')
@@ -226,7 +226,7 @@ RSpec.describe 'Contact' do
       expect(response.parsed_body.at('#objet-message').text).to eq("Modification d'une démarche : 🍽️ Cantine à 1€")
     end
 
-    it 'ne demande plus le nom et l’URL du cas d’usage une fois celui-ci choisi' do
+    it 'ne demande plus le nom et l’URL de la démarche une fois celle-ci choisie' do
       Demarche.create!(nom: 'Cantine à 1€', slug: 'cantine', visible: true)
 
       get contact_path('modifier-cas-usage')
@@ -293,7 +293,7 @@ RSpec.describe 'Contact' do
       expect(response.parsed_body.at('#objet-message').text).to eq("Modification d'une fiche solution : #{libelle}")
     end
 
-    it 'propose de choisir le cas d’usage publié quand on n’arrive pas d’une fiche' do
+    it 'propose de choisir la démarche publiée quand on n’arrive pas d’une fiche' do
       Demarche.create!(nom: 'Cantine à 1€', slug: 'cantine', icone: '🍽️', visible: true)
       Demarche.create!(nom: 'Bourse', slug: 'bourse', visible: true)
       Demarche.create!(nom: 'Brouillon', slug: 'brouillon')
@@ -308,7 +308,7 @@ RSpec.describe 'Contact' do
       expect(formulaire.at('noscript button[type="submit"]').text.strip).to eq('Préremplir le message')
     end
 
-    it 'met à jour le modèle de mail dès qu’on choisit le cas d’usage' do
+    it 'met à jour le modèle de mail dès qu’on choisit la démarche' do
       Demarche.create!(nom: 'Cantine à 1€', slug: 'cantine', visible: true)
 
       get contact_path('modifier-cas-usage')
@@ -321,7 +321,7 @@ RSpec.describe 'Contact' do
       expect(response.parsed_body.at('turbo-frame#modele-de-mail a[href^="mailto:"]')).to be_present
     end
 
-    it 'garde la liste, avec le cas d’usage choisi présélectionné' do
+    it 'garde la liste, avec la démarche choisie présélectionnée' do
       Demarche.create!(nom: 'Cantine à 1€', slug: 'cantine', visible: true)
 
       get contact_path('modifier-cas-usage', demarche: 'cantine')

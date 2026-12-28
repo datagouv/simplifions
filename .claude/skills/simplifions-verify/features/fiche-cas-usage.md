@@ -1,6 +1,6 @@
-# Lire une fiche cas d'usage
+# Lire une fiche démarche
 
-A cas d'usage page describes a démarche, its public, its legal frame, and the data sources recommended to simplify it, each unfolding in an accordion.
+A démarche page presents its context, its public, its legal frame, and the data sources recommended to simplify it, each unfolding in an accordion.
 
 ## Sub-features
 

@@ -1,4 +1,4 @@
-<% types = { Demarche => ["Cas d'usages", DemarcheCardComponent, :demarches_path],
+<% types = { Demarche => ['Démarches', DemarcheCardComponent, :demarches_path],
              Solution => ['Solutions', SolutionCardComponent, :solutions_path] }
    titre, carte, chemin = types.fetch(@catalogue.klass)
    autre_type, (nom_autre_type, _, chemin_autre_type) = types.except(@catalogue.klass).first
@@ -102,7 +102,7 @@
 
 <% if @catalogue.klass == Demarche %>
   <section class="fond-beige-gris-galet" aria-labelledby="titre-proposer-demarche"
-    <%= tag.attributes(data: matomo_zone("Catalogue cas d'usages › Proposer")) %>>
+    <%= tag.attributes(data: matomo_zone("Catalogue #{titre.downcase} › Proposer")) %>>
     <div class="fr-container fr-py-3w">
       <h2 id="titre-proposer-demarche" class="fr-h4"><span aria-hidden="true">✒️</span> Proposer une nouvelle démarche</h2>
       <p>
