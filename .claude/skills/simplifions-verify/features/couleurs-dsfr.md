@@ -10,8 +10,8 @@ The colours and shadows that once were the site's own now come from DSFR tokens:
 ## How to get to it (user POV)
 
 - Home `/`: the box of the banner.
-- Catalogue `/demarches`: the cas d'usage cards.
-- A cas d'usage page, tab `Solutions ayant intégré ces données`: the counters on the cards and the floating button.
+- Catalogue `/demarches`: the démarche cards.
+- A démarche page, tab `Solutions ayant intégré ces données`: the counters on the cards and the floating button.
 - A solution page `/solutions/<slug>`: the icon of « Périmètre de simplification non couvert », the part « Solutions intégrant … » and its counters.
 - Article `/articles/qu-est-ce-qu-une-api`: the screenshots.
 - Anyone, no login.

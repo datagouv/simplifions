@@ -85,7 +85,7 @@ Verify.drive(__FILE__) do |page|
   Verify.check('Accueil') { ecarts += ecran(page, 'accueil', '/', ACCUEIL, '.banner .card') }
   Verify.check('Catalogue') { ecarts += ecran(page, 'catalogue', '/demarches', CATALOGUE, '.demarche-card') }
 
-  Verify.check('Cas d’usage') do
+  Verify.check('Démarche') do
     ouvrir_les_solutions_integratrices(page, demarche_aux_pastilles_variees)
     ecarts += lire(page, 'cas-usage', CAS_USAGE, '#solutions-integratrices .integration-indicator__count')
   end

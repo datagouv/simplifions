@@ -165,7 +165,7 @@ RSpec.describe 'Pages' do
       expect(response.body).to include('href="/demarches?target-users=entreprises"')
       expect(response.body).to include('href="/demarches?target-users=associations"')
       expect(response.body).to include('href="/about"')
-      expect(response.body).to include('href="/doctrine-referencement-cas-usages"')
+      expect(response.body).to include('href="/doctrine-referencement-demarches"')
       expect(response.body).to include('href="/doctrine-referencement-solutions"')
       expect(response.body).to include('href="/contact/contenu"')
       expect(response.body).not_to include('demarches-simplifiees.fr')
@@ -179,7 +179,7 @@ RSpec.describe 'Pages' do
   end
 
   describe 'pages statiques' do
-    { '/doctrine-referencement-cas-usages' => "Doctrine de référencement des cas d'usages",
+    { '/doctrine-referencement-demarches' => 'Doctrine de référencement des démarches',
       '/doctrine-referencement-solutions' => 'Doctrine de référencement des solutions',
       '/niveaux-simplification' => ['Guide pour la simplification', 'Niveaux de simplification'],
       '/terms' => "Conditions générales d'utilisation",
@@ -196,6 +196,13 @@ RSpec.describe 'Pages' do
       end
     end
 
+    it 'mène l’ancienne adresse de la doctrine des démarches à la nouvelle' do
+      get '/doctrine-referencement-cas-usages'
+
+      expect(response).to redirect_to('/doctrine-referencement-demarches')
+      expect(response).to have_http_status(:moved_permanently)
+    end
+
     it 'répare les sommaires copiés : ancres, ids uniques, nav étiquetée' do
       get '/doctrine-referencement-solutions'
       expect(response.body).to include('href="#referencement-solution"')
@@ -209,7 +216,7 @@ RSpec.describe 'Pages' do
     end
 
     it 'espace les titres de section sous le sommaire comme l’ancien site' do
-      %w[/doctrine-referencement-cas-usages /doctrine-referencement-solutions /niveaux-simplification].each do |chemin|
+      %w[/doctrine-referencement-demarches /doctrine-referencement-solutions /niveaux-simplification].each do |chemin|
         get chemin
         expect(response.body).to include('<h2 id="', 'class="fr-h2 fr-mt-5w fr-mb-0"')
         expect(response.body).not_to include('fr-my-0w')
@@ -222,7 +229,7 @@ RSpec.describe 'Pages' do
     end
 
     it 'relie les doctrines et l’about au catalogue et aux niveaux' do
-      get '/doctrine-referencement-cas-usages'
+      get '/doctrine-referencement-demarches'
       expect(response.body).to include('href="/demarches"')
 
       get about_path
@@ -245,13 +252,13 @@ RSpec.describe 'Pages' do
       expect(response.body).to include('Plan du site | Simplifions.data.gouv.fr</title>')
       entrees = response.body.scan(%r{<h2><a href="([^"]+)">([^<]+)</a></h2>})
         .map { |chemin, nom| [chemin, CGI.unescapeHTML(nom)] }
-      expect(entrees).to eq([['/', 'Accueil'], ['/demarches', "Cas d'usages"], ['/articles', 'Articles'],
+      expect(entrees).to eq([['/', 'Accueil'], ['/demarches', 'Démarches'], ['/articles', 'Articles'],
                              ['/solutions', 'Solutions'], ['/about', 'À propos'], ['/contact', 'Nous contacter'],
                              ['/terms', "Conditions générales d'utilisation"], ['/accessibility', 'Accessibilité']])
       expect(response.body).not_to include('Jeux de données')
     end
 
-    it 'liste sous leur entrée les cas d’usages, solutions et articles visibles, par ordre alphabétique' do
+    it 'liste sous leur entrée les démarches, solutions et articles visibles, par ordre alphabétique' do
       Demarche.create!(nom: 'Transport scolaire', slug: 'transport', visible: true)
       Demarche.create!(nom: 'Cantine', slug: 'cantine', visible: true)
       Demarche.create!(nom: 'Brouillon', slug: 'brouillon')
@@ -260,10 +267,10 @@ RSpec.describe 'Pages' do
 
       get '/sitemap'
 
-      expect(sous_liens("Cas d'usages")).to eq([['/demarches/cantine', 'Cantine'], ['/demarches/transport', 'Transport scolaire']])
+      expect(sous_liens('Démarches')).to eq([['/demarches/cantine', 'Cantine'], ['/demarches/transport', 'Transport scolaire']])
       expect(sous_liens('Solutions')).to eq([['/solutions/babily', 'Babily']])
       expect(sous_liens('Articles')).to eq(Article.all.sort_by(&:h1).map { |article| ["/articles/#{article.slug}", article.h1] })
-      expect(sous_liens('À propos')).to eq([['/doctrine-referencement-cas-usages', "Doctrine de référencement des cas d'usages"],
+      expect(sous_liens('À propos')).to eq([['/doctrine-referencement-demarches', 'Doctrine de référencement des démarches'],
                                             ['/doctrine-referencement-solutions', 'Doctrine de référencement des solutions'],
                                             ['/niveaux-simplification', 'Guide pour la simplification']])
       expect(response.body).not_to include('brouillon')

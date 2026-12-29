@@ -33,12 +33,12 @@ def lien_data_gouv(page) = page.find('footer a[href="https://data.gouv.fr"]')
 def chargement(page)
   page.visit('/demarches')
   premier = mesure_matomo(page, '1-chargement', 1)
-  raise "chargement : #{premier}" unless premier['action_name'].start_with?("Cas d'usages") && !premier.key?('search')
+  raise "chargement : #{premier}" unless premier['action_name'].start_with?('Démarches') && !premier.key?('search')
 end
 
 def premiere_recherche(page)
   recherche = recherche_matomo(page, 'eaje', '2-recherche', 2)
-  attendu = { 'search' => 'eaje', 'search_cat' => "Cas d'usages", 'search_count' => Demarche.catalogue({ 'q' => 'eaje' }).count.to_s,
+  attendu = { 'search' => 'eaje', 'search_cat' => 'Démarches', 'search_count' => Demarche.catalogue({ 'q' => 'eaje' }).count.to_s,
               'url' => page.current_url.split('?').first }
   raise "recherche : #{recherche}" unless recherche.slice(*attendu.keys) == attendu
 

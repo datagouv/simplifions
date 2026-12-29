@@ -11,7 +11,7 @@ RSpec.describe 'Demarches' do
       get demarches_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include('<h1 class="fr-mb-0">Cas d&#39;usages</h1>')
+      expect(response.body).to include('<h1 class="fr-mb-0">Démarches</h1>')
       expect(response.body.scan('class="demarche-card').size).to eq(20)
       expect(response.body).to include('href="/demarches/demarche-0"')
       expect(response.body).to include('role="status">21 résultats')
@@ -24,7 +24,7 @@ RSpec.describe 'Demarches' do
     it 'garde le titre des filtres pour les lecteurs d’écran seulement' do
       get demarches_path
 
-      expect(response.parsed_body.at_css('h2.fr-sr-only').text).to eq("Filtrer les cas d'usages")
+      expect(response.parsed_body.at_css('h2.fr-sr-only').text).to eq('Filtrer les démarches')
     end
 
     it 'range pour Matomo chaque geste du catalogue dans sa zone' do
@@ -35,14 +35,14 @@ RSpec.describe 'Demarches' do
       mesure = ->(element) { [zone.call(element), element['data-matomo-action'], element['data-matomo-nom']] }
 
       expect(mesure.call(page.find_button('Départements (1)')))
-        .to eq(["Catalogue cas d'usages › Filtres", 'Choisir un filtre', 'Démarches gérées par : Départements'])
-      expect(mesure.call(page.find('select#sort'))).to eq(["Catalogue cas d'usages › Résultats", 'Trier les résultats', nil])
+        .to eq(['Catalogue démarches › Filtres', 'Choisir un filtre', 'Démarches gérées par : Départements'])
+      expect(mesure.call(page.find('select#sort'))).to eq(['Catalogue démarches › Résultats', 'Trier les résultats', nil])
       carte = page.first('.demarche-card a')
-      expect(mesure.call(carte)).to eq(["Catalogue cas d'usages › Résultats", "Ouvrir un cas d'usage", carte.text])
-      expect(mesure.call(page.find_link('2'))).to eq(["Catalogue cas d'usages › Résultats", 'Changer de page', '2'])
+      expect(mesure.call(carte)).to eq(['Catalogue démarches › Résultats', 'Ouvrir une démarche', carte.text])
+      expect(mesure.call(page.find_link('2'))).to eq(['Catalogue démarches › Résultats', 'Changer de page', '2'])
       expect(page.find_link('Page suivante')['data-matomo-nom']).to eq('Page suivante')
       expect(mesure.call(page.find_link('proposer une nouvelle démarche')))
-        .to eq(["Catalogue cas d'usages › Proposer", 'Proposer une nouvelle démarche', nil])
+        .to eq(['Catalogue démarches › Proposer', 'Proposer une nouvelle démarche', nil])
       expect(page.find_link('Doctrine de référencement des démarches')['data-matomo-action']).to eq('Lire la doctrine')
     end
 
@@ -62,7 +62,7 @@ RSpec.describe 'Demarches' do
       expect(response.parsed_body.text).to include('Doctrine de référencement des démarches')
       expect(response.body).to include('href="/contact/nouveau-cas-usage"')
       expect(response.parsed_body.css('main a[href="/#redaction-contenu"]')).to be_empty
-      expect(response.body).to include('href="/doctrine-referencement-cas-usages"')
+      expect(response.body).to include('href="/doctrine-referencement-demarches"')
       expect(response.parsed_body.css('a.bouton-proposer-modification')).to be_empty
     end
 
@@ -218,7 +218,7 @@ RSpec.describe 'Demarches' do
       expect(page).to have_text('Votre recherche correspond aussi à 1 solution référencée.')
       expect(bouton[:href]).to eq('/solutions?q=D%C3%A9marche&sort=-created')
       expect([bouton['data-matomo-action'], bouton.find(:xpath, 'ancestor::*[@data-matomo-zone][1]')['data-matomo-zone']])
-        .to eq(['Changer de catalogue', "Catalogue cas d'usages › Résultats"])
+        .to eq(['Changer de catalogue', 'Catalogue démarches › Résultats'])
       expect(response.body.index('Voir la solution')).to be_between(cartes[2], cartes[3])
       expect(response.body).not_to include("Vous n'avez pas trouvé")
       expect(page).to have_no_link('Réinitialiser les filtres')
@@ -555,21 +555,21 @@ RSpec.describe 'Demarches' do
 
       expect(page.find('[data-controller~="affichage-personnalise"]')['data-matomo-contexte']).to eq('Tarification cantine scolaire à 1€')
       acces_direct = page.find_button("Par l'API directement")
-      expect(zone_matomo(acces_direct)).to eq("Cas d'usage › Recommandation")
+      expect(zone_matomo(acces_direct)).to eq('Démarche › Recommandation')
       expect(acces_direct['data-matomo-action']).to eq("Ouvrir l'accès direct")
       expect(acces_direct['data-matomo-nom']).to eq('Bouquet API Particulier [API, restreint public, publique]')
       etiquette = page.find_button('API et jeux de données')
-      expect(zone_matomo(etiquette)).to eq("Cas d'usage › Affichage personnalisé")
+      expect(zone_matomo(etiquette)).to eq('Démarche › Affichage personnalisé')
       expect(etiquette['data-matomo-action']).to eq('Choisir un affichage')
       expect(etiquette['data-matomo-nom']).to eq('API et jeux de données')
       carte = page.find_link('Bouquet API Particulier (data.gouv)')
-      expect(zone_matomo(carte)).to eq("Cas d'usage › Recommandation › Accès direct")
+      expect(zone_matomo(carte)).to eq('Démarche › Recommandation › Accès direct')
       expect(carte['data-matomo-nom']).to eq('Bouquet API Particulier (data.gouv) [API, restreint public, publique]')
       documentation = page.find_link('Documentation', match: :first)
       expect(documentation['data-matomo-action']).to eq("Ouvrir la fiche data.gouv d'un endpoint")
       expect(documentation['data-matomo-nom']).to eq('API Quotient familial [API]')
       tableau = page.find('.tableau-integratrices', match: :first)
-      expect(tableau['data-matomo-zone']).to eq("Cas d'usage › Tableau comparatif")
+      expect(tableau['data-matomo-zone']).to eq('Démarche › Tableau comparatif')
       expect(tableau.find_link('data.gouv.fr', match: :first)['data-matomo-action']).to eq('Ouvrir la fiche data.gouv')
     end
 
@@ -584,11 +584,11 @@ RSpec.describe 'Demarches' do
         .to eq("Rouvrir l'affichage personnalisé")
       onglet = page.find('button[role="tab"]', text: 'Données disponibles')
       expect([zone_matomo(onglet), onglet['data-matomo-action'], onglet['data-matomo-nom']])
-        .to eq(["Cas d'usage › Onglets", 'Afficher un onglet', 'Données disponibles et utiles'])
+        .to eq(['Démarche › Onglets', 'Afficher un onglet', 'Données disponibles et utiles'])
       lire_plus = page.find('button', text: 'Lire plus : Contexte', visible: :all)
       expect([zone_matomo(lire_plus), lire_plus['data-matomo-action'], lire_plus['data-matomo-nom']])
-        .to eq(["Cas d'usage › Contexte", 'Lire plus', 'Contexte'])
-      demande = page.find_link("Demander un accès pour ce cas d'usage")
+        .to eq(['Démarche › Contexte', 'Lire plus', 'Contexte'])
+      demande = page.find_link('Demander un accès pour cette démarche')
       expect([demande['data-matomo-action'], demande['data-matomo-nom']])
         .to eq(['Demander un accès', 'Bouquet API Particulier [API, restreint public, publique]'])
       moyens = page.all('.fr-accordion__btn[data-matomo-action^="Ouvrir « "]')
@@ -725,7 +725,7 @@ RSpec.describe 'Demarches' do
     it 'propose « Plus d’informations » vers la fiche de la solution recommandée, avant la demande d’accès' do
       expect(Capybara.string(response.body)).to have_css('a.fr-btn.fr-btn--secondary[href="/solutions/bouquet-api-particulier"]',
         text: "Plus d'informations sur Bouquet API Particulier")
-      expect(response.body.index('Plus d&#39;informations sur')).to be < response.body.index('Demander un accès pour ce cas')
+      expect(response.body.index('Plus d&#39;informations sur')).to be < response.body.index('Demander un accès pour cette démarche')
     end
 
     it 'fait pointer les intégratrices de la matrice vers leur page solution' do
@@ -843,7 +843,7 @@ RSpec.describe 'Demarches' do
       expect(response.headers['X-Robots-Tag']).to eq('noindex')
     end
 
-    it 'ne sert la liste que pour une solution et une carte publiées du cas d’usage' do
+    it 'ne sert la liste que pour une solution et une carte publiées de la démarche' do
       acheteza = Solution.find_by!(nom: 'Acheteza')
       bodacc = Recommandation.joins(:solution).find_by!(solutions: { nom: 'API BODACC' })
       entreprise = Recommandation.joins(:solution).find_by!(solutions: { nom: 'Bouquet API Entreprise' })
@@ -857,7 +857,7 @@ RSpec.describe 'Demarches' do
       expect(response).to have_http_status(:ok)
     end
 
-    it 'ne sert pas la liste avec la carte d’un autre cas d’usage' do
+    it 'ne sert pas la liste avec la carte d’une autre démarche' do
       aides = Demarche.create!(nom: 'Aides publiques', slug: 'aides-publiques', visible: true)
       acheteza = Solution.find_by!(nom: 'Acheteza')
       carte_des_aides = Recommandation.create!(demarche: aides, solution: Solution.find_by!(nom: 'API BODACC'), niveau: :niveau_2, visible: true, ordre: 1)
@@ -869,7 +869,7 @@ RSpec.describe 'Demarches' do
       expect(response).to have_http_status(:not_found)
     end
 
-    it 'dit en français dans la fenêtre que sa liste n’a pas pu se charger, le cas d’usage masqué entre-temps' do
+    it 'dit en français dans la fenêtre que sa liste n’a pas pu se charger, la démarche masquée entre-temps' do
       cadre = page.find("dialog.fr-modal##{oeil('Bouquet API Entreprise')['aria-controls']} turbo-frame", visible: :all)
       Demarche.find_by!(slug: 'marches-publics').update!(visible: false)
 
@@ -879,17 +879,17 @@ RSpec.describe 'Demarches' do
       expect(Capybara.string(response.body).find("turbo-frame##{cadre[:id]}")).to have_text('La liste des données intégrées n’a pas pu se charger.')
     end
 
-    it 'reprend le haut de la carte : compteur de la recommandation puis total du cas d’usage' do
+    it 'reprend le haut de la carte : compteur de la recommandation puis total de la démarche' do
       expect(fenetre('Bouquet API Entreprise')).to have_css('h2', text: 'Acheteza', visible: :all)
       expect(texte('Bouquet API Entreprise')).to include('Solution privée | Éditeur SAS')
         .and include('1/2 API « Bouquet API Entreprise » intégrées par cette solution, utiles pour la démarche « Marchés publics »')
-        .and include('Sur l’ensemble du cas d’usage : 3/5 API et jeux de données utiles intégrés.')
+        .and include('Sur l’ensemble de la démarche : 3/5 API et jeux de données utiles intégrés.')
     end
 
     it 'reprend la coche d’une carte à une seule donnée utile, puis le total' do
       expect(fenetre('Bouquet API Particulier')).to have_css('.indicator--green.fr-icon-check-line', visible: :all)
       expect(texte('Bouquet API Particulier')).to include('« Bouquet API Particulier » est intégrée par cette solution')
-        .and include('Sur l’ensemble du cas d’usage : 3/5')
+        .and include('Sur l’ensemble de la démarche : 3/5')
       expect(texte('Bouquet API Particulier')).not_to include('1/1 API')
     end
 
@@ -937,7 +937,7 @@ RSpec.describe 'Demarches' do
       modale = fenetre('Bouquet API Entreprise')
       lien = modale.find_link('Voir sur data.gouv.fr API BODACC - nouvelle fenêtre', visible: :all)
 
-      expect(modale['data-matomo-zone']).to eq("Cas d'usage › Modale données intégrées")
+      expect(modale['data-matomo-zone']).to eq('Démarche › Modale données intégrées')
       expect(modale['data-matomo-contexte']).to eq('Marchés publics')
       expect(lien['data-matomo-action']).to eq('Ouvrir la fiche data.gouv')
       expect(lien['data-matomo-nom']).to eq('API BODACC [API, ouvert]')
@@ -965,12 +965,12 @@ RSpec.describe 'Demarches' do
       carte = oeil('Bouquet API Entreprise').ancestor('.solution-integratrice-card').text.squish
 
       expect(carte).to include('1/2 API « Bouquet API Entreprise »')
-        .and include('3/5 API ou jeux de données au total pour ce cas d’usage')
+        .and include('3/5 API ou jeux de données au total pour cette démarche')
     end
   end
 
   describe 'bouquet recommandé qui n’expose aucune API' do
-    it 'n’a pas de compteur sur ses cartes et sort du total du cas d’usage' do
+    it 'n’a pas de compteur sur ses cartes et sort du total de la démarche' do
       demarche = Demarche.create!(nom: 'Authentification d’un particulier', slug: 'authentification-particulier', visible: true)
       etat = Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')
       franceconnect = Solution.create!(nom: 'FranceConnect', categorie: 'brique_logicielle', organisations: [etat])
@@ -990,7 +990,7 @@ RSpec.describe 'Demarches' do
       page = Capybara.string(response.body)
       carte_nc_connect = page.find('.reco-card', text: /Via «\s+NC Connect\s+»/).find('.solution-integratrice-card')
       expect(carte_nc_connect).to have_no_css('.solution-integratrice-card__couverture > .integration-indicator__count')
-      expect(carte_nc_connect.text.squish).to include('1/1 API ou jeux de données au total pour ce cas d’usage')
+      expect(carte_nc_connect.text.squish).to include('1/1 API ou jeux de données au total pour cette démarche')
       fenetres = page.all('dialog.fr-modal', visible: :all).map { ouvrir(it).text(:all).squish }.join
       expect(fenetres).to include('API FranceConnect : intégrée')
       expect(fenetres).not_to include('NC Connect : non intégrée')
@@ -1037,11 +1037,11 @@ RSpec.describe 'Demarches' do
       comedec = carte('COMEDEC')
 
       expect(comedec).to have_text('Par cette solution directement')
-      expect(comedec).to have_text('Systèmes d’information sources utiles pour ce cas d’usage')
+      expect(comedec).to have_text('Systèmes d’information sources utiles pour cette démarche')
       expect(comedec).to have_field('Filtrer les systèmes d’information sources')
       expect(comedec).to have_css('th', text: 'Systèmes d’information sources utiles')
       expect(comedec).to have_text('Aucun système d’information source ne correspond à votre recherche.', normalize_ws: true)
-      expect(comedec.text(:all)).to include('Ce système d’information source est identifié comme utile pour ce cas d’usage.')
+      expect(comedec.text(:all)).to include('Ce système d’information source est identifié comme utile pour cette démarche.')
       expect(comedec.text(:all)).not_to match(/endpoint/i)
       expect(comedec.find('[data-controller=endpoints]')['data-endpoints-unite-value']).to eq('système d’information source')
     end
@@ -1069,8 +1069,8 @@ RSpec.describe 'Demarches' do
     it 'dit « données » dans les textes de toute la démarche, qui compte des systèmes d’information sources' do
       textes = [page, *page.all('dialog.fr-modal', visible: :all).map { ouvrir(it) }].map { it.text(:all) }.join(' ').squish
 
-      expect(carte('COMEDEC').find('.solution-integratrice-card', text: 'Cityviz').text.squish).to include('2/5 données au total pour ce cas d’usage')
-      expect(textes).to include('Sur l’ensemble du cas d’usage : 2/5 données utiles intégrées.')
+      expect(carte('COMEDEC').find('.solution-integratrice-card', text: 'Cityviz').text.squish).to include('2/5 données au total pour cette démarche')
+      expect(textes).to include('Sur l’ensemble de la démarche : 2/5 données utiles intégrées.')
       expect(textes).to include('Données utiles intégrées par chaque solution : Logiciels métier « clé en main »')
       expect(textes).not_to include('API ou jeux de données au total', 'API et jeux de données utiles intégrés')
     end
@@ -1079,7 +1079,7 @@ RSpec.describe 'Demarches' do
       mixte = carte('Bouquet mixte')
 
       expect(mixte).to have_text('Par cette solution directement')
-      expect(mixte).to have_text('Endpoints et systèmes d’information sources utiles pour ce cas d’usage')
+      expect(mixte).to have_text('Endpoints et systèmes d’information sources utiles pour cette démarche')
       expect(mixte.text(:all)).to include('Cet endpoint est identifié comme utile', 'Ce système d’information source est identifié comme utile')
     end
 
@@ -1087,13 +1087,13 @@ RSpec.describe 'Demarches' do
       entreprise = carte('Bouquet API Entreprise')
 
       expect(entreprise).to have_text("Par l'API directement")
-      expect(entreprise).to have_text("Endpoints de l'API utiles pour ce cas d'usage", normalize_ws: true)
+      expect(entreprise).to have_text("Endpoints de l'API utiles pour cette démarche", normalize_ws: true)
       expect(entreprise).to have_field('Filtrer les endpoints')
       expect(entreprise.find('[data-controller=endpoints]')['data-endpoints-unite-value']).to eq('endpoint')
     end
   end
 
-  describe 'onglets du cas d’usage' do
+  describe 'onglets de la démarche' do
     let(:demarche) { Demarche.create!(nom: 'Marchés publics', slug: 'marches-publics', visible: true) }
     let(:page) { Capybara.string(response.body) }
     let(:onglet_solutions) { page.find('#solutions-integratrices', visible: :all) }
@@ -1165,18 +1165,18 @@ RSpec.describe 'Demarches' do
         end
 
         expect(phrases).to eq([
-          "Logiciels métier, sur étagère, conçus pour ce cas d'usage.",
-          "Briques techniques logicielles destinées à être intégrées dans un système informatique existant et conçues pour ce cas d'usage."
+          'Logiciels métier, sur étagère, conçus pour cette démarche.',
+          'Briques techniques logicielles destinées à être intégrées dans un système informatique existant et conçues pour cette démarche.'
         ])
       end
 
-      it 'compte sur chaque carte le total du cas d’usage, et son œil ouvre la fenêtre de la solution' do
+      it 'compte sur chaque carte le total de la démarche, et son œil ouvre la fenêtre de la solution' do
         carte = onglet_solutions.find('.solution-integratrice-card', text: 'Acheteza', visible: :all)
         fenetre = ouvrir(page.find("dialog.fr-modal##{carte.find('button', text: 'Voir les données intégrées par Acheteza', visible: :all)['aria-controls']}", visible: :all))
 
-        expect(carte.text(:all).squish).to include('1/3 API ou jeux de données au total pour ce cas d’usage')
+        expect(carte.text(:all).squish).to include('1/3 API ou jeux de données au total pour cette démarche')
         expect(carte.text(:all)).not_to include('«')
-        expect(fenetre.text(:all).squish).to include('Sur l’ensemble du cas d’usage : 1/3').and include('API BODACC : intégrée')
+        expect(fenetre.text(:all).squish).to include('Sur l’ensemble de la démarche : 1/3').and include('API BODACC : intégrée')
       end
 
       it 'propose d’afficher les solutions en cartes, choisies d’office, ou en tableau comparatif' do
@@ -1200,7 +1200,7 @@ RSpec.describe 'Demarches' do
         expect(tableaux.first.all('thead th[scope=colgroup]', visible: :all).map { it.text(:all).squish })
           .to eq(['Bouquet API Entreprise', 'Autres API et jeux de données'])
         expect(tableaux.first.all('thead th[scope=col]', visible: :all).map { it.text(:all).squish })
-          .to eq(['Solution', 'Données intégrées pour ce cas d’usage', 'API BODACC', 'API professionnels BIO', 'API Sirene'])
+          .to eq(['Solution', 'Données intégrées pour cette démarche', 'API BODACC', 'API professionnels BIO', 'API Sirene'])
         expect(lignes).to eq([
           [['Zeta', '2/3', 'Intégrée', 'Intégrée', 'Non intégrée'], ['Acheteza', '1/3', 'Intégrée', 'Non intégrée', 'Non intégrée']],
           [['Brique marchés', '1/3', 'Non intégrée', 'Intégrée', 'Non intégrée']]
@@ -1295,7 +1295,7 @@ RSpec.describe 'Demarches' do
         expect(lien('Consulter le tableau comparatif')[:class].split).to include('fr-hidden', 'fr-unhidden-md')
         expect(lien('Voir les 3 solutions')[:class].split).to include('fr-hidden-md')
         expect([zone_matomo(lien('Voir les 3 solutions'))] + encadre.all('a').map { [it['data-matomo-action'], it['data-matomo-nom']] })
-          .to eq(["Cas d'usage › Fin des données disponibles",
+          .to eq(['Démarche › Fin des données disponibles',
                   ['Afficher les solutions', 'Tableau comparatif'], ['Afficher les solutions', 'Cartes']])
       end
 
@@ -1323,7 +1323,7 @@ RSpec.describe 'Demarches' do
 
         get demarche_path('marches-publics')
 
-        expect(page).to have_no_css(%([data-matomo-zone="Cas d'usage › Fin des données disponibles"]))
+        expect(page).to have_no_css(%([data-matomo-zone="Démarche › Fin des données disponibles"]))
       end
     end
 
@@ -1345,7 +1345,7 @@ RSpec.describe 'Demarches' do
 
         get demarche_path('marches-publics')
 
-        zone = "Cas d'usage › Modale données intégrées"
+        zone = 'Démarche › Modale données intégrées'
         expect(page.all('dialog', visible: :all).map { lien_de_comparaison(ouvrir(it)) }.uniq)
           .to contain_exactly(['Acheteza', zone, 'Comparer avec les autres solutions', 'Acheteza'],
             ['Zeta', zone, 'Comparer avec les autres solutions', 'Zeta'])
@@ -1474,7 +1474,7 @@ RSpec.describe 'Demarches' do
     end
   end
 
-  describe 'cas d’usage qui recommande de transmettre des données' do
+  describe 'démarche qui recommande de transmettre des données' do
     let(:page) { Capybara.string(response.body) }
 
     def carte(recommandee) = page.find('.reco-card', text: /Via «\s+#{Regexp.escape(recommandee)}\s+»/)
@@ -1503,7 +1503,7 @@ RSpec.describe 'Demarches' do
 
       it 'ne compte pas l’API en écriture dans le score des logiciels' do
         expect(carte('Bouquet API Particulier').find('.solution-integratrice-card', text: 'Ganesh').text.squish)
-          .to include('2/2 API ou jeux de données au total pour ce cas d’usage')
+          .to include('2/2 API ou jeux de données au total pour cette démarche')
         expect(page.find('#solutions-integratrices').text(:all)).not_to include('API Statut étudiant - écriture')
         expect(page.find('#solutions-integratrices')).to have_no_text('Apogée')
       end

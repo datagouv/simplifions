@@ -3,10 +3,10 @@
 <div class="fr-container fr-mb-4w">
   <h1>Plan du site</h1>
   <ul class="fr-mt-5w fr-p-0 list-none" role="list">
-    <% [["Accueil", root_path], ["Cas d'usages", demarches_path, @demarches.map { |demarche| [demarche.nom, demarche_path(demarche.slug)] }],
+    <% [["Accueil", root_path], ["Démarches", demarches_path, @demarches.map { |demarche| [demarche.nom, demarche_path(demarche.slug)] }],
         ["Articles", articles_path, @articles.map { |article| [article.h1, article_path(article.slug)] }],
         ["Solutions", solutions_path, @solutions.map { |solution| [solution.nom, solution_path(solution.slug)] }],
-        ["À propos", about_path, [["Doctrine de référencement des cas d'usages", doctrine_referencement_cas_usages_path],
+        ["À propos", about_path, [["Doctrine de référencement des démarches", doctrine_referencement_demarches_path],
                                   ["Doctrine de référencement des solutions", doctrine_referencement_solutions_path],
                                   ["Guide pour la simplification", niveaux_simplification_path]]],
         ["Nous contacter", contact_path],

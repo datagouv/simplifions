@@ -14,7 +14,7 @@ end
 def focus_sur_les_resultats(page) = page.assert_selector('#resultats', focused: true)
 
 def titres_des_filtres(page)
-  { '/solutions' => 'Filtrer les solutions', '/demarches' => "Filtrer les cas d'usages" }.each do |chemin, titre|
+  { '/solutions' => 'Filtrer les solutions', '/demarches' => 'Filtrer les démarches' }.each do |chemin, titre|
     page.visit(chemin)
     h2 = page.find('h2', text: titre, exact_text: true, visible: :all)
     largeur = page.evaluate_script('arguments[0].getBoundingClientRect().width', h2)
@@ -127,7 +127,7 @@ end
 Verify.drive(__FILE__) do |page|
   total = Verify.check('Open the list') do
     page.visit('/demarches')
-    page.assert_selector 'h1', text: "Cas d'usages"
+    page.assert_selector 'h1', text: 'Démarches'
     page.find('[role=status]').text[/\d+/].to_i.tap { raise 'catalogue vide' unless it.positive? }
   end
 

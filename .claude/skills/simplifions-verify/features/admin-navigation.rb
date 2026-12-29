@@ -3,7 +3,7 @@ require_relative '../harness'
 DOSSIER = 'admin-navigation'.freeze
 ENTREES_ADMIN = ['À reprendre', 'Démarches', 'Solutions', 'Référentiels'].freeze
 REFERENTIELS = ['Organisations', 'Fournisseurs de services', 'Vocabulaires'].freeze
-BARRE_PUBLIQUE = ['Accueil', "Cas d'usages", 'Articles', 'À propos'].freeze
+BARRE_PUBLIQUE = ['Accueil', 'Démarches', 'Articles', 'À propos'].freeze
 
 def barre(page, nom)
   page.all("nav[aria-label='#{nom}'] .fr-nav__link", visible: :all).map { |lien| [lien.text(:all).strip, lien['aria-current']] }

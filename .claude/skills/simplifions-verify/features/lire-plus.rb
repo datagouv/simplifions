@@ -87,7 +87,7 @@ def lire_plus_seuil(page)
   end
   raise "bouton sans texte à révéler (ou l'inverse) : #{faux.join(' ; ')}" if faux.any?
 
-  Verify.evidence(DOSSIER, page, 'seuil', "#{Demarche.visibles.count} cas d'usage : bouton si et seulement si le dépliage révèle du texte")
+  Verify.evidence(DOSSIER, page, 'seuil', "#{Demarche.visibles.count} démarches : bouton si et seulement si le dépliage révèle du texte")
 end
 
 def lire_plus_sans_js(demarche)

@@ -39,7 +39,7 @@ def image_exemple(page)
   Verify.evidence('fiche-solution', page, 'image-exemple', "slug=#{solution.slug} coin, cadre, couleur, ombre=#{style}")
 end
 
-ZONE_CAS_USAGES = %([data-matomo-zone="Solution › Cas d'usages simplifiables"]).freeze
+ZONE_CAS_USAGES = %([data-matomo-zone="Solution › Démarches simplifiables"]).freeze
 
 def vers_les_solutions(solution) = ['Comparer avec les autres solutions', %(Solutions intégrant "#{solution.nom}" pour cette démarche)]
 
@@ -195,9 +195,9 @@ Verify.drive(__FILE__) do |page|
   Verify.check('Card arrow') { fleche_de_carte(page) }
   Verify.check('Example image') { image_exemple(page) }
   aux_deux_cas = solution_aux_deux_cas
-  Verify.check("Cas d'usage cards") { cartes_de_cas_usage(page, aux_deux_cas) }
+  Verify.check('Démarche cards') { cartes_de_cas_usage(page, aux_deux_cas) }
   Verify.check('Compare from a card') { comparer_depuis_une_carte(page) }
-  Verify.check("Cas d'usage cards on a phone") { cartes_sur_telephone(page, aux_deux_cas) }
+  Verify.check('Démarche cards on a phone') { cartes_sur_telephone(page, aux_deux_cas) }
   Verify.check('Counters on a logiciel') { compteurs_d_un_logiciel(page) }
   Verify.check('Proof') { Verify.captures_presentes('fiche-solution', %w[dernier-onglet fleche-carte image-exemple tuiles-ordinateur apres-comparer tuiles-telephone compteurs]) }
 end

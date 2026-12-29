@@ -1,10 +1,10 @@
 # Cartes citées dans un article
 
-An article cites solutions and cas d'usages as cards, in its spotlights and in the « Sont mentionnés dans cet article » carousel. Each card shows the catalogue record in the database: its name, its link, and on a solution its operator badge.
+An article cites solutions and démarches as cards, in its spotlights and in the « Sont mentionnés dans cet article » carousel. Each card shows the catalogue record in the database: its name, its link, and on a solution its operator badge.
 
 ## Sub-features
 
-- `article-cartes-base` each cited solution or cas d'usage card shows the record's name and link from the database, a solution card its operator badge too.
+- `article-cartes-base` each cited solution or démarche card shows the record's name and link from the database, a solution card its operator badge too.
 - `article-cartes-masquee` a hidden record's card is left out; the article prose keeps its own link.
 
 ## How to get to it (user POV)

@@ -31,7 +31,7 @@ Rails.application.routes.draw do
 
   root "pages#home"
   get "about" => "pages#about"
-  get "doctrine-referencement-cas-usages" => "pages#doctrine_cas_usages"
+  get "doctrine-referencement-demarches" => "pages#doctrine_demarches"
   get "doctrine-referencement-solutions" => "pages#doctrine_solutions"
   get "niveaux-simplification" => "pages#niveaux_simplification"
   get "terms" => "pages#terms"
@@ -49,6 +49,7 @@ Rails.application.routes.draw do
   get "demarches/:slug/donnees-integrees/:solution_id" => "demarches#donnees_integrees", as: :donnees_integrees_demarche
   get "solutions" => "solutions#index", as: :solutions
   get "solutions/:slug" => "solutions#show", as: :solution
+  get "doctrine-referencement-cas-usages", to: redirect(path: "/doctrine-referencement-demarches", status: 301)
   get "cas-d-usages", to: redirect(path: "/demarches", status: 301)
   # Anciennes URLs des cas d'usage, conservées pour ne pas casser les 28 liens publiés.
   # Le topic suivi-des-tiers-aides a été renommé côté data.gouv : son ancien slug publié

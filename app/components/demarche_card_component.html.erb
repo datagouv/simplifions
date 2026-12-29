@@ -4,7 +4,7 @@
       <% if content? %>
         <%= helpers.avec_icone(@card[:icone], @card[:title]) %>
       <% else %>
-        <%= link_to helpers.avec_icone(@card[:icone], @card[:title]), @card[:href], data: { matomo_action: "Ouvrir un cas d'usage", matomo_nom: @card[:nom] } %>
+        <%= link_to helpers.avec_icone(@card[:icone], @card[:title]), @card[:href], data: { matomo_action: "Ouvrir une démarche", matomo_nom: @card[:nom] } %>
       <% end %>
     </h3>
     <% if @card[:description].present? %>

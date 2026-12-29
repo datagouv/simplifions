@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-RSpec.describe 'Cas d’usage : une même donnée obtenue par un autre chemin' do
+RSpec.describe 'Démarche : une même donnée obtenue par un autre chemin' do
   let(:page) { Capybara.string(response.body) }
   let(:dinum) { Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public') }
 

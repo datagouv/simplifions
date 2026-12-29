@@ -1,7 +1,7 @@
 <% groupes = demarche.groupes_donnees_utiles
    prefixe = "tableau-#{categorie.to_s.dasherize}" %>
 <div class="fr-table fr-table--bordered fr-table--sm fr-table--multiline fr-table--no-caption fr-mt-1w vue-tableau tableau-integratrices"
-  <%= tag.attributes(data: matomo_zone("Cas d'usage › Tableau comparatif")) %>>
+  <%= tag.attributes(data: matomo_zone("Démarche › Tableau comparatif")) %>>
   <div class="fr-table__wrapper">
     <div class="fr-table__container">
       <div class="fr-table__content">
@@ -14,7 +14,7 @@
           <thead>
             <tr>
               <th scope="col" rowspan="2" id="<%= prefixe %>-solution" class="fr-cell--fixed tableau-integratrices__solution">Solution</th>
-              <th scope="col" rowspan="2" id="<%= prefixe %>-total" class="tableau-integratrices__total">Données intégrées pour ce cas d’usage</th>
+              <th scope="col" rowspan="2" id="<%= prefixe %>-total" class="tableau-integratrices__total">Données intégrées pour cette démarche</th>
               <% groupes.each_with_index do |(bouquet, utiles), index| %>
                 <th scope="colgroup" colspan="<%= utiles.size %>" id="<%= prefixe %>-groupe-<%= index %>"><%= titre_groupe_donnees(bouquet) %></th>
               <% end %>

@@ -24,14 +24,14 @@ Index for `simplifions-verify`. One file per user-facing feature; each holds the
 
 ## Features
 
-- [catalogue-cas-usages.md](catalogue-cas-usages.md) — search and filter the cas d'usages list; the count matches the database.
+- [catalogue-cas-usages.md](catalogue-cas-usages.md) — search and filter the démarches list; the count matches the database.
 - [catalogue-ordre.md](catalogue-ordre.md) — the team ranks démarches and solutions with `Rang` in the admin; both catalogues show ranked fiches first, then the others by name, a search keeps that order, `Ordre alphabétique` ignores ranks.
-- [fiche-cas-usage.md](fiche-cas-usage.md) — open a cas d'usage from the list and unfold a recommended data source; a moyen d'accès with no solution stays a readable, non-clickable line.
+- [fiche-cas-usage.md](fiche-cas-usage.md) — open a démarche from the list and unfold a recommended data source; a moyen d'accès with no solution stays a readable, non-clickable line.
 - [carte-systemes-sources.md](carte-systemes-sources.md) — a recommendation whose useful data are systèmes d'information sources speaks of them, not of endpoints; its counters and the démarche total say « données ».
 - [matomo-evenements.md](matomo-evenements.md) — the events sent for each visitor gesture, read from the requests the browser sent; a logged-in admin is not measured.
 - [fiche-solution.md](fiche-solution.md) — open a solution: operator badge, one tab per category of integrating solution with its count.
 - [avis-page.md](avis-page.md) — say whether an article or a fiche was useful: one Matomo event per vote, a thank-you, and after Non or Moyennement a link to write what is missing.
-- [article-cartes.md](article-cartes.md) — the solution and cas d'usage cards cited in an article come from the base; a hidden record's card is skipped, the article still renders.
+- [article-cartes.md](article-cartes.md) — the solution and démarche cards cited in an article come from the base; a hidden record's card is skipped, the article still renders.
 - [connexion-admin.md](connexion-admin.md) — log in as admin, reach the dashboard, log out.
 - [admin-vocabulaires.md](admin-vocabulaires.md) — add a vocabulaire row in the administration, then delete it.
 - [admin-fiche-demarche.md](admin-fiche-demarche.md) — a saved démarche is edited in place beside its `État et actions` column (save, refused field), intégrations chosen from a card's modal.
@@ -48,12 +48,12 @@ Index for `simplifions-verify`. One file per user-facing feature; each holds the
 - [admin-identifiant-datagouv.md](admin-identifiant-datagouv.md) — an API saved with a data.gouv identifier shows its data.gouv.fr information at once, says so when nothing came back, and an identifier already used is refused.
 - [admin-formulaire-modifie.md](admin-formulaire-modifie.md) — leaving a changed admin form (breadcrumb, link, back) asks first; saving does not; a 422 form counts as changed.
 - [admin-libelles.md](admin-libelles.md) — admin forms in the Grist words: French labels and list values, hints inside labels, fields in the Grist record-card order (a solution opens on its catégorie and data.gouv identifier).
-- [onglet-solutions-integratrices.md](onglet-solutions-integratrices.md) — the second tab of a cas d'usage groups by category the solutions that integrated its data; same card and window, counter at the cas d'usage total; without JavaScript both tabs read one after the other.
+- [onglet-solutions-integratrices.md](onglet-solutions-integratrices.md) — the second tab of a démarche groups by category the solutions that integrated its data; same card and window, counter at the démarche total; without JavaScript both tabs read one after the other.
 - [tableau-solutions-integratrices.md](tableau-solutions-integratrices.md) — the same solutions as a comparison table per category, shown first on a desktop when it compares more than one datum and one solution, columns grouped by bouquet; « Trier par » orders cards and tables alike; scrolls sideways on mobile with name and counter fixed.
 - [donnees-par-un-autre-chemin.md](donnees-par-un-autre-chemin.md) — a datum obtained through an API redistributing the same source, the source itself or a brique checked for the démarche counts; card, window and table say « via … »; an API declares its `Sources redistribuées` in the admin.
-- [affichage-personnalise.md](affichage-personnalise.md) — three tags under the breadcrumb of a cas d'usage unfold the sections of their type of solution and fold the others in both tabs; on desktop and tablet the breadcrumb sticks and a button brings the tags back after scrolling.
+- [affichage-personnalise.md](affichage-personnalise.md) — three tags under the breadcrumb of a démarche unfold the sections of their type of solution and fold the others in both tabs; on desktop and tablet the breadcrumb sticks and a button brings the tags back after scrolling.
 - [lire-plus.md](lire-plus.md) — Contexte and Cadre juridique folded past 8 lines behind « Lire plus » / « Lire moins »; whole without JavaScript.
-- [fiche-donnees-integrees.md](fiche-donnees-integrees.md) — from a cas d'usage card, open the window of the data integrated by its solution: same counts as the card, total = checked rows over rows; a row click shows then hides its detail; Escape gives focus back.
+- [fiche-donnees-integrees.md](fiche-donnees-integrees.md) — from a démarche card, open the window of the data integrated by its solution: same counts as the card, total = checked rows over rows; a row click shows then hides its detail; Escape gives focus back.
 - [admin-erreurs-formulaire.md](admin-erreurs-formulaire.md) — a refused admin form: titled summary with focus and links to the fields, DSFR error under each field, French messages, required fields marked.
 - [admin-previsualisation.md](admin-previsualisation.md) — preview a démarche or solution draft as its public page, under a « Prévisualisation » notice; the public page stays as published.
 - [admin-listes.md](admin-listes.md) — admin lists: search (and its no-result sentence), 50 rows per page on the tables that have pages, name links to the edit page; démarches and solutions on a grey page, the list on the left of the white fiche, filters folded behind `Filtres`, the last fiches opened under `Vues récemment`.
@@ -79,17 +79,17 @@ Index for `simplifions-verify`. One file per user-facing feature; each holds the
 - [admin-accueil.md](admin-accueil.md) — `/admin` says `Bonjour`, lists the drafts to resume with what changed, the last modified fiches, the catalogue counts and the `Rafraîchir depuis data.gouv` button.
 - [admin-image-refusee.md](admin-image-refusee.md) — a solution image whose content is not png, jpg or webp is refused, on a hidden and on a published solution, with no file or draft kept.
 - [admin-onglets.md](admin-onglets.md) — solution edit page in tabs inside one form (a démarche has two); a save reopens its tab, an error opens `Fiche`.
-- [contact.md](contact.md) — reach /contact/<besoin> from a cas d'usage page: the page is preselected and cited in the subject and the e-mail, another démarche chosen without reload, copy works, the answer-only steps give no address.
+- [contact.md](contact.md) — reach /contact/<besoin> from a démarche page: the page is preselected and cited in the subject and the e-mail, another démarche chosen without reload, copy works, the answer-only steps give no address.
 - [matomo.md](matomo.md) — one Matomo hit per page shown, Turbo visits included; a new catalogue search is measured as a search (keyword, catalogue, result count) instead of a page view; every click to another site or on a file link is measured, on every page.
 - [depot-direct-ferme.md](depot-direct-ferme.md) — nobody, visitor or admin, can create a file through Active Storage's direct upload address; admin images go through the solution form.
 - [title-seo.md](title-seo.md) — a démarche or solution's « Title SEO » typed in the admin becomes its whole tab title and og:title, without the site name; the H1 stays; empty gives the usual title; no field on an API.
 - [guides-mis-en-avant.md](guides-mis-en-avant.md) — the home section of three guides, the commune guide card after the third result of the catalogue filtered on communes, and an article's og:image and schema.org `Article` dates.
-- [plan-du-site.md](plan-du-site.md) — the footer's Plan du site lists every visible cas d'usage, solution and article under its entry, alphabetical; a truncated fiche description keeps its apostrophes in meta and og tags.
+- [plan-du-site.md](plan-du-site.md) — the footer's Plan du site lists every visible démarche, solution and article under its entry, alphabetical; a truncated fiche description keeps its apostrophes in meta and og tags.
 - [adresse-du-site.md](adresse-du-site.md) — in production, the canonical, og:url and sitemap.xml announce https://simplifions.data.gouv.fr whatever host serves the page, a 404 included; elsewhere the request's host.
 - [pied-de-page.md](pied-de-page.md) — on every page and in the admin, the footer's five blocks of links open the filtered catalogue, the guides and the comparisons; the presentation links to the home section on what the site brings.
 - [clavier-lecteur-ecran.md](clavier-lecteur-ecran.md) — first Tab on « Contenu », catalogue filter tags walked with Tab and applied with Enter, changing numbers announced in status regions (solution counter, endpoints, Sirene demo), icons shown but not read aloud.
 - [demo-sirene.md](demo-sirene.md) — the Sirene demo of the article « Qu'est-ce qu'une API ? »: the waiting icon turns, and stays still when the device asks to reduce animations.
-- [survol-souris.md](survol-souris.md) — the cas d'usage card and the floating « Proposer une modification » button change colour under a mouse only; on a touch screen they keep their colour.
+- [survol-souris.md](survol-souris.md) — the démarche card and the floating « Proposer une modification » button change colour under a mouse only; on a touch screen they keep their colour.
 - [bouton-proposer-modification.md](bouton-proposer-modification.md) — the floating « Proposer une modification » button never hides the element reached with Tab, and is 40 px tall on a phone too.
 - [titres-equilibres.md](titres-equilibres.md) — a catalogue card title or a page H1 on two lines breaks into lines of close length; captures at 390 and 1280 px.
 - [couleurs-dsfr.md](couleurs-dsfr.md) — card band, counters, « non couvert » icon, grey background of the integrating solutions and the shadows of the home box, article screenshots and floating button take DSFR tokens; before/after captures of each screen at 1280 and 375 px.

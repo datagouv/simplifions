@@ -14,7 +14,7 @@
    nb_apis = @solution.nb_donnees_integrees
    onglets = @solution.integratrices_par_categorie
    sections = [['possibilites-simplification', 'Possibilités de simplification'],
-               ['cas-usages-simplifiables', "Cas d'usages simplifiables"]]
+               ['cas-usages-simplifiables', 'Démarches simplifiables']]
    sections << ['donnees-api-utilisees', 'Données et API utilisées'] if utilisees.any? || par_les_briques.any?
    sections << ['donnees-api-fournies', 'Données et API fournies'] if fournies.any?
    sections << ['donnees-api', 'Données et API'] if utilisees.empty? && par_les_briques.empty? && fournies.empty?
@@ -86,9 +86,9 @@
     <% end %>
   </div>
 
-  <%= render ArticleSectionComponent.new(id: 'cas-usages-simplifiables', label: "Cas d'usages simplifiables") do %>
+  <%= render ArticleSectionComponent.new(id: 'cas-usages-simplifiables', label: 'Démarches simplifiables') do %>
     <% if demarches.any? %>
-      <div class="cartes-cas-usage" <%= tag.attributes(data: matomo_zone("Solution › Cas d'usages simplifiables")) %>>
+      <div class="cartes-cas-usage" <%= tag.attributes(data: matomo_zone("Solution › Démarches simplifiables")) %>>
         <% demarches.each do |demarche| %>
           <%= render DemarcheCardComponent.pour(demarche, description: nil) do %>
             <% source = demarche.id.in?(@solution.demarche_ids_recommandantes)
@@ -98,7 +98,7 @@
               <div class="<%= class_names('fr-mb-1w', 'cas-usage-compteur fr-background-alt--grey': couverture) %>">
                 <% if couverture %>
                   <%= render 'integration_indicator', integrees: couverture.first, utiles: couverture.last, label: 'API ou jeux de données intégrés',
-                        description: "API et jeux de données sur les #{couverture.last} utiles pour ce cas d'usage ont été intégrés par #{@solution.nom}.",
+                        description: "API et jeux de données sur les #{couverture.last} utiles pour cette démarche ont été intégrés par #{@solution.nom}.",
                         mesure: matomo_evenement("Afficher l'infobulle d'intégration", "#{@solution.nom} : #{demarche.nom}", @solution) %>
                 <% end %>
                 <% if comparable %>
@@ -111,13 +111,13 @@
             <% end %>
             <p class="fr-mb-0">
               <%= link_to demarche_path(demarche.slug), class: 'fr-link fr-link--icon-right fr-icon-arrow-right-line',
-                    data: { matomo_action: "Ouvrir un cas d'usage", matomo_nom: demarche.nom } do %>Consulter la démarche<span class="fr-sr-only"> <%= demarche.nom %></span><% end %>
+                    data: { matomo_action: 'Ouvrir une démarche', matomo_nom: demarche.nom } do %>Consulter la démarche<span class="fr-sr-only"> <%= demarche.nom %></span><% end %>
             </p>
           <% end %>
         <% end %>
       </div>
     <% else %>
-      <p class="fr-text--sm"><i>Aucun cas d'usage n'est référencé pour cette solution actuellement.</i></p>
+      <p class="fr-text--sm"><i>Aucune démarche n'est référencée pour cette solution actuellement.</i></p>
     <% end %>
   <% end %>
 
@@ -153,10 +153,10 @@
           <div class="fr-grid-row fr-grid-row--gutters">
             <div class="fr-col-12 fr-col-md-6">
               <div class="fr-select-group">
-                <label for="filtre-cas-usage" class="fr-label">Cas d'usage :</label>
+                <label for="filtre-cas-usage" class="fr-label">Démarche :</label>
                 <select id="filtre-cas-usage" class="fr-select" data-integratrices-target="casUsage" data-action="integratrices#filter"
-                  data-matomo-action="Filtrer par cas d'usage">
-                  <option value="">Tous les cas d'usages</option>
+                  data-matomo-action="Filtrer par démarche">
+                  <option value="">Toutes les démarches</option>
                   <% couvertures.values.flat_map(&:keys).uniq.sort_by(&:nom).each do |demarche| %>
                     <option value="<%= demarche.id %>"><%= demarche.nom %></option>
                   <% end %>

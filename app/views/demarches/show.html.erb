@@ -12,12 +12,12 @@
                *onglets.select.with_index { |(_, _, nombre), index| index.zero? || nombre.positive? }.map { it.first(2) }]
    lien_modification = contact_path("modifier-cas-usage", demarche: @demarche.slug) %>
 <div data-controller="affichage-personnalise tri-solutions" data-tri-solutions-tableau-utile-value="<%= @demarche.tableau_comparatif_utile? %>"
-  <%= tag.attributes(data: matomo_zone("Cas d'usage", @demarche.nom)) %>>
+  <%= tag.attributes(data: matomo_zone("Démarche", @demarche.nom)) %>>
   <div data-affichage-personnalise-target="haut"></div>
   <div class="affichage-personnalise__entete" data-affichage-personnalise-target="entete">
     <div class="fr-container fr-pt-1v affichage-personnalise__fil">
       <%= render "breadcrumb", id: "breadcrumb-demarche",
-            liens: [["Accueil", root_path], ["Cas d'usages", demarches_path], [titre_demarche(@demarche), nil]] %>
+            liens: [["Accueil", root_path], ["Démarches", demarches_path], [titre_demarche(@demarche), nil]] %>
       <button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-btn--icon-left fr-icon-filter-line fr-background-alt--blue-france fr-hidden"
         aria-expanded="true" aria-controls="affichage-personnalise" data-affichage-personnalise-target="bouton"
         data-matomo-action="Rouvrir l'affichage personnalisé">Affichage personnalisé<span data-affichage-personnalise-target="compteur"></span></button>
@@ -27,7 +27,7 @@
         <div class="fr-container fr-py-2w">
           <p class="fr-text--bold fr-text-title--blue-france fr-mb-1w" id="affichage-personnalise-consigne">Affichez le contenu de cette page selon les solutions que vous recherchez :</p>
           <ul class="fr-tags-group fr-mb-0" aria-labelledby="affichage-personnalise-consigne" data-action="click->affichage-personnalise#afficher"
-            <%= tag.attributes(data: matomo_zone("Cas d'usage › Affichage personnalisé")) %>>
+            <%= tag.attributes(data: matomo_zone("Démarche › Affichage personnalisé")) %>>
             <% [['api', 'API et jeux de données'], ['logiciels', 'Logiciels métiers « clé en main »'], ['sites', 'Sites de consultation des données']].each do |filtre, libelle| %>
               <li><button type="button" class="fr-tag" aria-pressed="false" data-affichage-personnalise-target="tag" data-filtre="<%= filtre %>"
                 data-matomo-action="Choisir un affichage" data-matomo-nom="<%= libelle %>"><%= libelle %></button></li>
@@ -66,8 +66,8 @@
   </div>
 
   <div class="fr-tabs onglets-pleine-largeur">
-    <ul class="fr-tabs__list" role="tablist" aria-label="Données et solutions de ce cas d'usage"
-      <%= tag.attributes(data: matomo_zone("Cas d'usage › Onglets")) %>>
+    <ul class="fr-tabs__list" role="tablist" aria-label="Données et solutions de cette démarche"
+      <%= tag.attributes(data: matomo_zone("Démarche › Onglets")) %>>
       <% onglets.each_with_index do |(id, label, nombre), index| %>
         <li role="presentation">
           <button type="button" id="onglet-<%= id %>" class="fr-tabs__tab" tabindex="<%= index.zero? ? 0 : -1 %>" role="tab"
@@ -85,7 +85,7 @@
         <% if (nombre = onglets[1][2]).positive? %>
           <% tableau_utile = @demarche.tableau_comparatif_utile? %>
           <div class="fr-background-alt--grey fr-p-3w fr-mb-4w fr-grid-row fr-grid-row--middle fr-grid-row-gutters"
-            <%= tag.attributes(data: matomo_zone("Cas d'usage › Fin des données disponibles")) %>>
+            <%= tag.attributes(data: matomo_zone("Démarche › Fin des données disponibles")) %>>
             <p class="fr-col-12 fr-col-md fr-mb-2w fr-mb-md-0">
               <span class="fr-text--lg fr-text--bold">
                 <% if tableau_utile %>

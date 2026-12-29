@@ -18,7 +18,7 @@ RSpec.describe 'Pages d’erreur' do
     expect(response.body).to include('data-matomo-erreur="404"')
   end
 
-  it 'renvoie la même page pour un cas d’usage inconnu' do
+  it 'renvoie la même page pour une démarche inconnue' do
     get '/demarches/slug-inconnu'
 
     expect(response).to have_http_status(:not_found)

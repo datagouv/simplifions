@@ -19,7 +19,7 @@ end
 def type_de_recommandation(page, reco)
   page.visit("/admin/recommandations/#{reco.id}/edit")
   page.assert_selector :select, 'Type de recommandation', selected: 'Donnée utile (API ou jeu de données)'
-  page.find('label', text: 'Type de recommandation').assert_text 'Solution recommandée : carte sur la page du cas d’usage'
+  page.find('label', text: 'Type de recommandation').assert_text 'Solution recommandée : carte sur la page de la démarche'
   page.scroll_to(page.find_field('Type de recommandation'), align: :center)
 end
 

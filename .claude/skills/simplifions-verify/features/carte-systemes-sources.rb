@@ -14,7 +14,7 @@ def mots(page, recommandation)
   page.visit("/demarches/#{recommandation.demarche.slug}")
   zone = carte(page, recommandation)
   zone.find('button', text: 'Par cette solution directement').click
-  titre = zone.find('b', text: 'Systèmes d’information sources utiles pour ce cas d’usage').text
+  titre = zone.find('b', text: 'Systèmes d’information sources utiles pour cette démarche').text
   champ = zone.find_field('Filtrer les systèmes d’information sources')
   endpoint = zone.text(:all).match?(/endpoint/i)
   raise "endpoint dans la carte (#{titre})" if endpoint
@@ -32,7 +32,7 @@ end
 def compteurs(page, recommandation)
   tuile = carte(page, recommandation).first('.solution-integratrice-card', visible: :all).text(:all).squish
   compteur = tuile.include?("données « #{recommandation.solution.nom} »") || tuile.include?('Donnée intégrée')
-  raise "tuile=#{tuile}" unless compteur && tuile.include?('données au total pour ce cas d’usage')
+  raise "tuile=#{tuile}" unless compteur && tuile.include?('données au total pour cette démarche')
 
   Verify.evidence(DOSSIER, page, 'compteurs', "tuile=#{tuile}")
 end
