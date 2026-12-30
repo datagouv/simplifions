@@ -4,7 +4,7 @@
     solution_card("bouquet-api-particulier"),
     solution_card("api-impot-particulier"),
     solution_card("api-service-finances-publiques-sfip"),
-    solution_card("franceconnect-2")
+    solution_card("franceconnect")
   ]
 %>
 <%= render ArticleLayoutComponent.new(article: @article, mentions: mentions) do %>
@@ -248,7 +248,7 @@
     <% end %>
 
     <%= render ArticleSpotlightComponent.new(cards: [
-          solution_card("franceconnect-2", arrow: true, image: nil)
+          solution_card("franceconnect", arrow: true, image: nil)
         ]) do %>
       <p>
         L'utilisation de l'<b>API FranceConnect permet d'utiliser en données d'appel une connexion de l'usager
@@ -326,7 +326,7 @@
         <a href="/solutions/api-impot-particulier"><strong>l'API Impôt Particulier</strong></a> et
         <a href="/solutions/api-service-finances-publiques-sfip"><strong>l'API SFIP</strong></a>
         (DGFiP) pour les données fiscales,
-        <a href="/solutions/franceconnect-2"><strong>FranceConnect</strong></a>
+        <a href="/solutions/franceconnect"><strong>FranceConnect</strong></a>
         pour utiliser une connexion usager comme donnée d'appel et accéder aux
         <%= link_to "API FranceConnectées", article_path("apis-franceconnectees") %>.
       </li>
