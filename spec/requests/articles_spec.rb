@@ -129,35 +129,44 @@ RSpec.describe 'Articles' do
     end
 
     it 'tire les cartes citées de la fiche en base : nom et opérateur' do
-      Solution.create!(nom: 'FranceConnect v2', slug: 'franceconnect-2', visible: true,
+      Solution.create!(nom: 'FranceConnect v2', slug: 'franceconnect', visible: true,
         organisations: [Organisation.create!(nom: 'DINUM', public_ou_prive: 'Public')])
 
       get article_path('apis-franceconnectees')
 
       cartes = response.parsed_body.css('.spotlight')
-      expect(cartes.css('a[href="/solutions/franceconnect-2"]').text).to eq('FranceConnect v2')
+      expect(cartes.css('a[href="/solutions/franceconnect"]').text).to eq('FranceConnect v2')
       expect(cartes.css('.fr-badge').text.squish).to eq('Solution publique | DINUM')
     end
 
+    it 'mène à la fiche FranceConnect depuis « Qu’est-ce qu’une API ? », par ses deux cartes et par le texte' do
+      Solution.create!(nom: 'FranceConnect', slug: 'franceconnect', visible: true)
+
+      get article_path('qu-est-ce-qu-une-api')
+
+      liens = response.parsed_body.css('main a').select { it.text.strip == 'FranceConnect' }
+      expect(liens.pluck('href')).to eq(['/solutions/franceconnect'] * 3)
+    end
+
     it 'rend l’article sans la carte d’une solution cachée ou disparue' do
-      Solution.create!(nom: 'FranceConnect', slug: 'franceconnect-2')
+      Solution.create!(nom: 'FranceConnect', slug: 'franceconnect')
 
       get article_path('apis-franceconnectees')
 
       expect(response).to have_http_status(:ok)
       article = response.parsed_body.at_css('main').to_html
-      expect(article).not_to include('/solutions/franceconnect-2')
+      expect(article).not_to include('/solutions/franceconnect')
       expect(article).not_to include('/solutions/bouquet-api-particulier')
     end
 
     it 'signale à Sentry une fiche citée introuvable, mais pas une fiche masquée' do
-      Solution.create!(nom: 'FranceConnect', slug: 'franceconnect-2')
+      Solution.create!(nom: 'FranceConnect', slug: 'franceconnect')
       allow(Sentry).to receive(:capture_message)
 
       get article_path('apis-franceconnectees')
 
       expect(Sentry).to have_received(:capture_message).at_least(:once).with(/solution.*bouquet-api-particulier/)
-      expect(Sentry).not_to have_received(:capture_message).with(/franceconnect-2/)
+      expect(Sentry).not_to have_received(:capture_message).with(/franceconnect/)
     end
 
     it 'signale à Sentry une démarche citée introuvable' do
@@ -209,7 +218,7 @@ RSpec.describe 'Articles' do
     it 'rend les tuiles des encarts sans tag de catégorie, avec description ou audience selon l’article' do
       particuliers = Vocabulaire.create!(nom: 'Particuliers', slug: 'particuliers', categorie: 'usager')
       communes = TypeActeur.create!(nom: 'Communes')
-      %w[franceconnect-2 bouquet-api-particulier formulaire-de-collecte-du-quotient-familial].each do |slug|
+      %w[franceconnect bouquet-api-particulier formulaire-de-collecte-du-quotient-familial].each do |slug|
         Solution.create!(nom: slug, slug:, visible: true, description_courte: 'Chapo de la fiche',
           vocabulaires: [particuliers], types_acteurs: [communes])
       end
